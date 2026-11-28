@@ -8,7 +8,7 @@ interface SubeHakkindaVeYorumlarProps {
 }
 
 export const SubeHakkindaVeYorumlar: React.FC<SubeHakkindaVeYorumlarProps> = ({ sube }) => {
-  const subeId = sube.id || sube.kimlik || 'sube-1';
+  const subeId = sube.id || sube.kimlik || '';
 
   return (
     <div className="w-full space-y-5 pt-8 border-t border-purple-900/40">

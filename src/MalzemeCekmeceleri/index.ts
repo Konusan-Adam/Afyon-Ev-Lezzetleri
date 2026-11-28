@@ -55,12 +55,14 @@ export * from "./Degerlendirme/degerlendirmeDeposu";
 export { telefonGecerliMi, telefonuStandartlastir, telefonCanliDurumunuGetir, telefonMaskele } from "./Dogrulama/telefonDogrulayici";
 
 // Güvenlik Zırhı Logic
+export * from "./GuvenlikZirhi/BotKorumaDenetleyici";
 export * from "./GuvenlikZirhi/IcerikGuvenlikFiltresi";
 export * from "./GuvenlikZirhi/MetinMaskeleyici";
 export * from "./GuvenlikZirhi/SiparisFiyatDogrulayici";
 export * from "./GuvenlikZirhi/ZirhTipleri";
 
 // Hukuk ve Sözleşmeler Logic
+export * from "./HukukVeSozlesmeler/canliSozlesmeServisi";
 export * from "./HukukVeSozlesmeler/hukukDeposu";
 export * from "./HukukVeSozlesmeler/hukukiDelilServisi";
 export * from "./HukukVeSozlesmeler/zamanDamgasiIstemcisi";

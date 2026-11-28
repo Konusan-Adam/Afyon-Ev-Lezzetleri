@@ -68,9 +68,9 @@ export const AnaSayfaVitrini: React.FC = () => {
   React.useEffect(() => {
     const handler = (event: Event) => {
       const e = event as CustomEvent<{ subeId?: string }>;
-      const hedefId = e.detail?.subeId || 'sube-1';
+      const hedefId = e.detail?.subeId;
       const bulunan =
-        gelAlSubeleri.find((s) => s.id === hedefId || s.kimlik === hedefId) ||
+        (hedefId && gelAlSubeleri.find((s) => s.id === hedefId || s.kimlik === hedefId)) ||
         gelAlSubeleri[0];
       if (bulunan) {
         if (goruntulenenPanel !== 'vitrin') {

@@ -15,7 +15,7 @@ export const SubeOneriBari: React.FC<SubeOneriBariProps> = ({
   mahalleAdi,
   onSubeVitriniAc,
 }) => {
-  const subeId = sube.id || sube.kimlik || 'sube-1';
+  const subeId = sube.id || sube.kimlik || '';
   const { urunler } = useSubeUrunleri(subeId);
 
   if (urunler.length === 0) return null;

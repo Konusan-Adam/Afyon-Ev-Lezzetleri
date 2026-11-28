@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { ShieldCheck, Check, Eye, EyeOff } from 'lucide-react';
 import { telefonMaskele, telefonCanliDurumunuGetir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
-import { type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
+import { type HukukiSozlesme } from '@/src/MalzemeCekmeceleri';
+import { DinamikSozlesmeListesi } from '@/src/VitrinOdasi/Bilesenler/HukukVeSozlesmeler/DinamikSozlesmeListesi';
 import { GoogleGirisButonu } from './GoogleGirisButonu';
+import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
 
 export const GUVENLIK_SORULARI = [
   'En sevdiğin Afyon yemeği nedir?',
@@ -17,15 +19,21 @@ interface KayitFormuOzellikleri {
   sifre: string;
   secilenSoru: string;
   kayitCevap: string;
-  sozlesmeOnaylandi: boolean;
+  botTuzak?: string;
+  sozlesmeler: HukukiSozlesme[];
+  sozlesmelerYukleniyor: boolean;
+  okunanSozlesmeler: Record<string, boolean>;
+  onaylananSozlesmeler: Record<string, boolean>;
+  tumZorunluOnayli: boolean;
   yukleniyor: boolean;
   onAdSoyadDegis: (deger: string) => void;
   onTelefonDegis: (deger: string) => void;
   onSifreDegis: (deger: string) => void;
   onSecilenSoruDegis: (deger: string) => void;
   onKayitCevapDegis: (deger: string) => void;
-  onSozlesmeOnayDegis: (onay: boolean) => void;
-  onSozlesmeAc: (tur: SozlesmeTuru) => void;
+  onBotTuzakDegis?: (deger: string) => void;
+  onSozlesmeOnayDegis: (sozlesme: HukukiSozlesme, onay: boolean) => void;
+  onSozlesmeAc: (sozlesme: HukukiSozlesme) => void;
   onGonder: (e: React.FormEvent) => void;
   onGoogleTikla: () => void;
 }
@@ -36,13 +44,19 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
   sifre,
   secilenSoru,
   kayitCevap,
-  sozlesmeOnaylandi,
+  botTuzak = '',
+  sozlesmeler,
+  sozlesmelerYukleniyor,
+  okunanSozlesmeler,
+  onaylananSozlesmeler,
+  tumZorunluOnayli,
   yukleniyor,
   onAdSoyadDegis,
   onTelefonDegis,
   onSifreDegis,
   onSecilenSoruDegis,
   onKayitCevapDegis,
+  onBotTuzakDegis,
   onSozlesmeOnayDegis,
   onSozlesmeAc,
   onGonder,
@@ -53,6 +67,13 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
 
   return (
     <form onSubmit={onGonder} className="space-y-3.5">
+      {onBotTuzakDegis && (
+        <GorunmezBotTuzagi
+          deger={botTuzak}
+          onDegis={onBotTuzakDegis}
+          alanAdi="kayit_yedek_url"
+        />
+      )}
       <div>
         <label className="block text-gray-300 font-medium mb-1 text-xs">Ad Soyad</label>
         <input
@@ -145,40 +166,21 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
         </div>
       </div>
 
-      <div className="bg-[#240C28] p-3 rounded-xl border border-[#521E5C] space-y-2">
-        <label className="flex items-start gap-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={sozlesmeOnaylandi}
-            onChange={(e) => onSozlesmeOnayDegis(e.target.checked)}
-            className="mt-0.5 w-4 h-4 accent-[#DDAF53] rounded cursor-pointer shrink-0"
-          />
-          <div className="text-[11px] text-gray-300 leading-snug">
-            <button
-              type="button"
-              onClick={() => onSozlesmeAc('kullanici_sozlesmesi')}
-              className="text-[#DDAF53] font-semibold underline hover:text-amber-300 cursor-pointer inline"
-            >
-              Kullanıcı ve Üyelik Sözleşmesi
-            </button>
-            'ni ve{' '}
-            <button
-              type="button"
-              onClick={() => onSozlesmeAc('kvkk_aydinlatma')}
-              className="text-[#DDAF53] font-semibold underline hover:text-amber-300 cursor-pointer inline"
-            >
-              KVKK Aydınlatma Metni
-            </button>
-            'ni okudum, kabul ediyorum. <span className="text-rose-400 font-bold">* (Zorunlu)</span>
-          </div>
-        </label>
-      </div>
+      <DinamikSozlesmeListesi
+        sozlesmeler={sozlesmeler}
+        yukleniyor={sozlesmelerYukleniyor}
+        okunanTurler={okunanSozlesmeler}
+        onaylananTurler={onaylananSozlesmeler}
+        onSozlesmeAc={onSozlesmeAc}
+        onOnayDegistir={onSozlesmeOnayDegis}
+        altBilgiMetni="Kayıt olmak için ekrandaki tüm zorunlu sözleşmeleri açıp okuyarak onaylayınız."
+      />
 
       <button
         type="submit"
         disabled={
           yukleniyor ||
-          !sozlesmeOnaylandi ||
+          !tumZorunluOnayli ||
           !kayitCevap.trim() ||
           Boolean(telDurum.hata) ||
           telDurum.tamamlandiMi === false

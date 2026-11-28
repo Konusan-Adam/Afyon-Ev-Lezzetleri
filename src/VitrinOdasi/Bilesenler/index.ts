@@ -45,7 +45,11 @@ export * from "./Degerlendirme/MutfakYorumListesi";
 
 // Hukuk ve Sözleşmeler UI
 export * from "./HukukVeSozlesmeler/CerezOnayBari";
+export * from "./HukukVeSozlesmeler/DinamikSozlesmeListesi";
 export * from "./HukukVeSozlesmeler/SozlesmePenceresi";
+
+// Güvenlik UI
+export * from "./Guvenlik/GorunmezBotTuzagi";
 
 // Mutfak UI
 export * from "./Mutfak/MobilMutfakVitrini";

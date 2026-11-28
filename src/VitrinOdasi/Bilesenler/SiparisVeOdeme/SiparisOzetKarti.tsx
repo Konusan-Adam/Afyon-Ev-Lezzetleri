@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ShoppingBag, ShieldCheck, Store } from 'lucide-react';
+import { ShoppingBag, Store } from 'lucide-react';
 import { type MutfakSepetGrubu } from '@/src/OrtakHavuz';
 import { KuponUygulamaAlani, SozlesmePenceresi } from '@/src/VitrinOdasi/Bilesenler';
-import { type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
+import { DinamikSozlesmeListesi } from '@/src/VitrinOdasi/Bilesenler/HukukVeSozlesmeler/DinamikSozlesmeListesi';
+import { type HukukiSozlesme } from '@/src/MalzemeCekmeceleri';
 import { SepetElemani } from '@/src/veritabani/VeriTipleri';
 import { type KuponHesaplamaSonucu } from '@/src/MalzemeCekmeceleri/useKuponHesaplayici';
 
@@ -11,8 +12,13 @@ interface SiparisOzetKartiOzellikleri {
   yukleniyor: boolean;
   gelAlMi?: boolean;
   formGecerli?: boolean;
-  sozlesmeOnaylandi: boolean;
-  onSozlesmeOnayDegis: (onay: boolean) => void;
+  sozlesmeler: HukukiSozlesme[];
+  sozlesmelerYukleniyor: boolean;
+  okunanSozlesmeler: Record<string, boolean>;
+  onaylananSozlesmeler: Record<string, boolean>;
+  tumZorunluOnayli: boolean;
+  onSozlesmeOkunduVeOnaylandi: (sozlesme: HukukiSozlesme) => void;
+  onSozlesmeOnayDegis: (sozlesme: HukukiSozlesme, onay: boolean) => void;
   onSiparisiTamamla: () => void;
   kuponBilgisi?: KuponHesaplamaSonucu | null;
   girilenKod?: string;
@@ -27,7 +33,12 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
   yukleniyor,
   gelAlMi = false,
   formGecerli = true,
-  sozlesmeOnaylandi,
+  sozlesmeler,
+  sozlesmelerYukleniyor,
+  okunanSozlesmeler,
+  onaylananSozlesmeler,
+  tumZorunluOnayli,
+  onSozlesmeOkunduVeOnaylandi,
   onSozlesmeOnayDegis,
   onSiparisiTamamla,
   kuponBilgisi,
@@ -37,14 +48,14 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
   onKuponKaldir,
   kuponHataMesaji,
 }) => {
-  const [aktifSozlesmeTuru, setAktifSozlesmeTuru] = useState<SozlesmeTuru | null>(null);
+  const [aktifSozlesme, setAktifSozlesme] = useState<HukukiSozlesme | null>(null);
 
   const toplamUrunTutari = gruplar.reduce((acc, g) => acc + g.araToplam, 0);
   const toplamTeslimatUcreti = gelAlMi ? 0 : gruplar.reduce((acc, g) => acc + g.teslimatUcreti, 0);
   const kuponIndirimi = kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0;
   const odenecekTutar = Math.max(0, Math.round((toplamUrunTutari + toplamTeslimatUcreti - kuponIndirimi) * 100) / 100);
 
-  const butonDevreDisi = yukleniyor || !formGecerli || !sozlesmeOnaylandi;
+  const butonDevreDisi = yukleniyor || !formGecerli || !tumZorunluOnayli;
 
   return (
     <div className="bg-[#240C28] border border-[#521E5C] rounded-2xl p-4 space-y-3">
@@ -58,7 +69,6 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
         </span>
       </div>
 
-      {/* Mutfak Grupları ve Ürünler Listesi */}
       <div className="space-y-3 max-h-48 overflow-y-auto pr-1">
         {gruplar.map((grup) => (
           <div key={grup.mutfakId} className="bg-[#1A081D] p-2.5 rounded-xl border border-purple-900/40 space-y-1.5">
@@ -96,7 +106,6 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
         ))}
       </div>
 
-      {/* Kupon Kodu Giriş Alanı */}
       {onKuponUygula && onKodDegis && onKuponKaldir && (
         <div className="pt-1">
           <KuponUygulamaAlani
@@ -110,7 +119,6 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
         </div>
       )}
 
-      {/* Fiyatlandırma Çizelgesi */}
       <div className="border-t border-[#3E1646] pt-2 space-y-1 text-xs">
         <div className="flex justify-between text-gray-400">
           <span>Yemekler Ara Toplamı:</span>
@@ -134,51 +142,16 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
         </div>
       </div>
 
-      {/* Mesafeli Satış Sözleşmesi ve Ön Bilgilendirme Kilidi */}
-      <div className="bg-[#1A081D] p-3 rounded-xl border border-purple-900/60 space-y-1.5">
-        <label className="flex items-start gap-2.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={sozlesmeOnaylandi}
-            onChange={(e) => onSozlesmeOnayDegis(e.target.checked)}
-            className="mt-0.5 w-4 h-4 accent-[#DDAF53] rounded cursor-pointer shrink-0"
-          />
-          <div className="text-[11px] text-gray-300 leading-snug">
-            <button
-              type="button"
-              onClick={() => setAktifSozlesmeTuru('on_bilgilendirme')}
-              className="text-[#DDAF53] font-semibold underline hover:text-amber-300 cursor-pointer inline"
-            >
-              Ön Bilgilendirme Koşulları
-            </button>
-            ,{' '}
-            <button
-              type="button"
-              onClick={() => setAktifSozlesmeTuru('mesafeli_satis')}
-              className="text-[#DDAF53] font-semibold underline hover:text-amber-300 cursor-pointer inline"
-            >
-              Mesafeli Satış Sözleşmesi
-            </button>
-            {' '}ve{' '}
-            <button
-              type="button"
-              onClick={() => setAktifSozlesmeTuru('iptal_iade_kosullari')}
-              className="text-[#DDAF53] font-semibold underline hover:text-amber-300 cursor-pointer inline"
-            >
-              İptal ve İade Koşulları
-            </button>
-            &apos;nı okudum, onaylıyorum. <span className="text-rose-400 font-bold">*</span>
-          </div>
-        </label>
-        {!sozlesmeOnaylandi && (
-          <p className="text-[10px] text-amber-300/80 flex items-center gap-1 pl-6">
-            <ShieldCheck className="w-3 h-3 text-amber-400 shrink-0" />
-            <span>Sipariş vermek için sözleşme onay kutusunu işaretleyiniz.</span>
-          </p>
-        )}
-      </div>
+      <DinamikSozlesmeListesi
+        sozlesmeler={sozlesmeler}
+        yukleniyor={sozlesmelerYukleniyor}
+        okunanTurler={okunanSozlesmeler}
+        onaylananTurler={onaylananSozlesmeler}
+        onSozlesmeAc={setAktifSozlesme}
+        onOnayDegistir={onSozlesmeOnayDegis}
+        altBilgiMetni="Sipariş vermek için tüm zorunlu sözleşmeleri açıp okuyarak onaylayınız."
+      />
 
-      {/* Onay Butonu */}
       <button
         type="button"
         disabled={butonDevreDisi}
@@ -196,12 +169,17 @@ export const SiparisOzetKarti: React.FC<SiparisOzetKartiOzellikleri> = ({
         )}
       </button>
 
-      {/* Sözleşme Görüntüleme Modalı */}
-      {aktifSozlesmeTuru && (
+      {aktifSozlesme && (
         <SozlesmePenceresi
-          tur={aktifSozlesmeTuru}
-          acikMi={Boolean(aktifSozlesmeTuru)}
-          onKapat={() => setAktifSozlesmeTuru(null)}
+          tur={aktifSozlesme.tur}
+          sozlesmeObj={aktifSozlesme}
+          acikMi={Boolean(aktifSozlesme)}
+          onKapat={() => setAktifSozlesme(null)}
+          onOnayla={(soz) => {
+            onSozlesmeOkunduVeOnaylandi(soz);
+            setAktifSozlesme(null);
+          }}
+          onayButonuGoster={true}
         />
       )}
     </div>

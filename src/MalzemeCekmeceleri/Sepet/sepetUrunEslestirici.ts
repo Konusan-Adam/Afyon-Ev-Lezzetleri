@@ -18,7 +18,7 @@ function subeUrununuYemegeDonustur(urun: SubeUrunu): YemekTipi {
 }
 
 function subeyiMutfagaDonustur(sube: GelAlSubesi): MutfakTipi {
-  const kimlik = sube.id || sube.kimlik || 'sube-1';
+  const kimlik = sube.id || sube.kimlik || '';
   return {
     id: kimlik,
     ad: sube.ad,

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Phone, HelpCircle, Lock, KeyRound, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { telefonMaskele, telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { kullaniciGuvenlikSorusuGetir, sifreSifirlaGuvenlikSorusuIle } from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
+import { botKorumaKontrolEt, botDenemeTemizle } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/BotKorumaDenetleyici';
+import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
 
 interface SifremiUnuttumFormuOzellikleri {
   onGeriDon: () => void;
@@ -23,6 +25,8 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
   const [yeniSifre, setYeniSifre] = useState('');
   const [sifreGoster, setSifreGoster] = useState(false);
   const [islemde, setIslemde] = useState(false);
+  const [botTuzak, setBotTuzak] = useState('');
+  const acilisZamaniRef = useRef<number>(Date.now());
   const zamanlayiciRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -36,6 +40,19 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
   const soruSorgulaGonder = async (e: React.FormEvent) => {
     e.preventDefault();
     onHata('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'sifre_kurtarma',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: acilisZamaniRef.current,
+      minSureMs: 1000,
+      maksDeneme: 5,
+      pencereMs: 120000,
+      kilitMs: 60000,
+    });
+    if (!botKontrol.izinVerildi) {
+      onHata(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
     const telSonuc = telefonGecerliMi(telefon);
     if (!telSonuc.gecerli) {
       onHata(telSonuc.hata || 'Lütfen kayıtlı geçerli bir cep telefonu numarası giriniz.');
@@ -48,6 +65,7 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
 
     if (sonuc.durum === 'bulundu') {
       setBulunanSoru(sonuc.soru);
+      acilisZamaniRef.current = Date.now();
       setAdim(2);
     } else {
       onHata(sonuc.mesaj);
@@ -57,6 +75,19 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
   const sifreSifirlaGonder = async (e: React.FormEvent) => {
     e.preventDefault();
     onHata('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'sifre_kurtarma',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: acilisZamaniRef.current,
+      minSureMs: 1000,
+      maksDeneme: 5,
+      pencereMs: 120000,
+      kilitMs: 60000,
+    });
+    if (!botKontrol.izinVerildi) {
+      onHata(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
     if (!guvenlikCevabi.trim() || !yeniSifre.trim()) {
       onHata('Lütfen güvenlik sorusu cevabını ve yeni şifrenizi giriniz.');
       return;
@@ -71,6 +102,7 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
     setIslemde(false);
 
     if (basarili) {
+      botDenemeTemizle('sifre_kurtarma');
       onBasari('Şifreniz başarıyla yenilendi! Giriş yapılıyor...');
       zamanlayiciRef.current = window.setTimeout(async () => {
         await onOtomatikGiris(telefon, yeniSifre.trim());
@@ -96,6 +128,7 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
 
       {adim === 1 ? (
         <form onSubmit={soruSorgulaGonder} className="space-y-3.5">
+          <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_yedek_url" />
           <div className="bg-[#240C28] p-3.5 rounded-xl border border-purple-900/50 text-gray-300 leading-relaxed">
             Kayıtlı telefon numaranızı girerek belirlemiş olduğunuz güvenlik sorusuyla şifrenizi anında yenileyebilirsiniz.
           </div>
@@ -125,6 +158,7 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
         </form>
       ) : (
         <form onSubmit={sifreSifirlaGonder} className="space-y-3.5">
+          <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_yedek_url_2" />
           <div className="bg-[#240C28] p-3.5 rounded-xl border border-amber-500/40 space-y-2">
             <div className="text-[11px] text-amber-400 font-bold uppercase tracking-wider">
               Kayıtlı Güvenlik Sorunuz:

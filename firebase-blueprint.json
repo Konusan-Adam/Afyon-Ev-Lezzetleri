@@ -436,6 +436,8 @@
         "guncellenmeTarihi": { "type": "string", "maxLength": 30 },
         "icerik": { "type": "string", "maxLength": 20000 },
         "zorunluMu": { "type": "boolean" },
+        "aktifMi": { "type": "boolean" },
+        "hedefRoller": { "type": "array", "description": "Hedef rol listesi" },
         "konum": { "type": "string", "maxLength": 50 },
         "silinebilirMi": { "type": "boolean" }
       },

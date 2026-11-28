@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { ShieldCheck, Lock, Phone, Eye, EyeOff } from 'lucide-react';
 import { telefonMaskele, telefonCanliDurumunuGetir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { GoogleGirisButonu } from './GoogleGirisButonu';
+import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
 
 interface GirisFormuOzellikleri {
   telefon: string;
   sifre: string;
+  botTuzak?: string;
   yukleniyor: boolean;
   onTelefonDegis: (deger: string) => void;
   onSifreDegis: (deger: string) => void;
+  onBotTuzakDegis?: (deger: string) => void;
   onGonder: (e: React.FormEvent) => void;
   onSifremiUnuttum: () => void;
   onGoogleTikla: () => void;
@@ -17,9 +20,11 @@ interface GirisFormuOzellikleri {
 export const GirisFormu: React.FC<GirisFormuOzellikleri> = ({
   telefon,
   sifre,
+  botTuzak = '',
   yukleniyor,
   onTelefonDegis,
   onSifreDegis,
+  onBotTuzakDegis,
   onGonder,
   onSifremiUnuttum,
   onGoogleTikla,
@@ -29,6 +34,13 @@ export const GirisFormu: React.FC<GirisFormuOzellikleri> = ({
 
   return (
     <form onSubmit={onGonder} className="space-y-3.5">
+      {onBotTuzakDegis && (
+        <GorunmezBotTuzagi
+          deger={botTuzak}
+          onDegis={onBotTuzakDegis}
+          alanAdi="giris_yedek_url"
+        />
+      )}
       <div>
         <label className="block text-[#CFA353] font-semibold mb-1 text-xs">Telefon Numarası</label>
         <div className="relative">

@@ -34,7 +34,7 @@ export const SubeDetayVitrini: React.FC<SubeDetayVitriniProps> = ({
   mutfaklarTiklandi,
   subelerTiklandi,
 }) => {
-  const subeId = sube.id || sube.kimlik || 'sube-1';
+  const subeId = sube.id || sube.kimlik || '';
   const { urunler, yukleniyor } = useSubeUrunleri(subeId);
   const [seciliKategori, setSeciliKategori] = useState<string>('hepsi');
   const [aramaMetni, setAramaMetni] = useState<string>('');

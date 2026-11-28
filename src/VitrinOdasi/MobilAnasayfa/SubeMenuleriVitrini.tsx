@@ -80,6 +80,7 @@ export const SubeMenuleriVitrini: React.FC<SubeMenuleriVitriniProps> = ({
     return tumUrunler
       .filter((u) => {
         const bagliSube = subeHaritasi.get(u.sube_id);
+        if (!bagliSube) return false;
         const subeUygun = !seciliSubeId || u.sube_id === seciliSubeId;
         const kategoriUygun = kategoriEslesiyorMu(u.kategori, seciliKategori);
         const minUygun = minFiyat === undefined || u.fiyat >= minFiyat;
@@ -104,14 +105,15 @@ export const SubeMenuleriVitrini: React.FC<SubeMenuleriVitriniProps> = ({
       });
   }, [tumUrunler, seciliSubeId, aktifFiltreler, aramaMetni, subeHaritasi, anlikDakika]);
 
-  if (!yukleniyor && tumUrunler.length === 0) return null;
+  const aktifSubeliUrunVarMi = tumUrunler.some((u) => subeHaritasi.has(u.sube_id));
+  if (!yukleniyor && !aktifSubeliUrunVarMi) return null;
 
   const hedefSube =
     (seciliSubeId ? subeHaritasi.get(seciliSubeId) : enYakinSube) ||
     siraliSubeler[0];
 
   return (
-    <section className="w-full py-3 px-4 lg:px-0 space-y-3.5">
+    <section className="w-full py-3 px-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Store className="w-4 h-4 text-amber-400" />

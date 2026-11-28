@@ -1,9 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { kullaniciHafizasiKullan, type GoogleKullaniciTaslagi } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { SozlesmePenceresi } from '@/src/VitrinOdasi/Bilesenler';
-import { hukukiLogKaydet, type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
+import {
+  onaylananSozlesmeleriGetir,
+  tumZorunluSozlesmelerOnayliMi,
+} from '@/src/VitrinOdasi/Bilesenler/HukukVeSozlesmeler/DinamikSozlesmeListesi';
+import {
+  botDenemeTemizle,
+  botKorumaKontrolEt,
+  hukukiLogKaydet,
+  sozlesmeAnahtariOlustur,
+  useCanliSozlesmeler,
+  type HukukiSozlesme,
+} from '@/src/MalzemeCekmeceleri';
 import { GirisFormu } from './GirisFormu';
 import { KayitFormu, GUVENLIK_SORULARI } from './KayitFormu';
 import { SifremiUnuttumFormu } from './SifremiUnuttumFormu';
@@ -22,6 +33,9 @@ export const KullaniciGirisPenceresi: React.FC = () => {
     baslangicSekmesi,
   } = kullaniciHafizasiKullan();
 
+  const { sozlesmeler: kayitSozlesmeleri, yukleniyor: sozlesmelerYukleniyor } =
+    useCanliSozlesmeler('musteri_kayit');
+
   const [sekme, setSekme] = useState<'giris' | 'kayit'>('giris');
   const [hataMesaji, setHataMesaji] = useState('');
   const [basariMesaji, setBasariMesaji] = useState('');
@@ -33,8 +47,11 @@ export const KullaniciGirisPenceresi: React.FC = () => {
   const [adSoyad, setAdSoyad] = useState('');
   const [secilenSoru, setSecilenSoru] = useState(GUVENLIK_SORULARI[0]);
   const [kayitCevap, setKayitCevap] = useState('');
-  const [sozlesmeOnaylandi, setSozlesmeOnaylandi] = useState(false);
-  const [aktifSozlesmeTuru, setAktifSozlesmeTuru] = useState<SozlesmeTuru | null>(null);
+  const [okunanSozlesmeler, setOkunanSozlesmeler] = useState<Record<string, boolean>>({});
+  const [onaylananSozlesmeler, setOnaylananSozlesmeler] = useState<Record<string, boolean>>({});
+  const [aktifSozlesme, setAktifSozlesme] = useState<HukukiSozlesme | null>(null);
+  const [botTuzak, setBotTuzak] = useState('');
+  const formAcilisZamaniRef = useRef<number>(Date.now());
 
   useEffect(() => {
     if (pencereAcik) {
@@ -43,16 +60,40 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       setBasariMesaji('');
       setSifreUnuttumModu(false);
       setGoogleTaslak(null);
+      setOkunanSozlesmeler({});
+      setOnaylananSozlesmeler({});
+      setAktifSozlesme(null);
+      setBotTuzak('');
+      formAcilisZamaniRef.current = Date.now();
     }
   }, [pencereAcik, baslangicSekmesi]);
 
   if (!pencereAcik) return null;
 
+  const tumZorunluOnayli = tumZorunluSozlesmelerOnayliMi(
+    kayitSozlesmeleri,
+    okunanSozlesmeler,
+    onaylananSozlesmeler,
+    sozlesmelerYukleniyor
+  );
+
+  const sozlesmeOnayDegis = (sozlesme: HukukiSozlesme, onay: boolean) => {
+    const anahtar = sozlesmeAnahtariOlustur(sozlesme);
+    setHataMesaji('');
+    setOnaylananSozlesmeler((onceki) => ({ ...onceki, [anahtar]: onay }));
+  };
+
   const hukukiOnaylariKaydet = (tel: string, ad: string) => {
-    (['kullanici_sozlesmesi', 'kvkk_aydinlatma'] as const).forEach((tur) => {
+    const onaylananlar = onaylananSozlesmeleriGetir(
+      kayitSozlesmeleri,
+      okunanSozlesmeler,
+      onaylananSozlesmeler
+    );
+    onaylananlar.forEach((soz) => {
       hukukiLogKaydet({
-        sozlesmeTuru: tur,
-        sozlesmeVersiyonu: '1.0.0',
+        sozlesmeTuru: soz.tur,
+        sozlesmeVersiyonu: soz.versiyon,
+        sozlesmeIcerik: soz.icerik,
         kullaniciTelefon: tel,
         kullaniciAdSoyad: ad,
         islemTuru: 'kayit',
@@ -65,6 +106,19 @@ export const KullaniciGirisPenceresi: React.FC = () => {
     e.preventDefault();
     setHataMesaji('');
     setBasariMesaji('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'musteri_giris',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: formAcilisZamaniRef.current,
+      minSureMs: 800,
+      maksDeneme: 5,
+      pencereMs: 60000,
+      kilitMs: 45000,
+    });
+    if (!botKontrol.izinVerildi) {
+      setHataMesaji(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
     if (!telefon.trim() || !sifre.trim()) {
       setHataMesaji('Lütfen telefon numaranızı ve şifrenizi giriniz.');
       return;
@@ -75,7 +129,9 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       return;
     }
     const sonuc = await musteriGirisYap(telefon, sifre);
-    if (!sonuc.basarili) {
+    if (sonuc.basarili) {
+      botDenemeTemizle('musteri_giris');
+    } else {
       setHataMesaji(sonuc.mesaj);
     }
   };
@@ -95,6 +151,19 @@ export const KullaniciGirisPenceresi: React.FC = () => {
     e.preventDefault();
     setHataMesaji('');
     setBasariMesaji('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'musteri_kayit',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: formAcilisZamaniRef.current,
+      minSureMs: 1800,
+      maksDeneme: 3,
+      pencereMs: 120000,
+      kilitMs: 60000,
+    });
+    if (!botKontrol.izinVerildi) {
+      setHataMesaji(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
     if (!adSoyad.trim() || !telefon.trim() || !sifre.trim() || !kayitCevap.trim()) {
       setHataMesaji('Lütfen tüm zorunlu alanları ve güvenlik sorusu cevabını eksiksiz doldurunuz.');
       return;
@@ -108,8 +177,8 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       setHataMesaji('Şifreniz en az 4 karakter olmalıdır.');
       return;
     }
-    if (!sozlesmeOnaylandi) {
-      setHataMesaji('Kayıt işlemine devam edebilmek için Kullanıcı Sözleşmesi ve KVKK Metnini onaylamanız zorunludur.');
+    if (!tumZorunluOnayli) {
+      setHataMesaji('Kayıt işlemine devam edebilmek için ekrandaki tüm zorunlu sözleşmeleri açıp okuyarak onaylamanız gerekir.');
       return;
     }
     const basarili = await kayitOl({
@@ -121,6 +190,7 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       guvenlik_cevabi: kayitCevap.trim(),
     });
     if (basarili) {
+      botDenemeTemizle('musteri_kayit');
       hukukiOnaylariKaydet(telefon, adSoyad);
     } else {
       setHataMesaji('Kayıt oluşturulamadı. Bu telefon numarasına ait bir müşteri hesabı zaten kayıtlı olabilir.');
@@ -167,13 +237,14 @@ export const KullaniciGirisPenceresi: React.FC = () => {
           {googleTaslak ? (
             <GoogleKayitTamamlaFormu
               taslak={googleTaslak}
-              sozlesmeOnaylandi={sozlesmeOnaylandi}
+              sozlesmeler={kayitSozlesmeleri}
+              sozlesmelerYukleniyor={sozlesmelerYukleniyor}
+              okunanSozlesmeler={okunanSozlesmeler}
+              onaylananSozlesmeler={onaylananSozlesmeler}
+              tumZorunluOnayli={tumZorunluOnayli}
               yukleniyor={yukleniyor}
-              onSozlesmeOnayDegis={(onay) => {
-                setHataMesaji('');
-                setSozlesmeOnaylandi(onay);
-              }}
-              onSozlesmeAc={setAktifSozlesmeTuru}
+              onSozlesmeOnayDegis={sozlesmeOnayDegis}
+              onSozlesmeAc={setAktifSozlesme}
               onGeriDon={() => {
                 setGoogleTaslak(null);
                 setHataMesaji('');
@@ -209,6 +280,8 @@ export const KullaniciGirisPenceresi: React.FC = () => {
                     onClick={() => {
                       setSekme(s);
                       setHataMesaji('');
+                      setBotTuzak('');
+                      formAcilisZamaniRef.current = Date.now();
                     }}
                     className={`py-2 rounded-lg transition-all cursor-pointer ${
                       sekme === s ? 'bg-[#6D237A] text-white shadow-md' : 'text-[#A872B5] hover:text-white'
@@ -223,12 +296,14 @@ export const KullaniciGirisPenceresi: React.FC = () => {
                 <GirisFormu
                   telefon={telefon}
                   sifre={sifre}
+                  botTuzak={botTuzak}
                   yukleniyor={yukleniyor}
                   onTelefonDegis={(val) => {
                     setHataMesaji('');
                     setTelefon(val);
                   }}
                   onSifreDegis={setSifre}
+                  onBotTuzakDegis={setBotTuzak}
                   onGonder={girisGonder}
                   onSifremiUnuttum={() => {
                     setSifreUnuttumModu(true);
@@ -243,7 +318,12 @@ export const KullaniciGirisPenceresi: React.FC = () => {
                   sifre={sifre}
                   secilenSoru={secilenSoru}
                   kayitCevap={kayitCevap}
-                  sozlesmeOnaylandi={sozlesmeOnaylandi}
+                  botTuzak={botTuzak}
+                  sozlesmeler={kayitSozlesmeleri}
+                  sozlesmelerYukleniyor={sozlesmelerYukleniyor}
+                  okunanSozlesmeler={okunanSozlesmeler}
+                  onaylananSozlesmeler={onaylananSozlesmeler}
+                  tumZorunluOnayli={tumZorunluOnayli}
                   yukleniyor={yukleniyor}
                   onAdSoyadDegis={setAdSoyad}
                   onTelefonDegis={(val) => {
@@ -253,11 +333,9 @@ export const KullaniciGirisPenceresi: React.FC = () => {
                   onSifreDegis={setSifre}
                   onSecilenSoruDegis={setSecilenSoru}
                   onKayitCevapDegis={setKayitCevap}
-                  onSozlesmeOnayDegis={(onay) => {
-                    setHataMesaji('');
-                    setSozlesmeOnaylandi(onay);
-                  }}
-                  onSozlesmeAc={setAktifSozlesmeTuru}
+                  onBotTuzakDegis={setBotTuzak}
+                  onSozlesmeOnayDegis={sozlesmeOnayDegis}
+                  onSozlesmeAc={setAktifSozlesme}
                   onGonder={kayitGonder}
                   onGoogleTikla={googleGirisTiklandi}
                 />
@@ -268,12 +346,16 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       </div>
 
       <SozlesmePenceresi
-        tur={aktifSozlesmeTuru}
-        acikMi={Boolean(aktifSozlesmeTuru)}
-        onKapat={() => setAktifSozlesmeTuru(null)}
-        onOnayla={() => {
-          setSozlesmeOnaylandi(true);
-          setAktifSozlesmeTuru(null);
+        tur={aktifSozlesme?.tur || null}
+        sozlesmeObj={aktifSozlesme}
+        acikMi={Boolean(aktifSozlesme)}
+        onKapat={() => setAktifSozlesme(null)}
+        onOnayla={(soz) => {
+          const anahtar = sozlesmeAnahtariOlustur(soz);
+          setHataMesaji('');
+          setOkunanSozlesmeler((onceki) => ({ ...onceki, [anahtar]: true }));
+          setOnaylananSozlesmeler((onceki) => ({ ...onceki, [anahtar]: true }));
+          setAktifSozlesme(null);
         }}
       />
     </div>

@@ -12,7 +12,17 @@ import { SiparisOzetKarti } from './SiparisOzetKarti';
 import { SiparisBasariliKutusu } from './SiparisBasariliKutusu';
 import { MisafirIletisimKarti } from './MisafirIletisimKarti';
 import { telefonGecerliMi, telefonuStandartlastir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
-import { hukukiLogKaydet } from '@/src/MalzemeCekmeceleri';
+import {
+  botKorumaKontrolEt,
+  hukukiLogKaydet,
+  sozlesmeAnahtariOlustur,
+  useCanliSozlesmeler,
+} from '@/src/MalzemeCekmeceleri';
+import {
+  onaylananSozlesmeleriGetir,
+  tumZorunluSozlesmelerOnayliMi,
+} from '@/src/VitrinOdasi/Bilesenler/HukukVeSozlesmeler/DinamikSozlesmeListesi';
+import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
 import { misafirProfiliniGetir, misafirProfiliniKaydetVeGuncelle, type MisafirProfili } from '@/src/MalzemeCekmeceleri/misafirIslemleri';
 import { useKuponHesaplayici } from '@/src/MalzemeCekmeceleri/useKuponHesaplayici';
 import { useOdemeSecenekleri } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/useOdemeSecenekleri';
@@ -71,11 +81,22 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     aktifGruplar.length === 1 ? gruptanSubeCoz(aktifGruplar[0]) : null;
   const gosterilecekGelAlSubesi = tekSubeGrubuSubesi || seciliGelAlSubesi;
 
+  const { sozlesmeler: siparisSozlesmeleri, yukleniyor: sozlesmelerYukleniyor } =
+    useCanliSozlesmeler('musteri_siparis');
+
   // İsim & Telefon
   const [adSoyad, setAdSoyad] = useState(aktifKullanici?.ad_soyad || '');
   const [telefon, setTelefon] = useState(aktifKullanici?.telefon || '');
   const [hataMesaji, setHataMesaji] = useState('');
-  const [sozlesmeOnaylandi, setSozlesmeOnaylandi] = useState(false);
+  const [okunanSozlesmeler, setOkunanSozlesmeler] = useState<Record<string, boolean>>({});
+  const [onaylananSozlesmeler, setOnaylananSozlesmeler] = useState<Record<string, boolean>>({});
+
+  const tumZorunluOnayli = tumZorunluSozlesmelerOnayliMi(
+    siparisSozlesmeleri,
+    okunanSozlesmeler,
+    onaylananSozlesmeler,
+    sozlesmelerYukleniyor
+  );
 
   // Misafir Teslimat Adresi Form Değerleri
   const [seciliMahalle, setSeciliMahalle] = useState(() => seciliAdres?.mahalle || 'Selçuklu Mahallesi');
@@ -123,6 +144,8 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   const [taninanMisafir, setTaninanMisafir] = useState<MisafirProfili | null>(null);
   const [paytrPenceresiAcik, setPaytrPenceresiAcik] = useState(false);
   const [hazirAdresMetni, setHazirAdresMetni] = useState('');
+  const [botTuzak, setBotTuzak] = useState('');
+  const odemeAcilisZamaniRef = useRef<number>(Date.now());
 
   useEffect(() => {
     if (!gecerliVarsayilanYontem) return;
@@ -215,6 +238,21 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   const siparisiTamamla = async () => {
     setHataMesaji('');
 
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'musteri_siparis',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: odemeAcilisZamaniRef.current,
+      minSureMs: 1200,
+      maksDeneme: 5,
+      pencereMs: 60000,
+      kilitMs: 45000,
+    });
+    if (!botKontrol.izinVerildi) {
+      setHataMesaji(botKontrol.hataMesaji || 'Güvenlik doğrulaması başarısız oldu.');
+      containerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (aktifGruplar.length === 0) {
       setHataMesaji('Sepetinizde sipariş verilecek ürün bulunmuyor.');
       return;
@@ -272,8 +310,8 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
       }
     }
 
-    if (!sozlesmeOnaylandi) {
-      setHataMesaji('Lütfen Mesafeli Satış Sözleşmesi ve Ön Bilgilendirme Koşullarını onaylayınız.');
+    if (!tumZorunluOnayli) {
+      setHataMesaji('Lütfen ekrandaki tüm zorunlu sipariş sözleşmelerini açıp okuyarak onaylayınız.');
       return;
     }
 
@@ -402,10 +440,16 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
             teslimatTipi: sonuc.teslimat_tipi,
             misafirMi: !aktifKullanici,
           };
-          (['mesafeli_satis', 'on_bilgilendirme', 'iptal_iade_kosullari'] as const).forEach((sozlesmeTuru) => {
+          const onaylananSiparisSozlesmeleri = onaylananSozlesmeleriGetir(
+            siparisSozlesmeleri,
+            okunanSozlesmeler,
+            onaylananSozlesmeler
+          );
+          onaylananSiparisSozlesmeleri.forEach((soz) => {
             hukukiLogKaydet({
-              sozlesmeTuru,
-              sozlesmeVersiyonu: '1.0.0',
+              sozlesmeTuru: soz.tur,
+              sozlesmeVersiyonu: soz.versiyon,
+              sozlesmeIcerik: soz.icerik,
               kullaniciKimlik: aktifKullanici?.kimlik,
               kullaniciAdSoyad: musteriIsmi,
               kullaniciTelefon: musteriTel,
@@ -473,6 +517,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
 
         {/* Gövde */}
         <div className="p-4 overflow-y-auto space-y-4">
+          <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="siparis_yedek_url" />
           {olusanSiparisler.length > 0 ? (
             <SiparisBasariliKutusu
               siparisler={olusanSiparisler}
@@ -565,8 +610,22 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
                 yukleniyor={yukleniyor}
                 gelAlMi={gelAlMi}
                 formGecerli={formGecerli}
-                sozlesmeOnaylandi={sozlesmeOnaylandi}
-                onSozlesmeOnayDegis={setSozlesmeOnaylandi}
+                sozlesmeler={siparisSozlesmeleri}
+                sozlesmelerYukleniyor={sozlesmelerYukleniyor}
+                okunanSozlesmeler={okunanSozlesmeler}
+                onaylananSozlesmeler={onaylananSozlesmeler}
+                tumZorunluOnayli={tumZorunluOnayli}
+                onSozlesmeOkunduVeOnaylandi={(soz) => {
+                  const anahtar = sozlesmeAnahtariOlustur(soz);
+                  setHataMesaji('');
+                  setOkunanSozlesmeler((prev) => ({ ...prev, [anahtar]: true }));
+                  setOnaylananSozlesmeler((prev) => ({ ...prev, [anahtar]: true }));
+                }}
+                onSozlesmeOnayDegis={(soz, onay) => {
+                  const anahtar = sozlesmeAnahtariOlustur(soz);
+                  setHataMesaji('');
+                  setOnaylananSozlesmeler((prev) => ({ ...prev, [anahtar]: onay }));
+                }}
                 onSiparisiTamamla={siparisiTamamla}
                 kuponBilgisi={kuponBilgisi}
                 girilenKod={girilenKod}

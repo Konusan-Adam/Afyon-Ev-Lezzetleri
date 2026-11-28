@@ -11,7 +11,13 @@ export type SozlesmeTuru =
   | 'iptal_iade_kosullari'
   | string;
 
-export type SozlesmeKonumu = 'kayit' | 'siparis' | 'asci_basvuru' | 'kurye_basvuru' | 'genel';
+export type SozlesmeKonumu =
+  | 'asci_basvuru'
+  | 'kurye_basvuru'
+  | 'kayit'
+  | 'siparis'
+  | 'genel'
+  | 'tumu';
 
 export type HukukiIslemTuru =
   | 'kayit'
@@ -27,11 +33,13 @@ export interface HukukiSozlesme {
   tur: SozlesmeTuru;
   baslik: string;
   kisaBaslik: string;
+  icerik: string;
   versiyon: string;
   guncellenmeTarihi: string;
-  icerik: string;
+  konum?: SozlesmeKonumu | string;
   zorunluMu: boolean;
-  konum?: SozlesmeKonumu;
+  aktifMi?: boolean;
+  hedefRoller?: string[];
   silinebilirMi?: boolean;
 }
 

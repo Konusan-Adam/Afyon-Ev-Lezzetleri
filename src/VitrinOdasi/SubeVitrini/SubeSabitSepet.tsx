@@ -16,7 +16,7 @@ export const SubeSabitSepet: React.FC<SubeSabitSepetProps> = ({ sube }) => {
   const { gelAlSubesiniIdIleSec } = teslimatHafizasiKullan();
   const [odemeAcik, setOdemeAcik] = useState(false);
 
-  const subeId = sube.id || sube.kimlik || 'sube-1';
+  const subeId = sube.id || sube.kimlik || '';
   const grup = mutfakGruplari.find((g) => g.mutfakId === subeId);
   const urunSayisi = grup ? grup.elemanlar.reduce((t, e) => t + e.adet, 0) : 0;
   const subeDurumu = calismaSaatiDurumuHesapla(sube);

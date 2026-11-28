@@ -3,8 +3,6 @@ import { Yemek, MutfakTipi, KategoriTipi, GelAlSubesi } from '@/src/veritabani/V
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { BASLANGIC_GEL_AL_SUBELERI } from './gelAlSubeleriGetir';
-import { VARSAYILAN_SUBE_URUNLERI } from './Sube/useSubeUrunleri';
 import { calismaSaatiDurumuHesapla } from './OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { mutfakMolaDurumuGetir } from './OnSiparisVePorsiyon/yemekStokDurumu';
 
@@ -54,8 +52,8 @@ export function yemekArama(aramaMetni: string): {
         let temelYemekler: Yemek[] = [];
         let temelMutfaklar: MutfakTipi[] = [];
         let temelKategoriler: KategoriTipi[] = [];
-        let temelSubeler: GelAlSubesi[] = BASLANGIC_GEL_AL_SUBELERI;
-        let temelSubeUrunleri: SubeUrunu[] = VARSAYILAN_SUBE_URUNLERI;
+        let temelSubeler: GelAlSubesi[] = [];
+        let temelSubeUrunleri: SubeUrunu[] = [];
 
         if (canliFirebaseAktifMi()) {
           const [fbYemek, fbMutfak, fbKat, fbSubeler, fbSubeUrun] = await Promise.all([
@@ -68,8 +66,8 @@ export function yemekArama(aramaMetni: string): {
           if (fbYemek) temelYemekler = fbYemek;
           if (fbMutfak) temelMutfaklar = fbMutfak;
           if (fbKat) temelKategoriler = fbKat;
-          if (fbSubeler && fbSubeler.length > 0) temelSubeler = fbSubeler;
-          if (fbSubeUrun && fbSubeUrun.length > 0) temelSubeUrunleri = fbSubeUrun;
+          if (fbSubeler) temelSubeler = fbSubeler;
+          if (fbSubeUrun) temelSubeUrunleri = fbSubeUrun;
         }
 
         if (iptal) return;
@@ -102,6 +100,7 @@ export function yemekArama(aramaMetni: string): {
         const filtrelenmisSubeUrunleri = temelSubeUrunleri
           .filter((u) => {
             const bagliSube = subeHaritasi.get(u.sube_id);
+            if (!bagliSube) return false;
             return (
               u.ad.toLocaleLowerCase('tr').includes(aranan) ||
               (u.aciklama && u.aciklama.toLocaleLowerCase('tr').includes(aranan)) ||
