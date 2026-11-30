@@ -18,7 +18,7 @@ import { Mutfak, Yemek, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { PaytrGuvenlikRozeti } from '../MasaustuAltBilgi/PaytrGuvenlikRozeti';
 import { CokluMenulerVitrini } from '../Bilesenler/CokluMenu/CokluMenulerVitrini';
-import { SubeMenuleriVitrini } from './SubeMenuleriVitrini';
+import { GelAlSubelerSeridi } from './GelAlSubelerSeridi';
 
 interface MobilAnaVitrinProps {
   anasayfayaGitTiklandi?: () => void;
@@ -129,8 +129,8 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
               <AnaAfisBannerVitrini />
             </div>
 
-            {/* 1. Sıra: Şubelerden Hemen Hazır Menüler */}
-            <SubeMenuleriVitrini
+            {/* 1. Sıra: Gel-Al & Dağıtım Şubelerimiz (Ürün kartı barındırmaz, doğrudan şube vitrinine yönlendirir) */}
+            <GelAlSubelerSeridi
               enYakinSube={enYakinSube}
               subeSecildi={subeSecildi}
               tumSubeleriAcTiklandi={tumSubeleriAcTiklandi}
