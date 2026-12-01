@@ -91,6 +91,8 @@ export * from "./SiparisTakipModulu/TakipTipleri";
 // Sipariş ve Ödeme Logic
 export * from "./SiparisVeOdeme/siparisIslemleri";
 export * from "./SiparisVeOdeme/siparisDurumYardimcisi";
+export * from "./SiparisVeOdeme/hakedisHareketiServisi";
+export * from "./SiparisVeOdeme/siparisTeslimVeHakedisServisi";
 export * from "./Paytr/paytrIadeIstemcisi";
 
 // Ürün Seçenekleri Logic

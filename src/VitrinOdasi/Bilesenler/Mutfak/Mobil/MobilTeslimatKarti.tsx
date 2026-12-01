@@ -11,8 +11,6 @@ interface MobilTeslimatKartiOzellikleri {
 export const MobilTeslimatKarti: React.FC<MobilTeslimatKartiOzellikleri> = ({ mutfak }) => {
   const {
     teslimatTipi,
-    adresSecimPenceresiAc,
-    gelAlPenceresiAc,
   } = teslimatHafizasiKullan();
   
   const { ayarlar } = useKuryeAyarlari();
@@ -23,50 +21,32 @@ export const MobilTeslimatKarti: React.FC<MobilTeslimatKartiOzellikleri> = ({ mu
     typeof mutfak.min_siparis_tutari === 'number' ? Number(mutfak.min_siparis_tutari) : 100;
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim();
 
-  const degistirTiklandi = () => {
-    if (gelAlMi) {
-      gelAlPenceresiAc();
-    } else {
-      adresSecimPenceresiAc();
-    }
-  };
-
   return (
     <div className="mx-4 bg-[#1C0722] border border-purple-900/60 rounded-2xl p-3.5 space-y-2.5 shadow-lg select-none">
       {/* Üst Kısım: Teslimat Süresi & Ücret */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="bg-[#2D0F35] p-2 rounded-xl text-purple-200 border border-purple-800/40 flex items-center gap-1 shrink-0">
-            <Bike className="w-4 h-4 text-purple-300" />
-            <Store className="w-4 h-4 text-amber-400" />
-          </div>
-
-          <div className="min-w-0">
-            <h4 className="font-extrabold text-sm text-white truncate">
-              {gelAlMi ? 'Gel Al' : 'Teslimat'}
-              {hazirlanmaSuresi ? (
-                <span className="ml-1.5 text-[11px] font-semibold text-amber-300/90">
-                  • {hazirlanmaSuresi}
-                </span>
-              ) : null}
-            </h4>
-            <div className="text-xs text-purple-200/70 truncate">
-              <span className="text-emerald-400 font-semibold">
-                {teslimatUcreti === 0 ? 'Ücretsiz Teslimat' : `${teslimatUcreti} ₺ Teslimat`}
-              </span>
-              <span className="mx-1">•</span>
-              <span>Min. sepet {minTutar} ₺</span>
-            </div>
-          </div>
+      <div className="flex items-center gap-2.5">
+        <div className="bg-[#2D0F35] p-2 rounded-xl text-purple-200 border border-purple-800/40 flex items-center gap-1 shrink-0">
+          <Bike className="w-4 h-4 text-purple-300" />
+          <Store className="w-4 h-4 text-amber-400" />
         </div>
 
-        <button
-          type="button"
-          onClick={degistirTiklandi}
-          className="text-xs font-bold text-white hover:text-amber-400 transition-colors cursor-pointer shrink-0 px-2 py-1"
-        >
-          Değiştir
-        </button>
+        <div className="min-w-0">
+          <h4 className="font-extrabold text-sm text-white truncate">
+            {gelAlMi ? 'Gel Al' : 'Teslimat'}
+            {hazirlanmaSuresi ? (
+              <span className="ml-1.5 text-[11px] font-semibold text-amber-300/90">
+                • {hazirlanmaSuresi}
+              </span>
+            ) : null}
+          </h4>
+          <div className="text-xs text-purple-200/70 truncate">
+            <span className="text-emerald-400 font-semibold">
+              {teslimatUcreti === 0 ? 'Ücretsiz Teslimat' : `${teslimatUcreti} ₺ Teslimat`}
+            </span>
+            <span className="mx-1">•</span>
+            <span>Min. sepet {minTutar} ₺</span>
+          </div>
+        </div>
       </div>
 
       {/* Güvenlik Çizgisi & OTP Bilgisi */}

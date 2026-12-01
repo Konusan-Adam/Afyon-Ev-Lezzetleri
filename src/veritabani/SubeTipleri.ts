@@ -55,6 +55,11 @@ export interface SubeSiparisi {
   adres_notu?: string;
   durum: 'hazirlaniyor' | 'teslime_hazir' | 'teslim_edildi' | 'iptal';
   toplam_tutar: number;
+  teslimat_ucreti?: number;
+  urun_tutari?: number;
+  komisyon_tutari?: number;
+  platform_bedeli?: number;
+  net_hakedis?: number;
   odeme_yontemi: string;
   odeme_durumu?: 'odendi' | 'bekliyor' | 'kapida';
   paytr_oid?: string;

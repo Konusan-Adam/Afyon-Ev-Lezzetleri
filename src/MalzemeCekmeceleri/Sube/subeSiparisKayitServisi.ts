@@ -19,6 +19,11 @@ export interface SubeSiparisKayitVerisi {
   teslimatAdresiMetni?: string;
   adresNotu?: string;
   toplamTutar: number;
+  teslimatUcreti?: number;
+  urunTutari?: number;
+  komisyonTutari?: number;
+  platformBedeli?: number;
+  netHakedis?: number;
   odemeYontemi: string;
   odemeDurumu: 'odendi' | 'bekliyor' | 'kapida';
   paytrOid?: string;
@@ -148,6 +153,12 @@ export async function subeSiparisiVeStokIsle(
 ): Promise<string> {
   const gercekSubeAdi = await subeAdiniCoz(veri.subeId, veri.subeAdi);
 
+  const teslimatUcreti = Math.max(0, Number(veri.teslimatUcreti) || 0);
+  const urunTutari =
+    veri.urunTutari !== undefined
+      ? veri.urunTutari
+      : Math.max(0, Math.round((veri.toplamTutar - teslimatUcreti) * 100) / 100);
+
   const subeSiparisKaydi: SubeSiparisi = {
     id: veri.siparisId,
     siparis_kodu: veri.siparisKodu,
@@ -161,6 +172,11 @@ export async function subeSiparisiVeStokIsle(
     adres_notu: veri.adresNotu || '',
     durum: 'hazirlaniyor',
     toplam_tutar: veri.toplamTutar,
+    teslimat_ucreti: teslimatUcreti,
+    urun_tutari: urunTutari,
+    komisyon_tutari: veri.komisyonTutari ?? 0,
+    platform_bedeli: veri.platformBedeli ?? 0,
+    net_hakedis: veri.netHakedis ?? urunTutari,
     odeme_yontemi: veri.odemeYontemi,
     odeme_durumu: veri.odemeDurumu,
     paytr_oid: veri.paytrOid || '',

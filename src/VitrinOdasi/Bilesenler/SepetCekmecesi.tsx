@@ -48,6 +48,11 @@ export const SepetCekmecesi: React.FC = () => {
         durum: 'hazirlaniyor',
         toplam_tutar: toplamTutar,
         tutar: toplamTutar,
+        teslimat_ucreti: 0,
+        urun_tutari: toplamTutar,
+        komisyon_tutari: 0,
+        platform_bedeli: 0,
+        net_hakedis: toplamTutar,
         elemanlar: sepetElemanlari,
         teslimat_zamani: teslimatMetni,
         olusturmaTarihi: new Date().toISOString()

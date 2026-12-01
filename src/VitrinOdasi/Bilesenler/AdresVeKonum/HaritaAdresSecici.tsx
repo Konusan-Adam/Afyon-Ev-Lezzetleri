@@ -1,9 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, MapPin, Check, Compass, AlertTriangle, RotateCcw } from 'lucide-react';
+import { X, MapPin, Check, Compass, AlertTriangle, RotateCcw, ChevronDown } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { koordinattanAdresBul } from '@/src/MalzemeCekmeceleri/AdresVeKonum/koordinattanAdresBul';
+
+export interface AfyonIlcesi {
+  ad: string;
+  aktif: boolean;
+  etiket: string;
+}
+
+export const AFYON_ILCELERI: AfyonIlcesi[] = [
+  { ad: 'Merkez', aktif: true, etiket: 'Merkez (Aktif Hizmet Bölgesi)' },
+  { ad: 'Başmakçı', aktif: false, etiket: 'Başmakçı (Yakında / Hizmet Dışı)' },
+  { ad: 'Bayat', aktif: false, etiket: 'Bayat (Yakında / Hizmet Dışı)' },
+  { ad: 'Bolvadin', aktif: false, etiket: 'Bolvadin (Yakında / Hizmet Dışı)' },
+  { ad: 'Çay', aktif: false, etiket: 'Çay (Yakında / Hizmet Dışı)' },
+  { ad: 'Çobanlar', aktif: false, etiket: 'Çobanlar (Yakında / Hizmet Dışı)' },
+  { ad: 'Dazkırı', aktif: false, etiket: 'Dazkırı (Yakında / Hizmet Dışı)' },
+  { ad: 'Dinar', aktif: false, etiket: 'Dinar (Yakında / Hizmet Dışı)' },
+  { ad: 'Emirdağ', aktif: false, etiket: 'Emirdağ (Yakında / Hizmet Dışı)' },
+  { ad: 'Evciler', aktif: false, etiket: 'Evciler (Yakında / Hizmet Dışı)' },
+  { ad: 'Hocalar', aktif: false, etiket: 'Hocalar (Yakında / Hizmet Dışı)' },
+  { ad: 'İhsaniye', aktif: false, etiket: 'İhsaniye (Yakında / Hizmet Dışı)' },
+  { ad: 'İscehisar', aktif: false, etiket: 'İscehisar (Yakında / Hizmet Dışı)' },
+  { ad: 'Kızılören', aktif: false, etiket: 'Kızılören (Yakında / Hizmet Dışı)' },
+  { ad: 'Sandıklı', aktif: false, etiket: 'Sandıklı (Yakında / Hizmet Dışı)' },
+  { ad: 'Sinanpaşa', aktif: false, etiket: 'Sinanpaşa (Yakında / Hizmet Dışı)' },
+  { ad: 'Sultandağı', aktif: false, etiket: 'Sultandağı (Yakında / Hizmet Dışı)' },
+  { ad: 'Şuhut', aktif: false, etiket: 'Şuhut (Yakında / Hizmet Dışı)' },
+];
 
 export const HaritaAdresSecici: React.FC = () => {
   const { haritaPenceresiAcik, haritaPenceresiKapat, yeniAdresEkle } = teslimatHafizasiKullan();
@@ -70,9 +97,25 @@ export const HaritaAdresSecici: React.FC = () => {
         setBoylam(lng);
         try {
           const sonuc = await koordinattanAdresBul(lat, lng);
-          setIl(sonuc.il);
-          setIlce(sonuc.ilce);
-          setHizmetBolgesiIciMi(sonuc.hizmetBolgesindeMi);
+          setIl('Afyonkarahisar');
+
+          const gelenIlce = (sonuc.ilce || '').trim();
+          const eslesen = AFYON_ILCELERI.find(
+            (item) => item.ad.toLowerCase() === gelenIlce.toLowerCase() ||
+                      gelenIlce.toLowerCase().includes(item.ad.toLowerCase())
+          );
+
+          if (eslesen) {
+            setIlce(eslesen.ad);
+            setHizmetBolgesiIciMi(eslesen.aktif && sonuc.hizmetBolgesindeMi);
+          } else if (sonuc.hizmetBolgesindeMi) {
+            setIlce('Merkez');
+            setHizmetBolgesiIciMi(true);
+          } else {
+            setIlce(gelenIlce || 'Merkez');
+            setHizmetBolgesiIciMi(false);
+          }
+
           if (sonuc.mahalle) setMahalle(sonuc.mahalle);
           if (sonuc.caddeSokak) setCaddeSokak(sonuc.caddeSokak);
           if (sonuc.binaNo) setBinaNo(sonuc.binaNo);
@@ -108,8 +151,8 @@ export const HaritaAdresSecici: React.FC = () => {
 
   const adresiKaydet = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hizmetBolgesiIciMi) {
-      alert('Sadece Afyonkarahisar Merkez bölgesine teslimat hizmeti verilmektedir.');
+    if (!hizmetBolgesiIciMi || ilce !== 'Merkez') {
+      alert('Sıcak ev lezzetlerimiz şu an sadece Afyonkarahisar Merkez bölgesine teslim edilmektedir.');
       return;
     }
     const kayitliMahalle = mahalle.trim() || 'Dumlupınar Mah.';
@@ -118,8 +161,8 @@ export const HaritaAdresSecici: React.FC = () => {
     setKaydediliyor(true);
     const basarili = await yeniAdresEkle({
       adres_basligi: adresBasligi || 'Evim',
-      il: il || 'Afyonkarahisar',
-      ilce: ilce || 'Merkez',
+      il: 'Afyonkarahisar',
+      ilce: 'Merkez',
       mahalle: kayitliMahalle,
       cadde_sokak: kayitliSokak,
       bina_no: binaNo || '1',
@@ -191,24 +234,65 @@ export const HaritaAdresSecici: React.FC = () => {
             {/* İl ve İlçe */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-gray-300 font-medium mb-1">İl</label>
+                <label className="block text-gray-300 font-medium mb-1 text-xs flex items-center justify-between">
+                  <span>İl</span>
+                  <span className="text-amber-400 font-semibold text-[10px]">Sabit</span>
+                </label>
                 <input
                   type="text"
-                  value={il}
-                  onChange={(e) => setIl(e.target.value)}
-                  className="w-full bg-[#2A102E] border border-[#521E5C] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]"
-                  required
+                  value="Afyonkarahisar"
+                  readOnly
+                  className="w-full bg-[#1C0722] border border-[#521E5C]/60 rounded-lg px-3 py-2 text-gray-300 text-xs font-semibold cursor-not-allowed select-none focus:outline-none"
+                  title="Sadece Afyonkarahisar iline hizmet verilmektedir"
                 />
               </div>
               <div>
-                <label className="block text-gray-300 font-medium mb-1">İlçe</label>
-                <input
-                  type="text"
-                  value={ilce}
-                  onChange={(e) => setIlce(e.target.value)}
-                  className="w-full bg-[#2A102E] border border-[#521E5C] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-[#DDAF53]"
-                  required
-                />
+                <label className="block text-gray-300 font-medium mb-1 text-xs flex items-center justify-between">
+                  <span>İlçe</span>
+                  <span className={ilce === 'Merkez' && hizmetBolgesiIciMi ? 'text-emerald-400 font-semibold text-[10px]' : 'text-rose-400 font-semibold text-[10px]'}>
+                    {ilce === 'Merkez' && hizmetBolgesiIciMi ? '✓ Merkez Aktif' : '⚠ Hizmet Dışı'}
+                  </span>
+                </label>
+                <div className="relative">
+                  <select
+                    value={ilce}
+                    onChange={(e) => {
+                      const secilen = e.target.value;
+                      setIlce(secilen);
+                      if (secilen === 'Merkez') {
+                        setHizmetBolgesiIciMi(true);
+                      } else {
+                        setHizmetBolgesiIciMi(false);
+                      }
+                    }}
+                    className={`w-full bg-[#2A102E] border rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#DDAF53] cursor-pointer appearance-none pr-7 ${
+                      ilce === 'Merkez' && hizmetBolgesiIciMi
+                        ? 'border-[#521E5C] text-white'
+                        : 'border-rose-500/80 text-rose-300'
+                    }`}
+                  >
+                    {AFYON_ILCELERI.map((item) => (
+                      <option
+                        key={item.ad}
+                        value={item.ad}
+                        disabled={!item.aktif}
+                        className={
+                          item.aktif
+                            ? 'text-white bg-[#2A102E] font-bold py-1'
+                            : 'text-gray-500 bg-[#14061A] py-1'
+                        }
+                      >
+                        {item.etiket}
+                      </option>
+                    ))}
+                    {!AFYON_ILCELERI.some((x) => x.ad.toLowerCase() === ilce.toLowerCase()) && (
+                      <option value={ilce} disabled className="text-rose-400 bg-[#14061A]">
+                        {ilce} (İlçe Sınırı Dışı)
+                      </option>
+                    )}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2 top-2.5 pointer-events-none" />
+                </div>
               </div>
             </div>
 
@@ -299,9 +383,9 @@ export const HaritaAdresSecici: React.FC = () => {
             {/* Kaydet Butonu */}
             <button
               type="submit"
-              disabled={kaydediliyor || !hizmetBolgesiIciMi}
+              disabled={kaydediliyor || !hizmetBolgesiIciMi || ilce !== 'Merkez'}
               className={`w-full mt-2 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 border shadow-lg transition-all ${
-                !hizmetBolgesiIciMi
+                !hizmetBolgesiIciMi || ilce !== 'Merkez'
                   ? 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed opacity-60'
                   : 'bg-[#6D237A] hover:bg-[#852C94] text-white border-[#9633A7] cursor-pointer'
               }`}
@@ -310,7 +394,7 @@ export const HaritaAdresSecici: React.FC = () => {
               <span>
                 {kaydediliyor
                   ? 'Veritabanına Kaydediliyor...'
-                  : !hizmetBolgesiIciMi
+                  : !hizmetBolgesiIciMi || ilce !== 'Merkez'
                   ? 'Sadece Afyon Merkez Seçilebilir'
                   : 'Adresi Kaydet ve Seç'}
               </span>

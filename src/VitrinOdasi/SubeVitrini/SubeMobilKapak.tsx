@@ -132,7 +132,7 @@ export const SubeMobilKapak: React.FC<SubeMobilKapakProps> = ({
             >
               <span className="w-2 h-2 rounded-full bg-white animate-ping" />
               <Radio className="w-3.5 h-3.5 text-white" />
-              <span>Şubeyi Canlı İzle (Şeffaf Mutfak)</span>
+              <span>Şubeyi Canlı İzle</span>
             </button>
           </div>
         </div>
@@ -176,7 +176,7 @@ export const SubeMobilKapak: React.FC<SubeMobilKapakProps> = ({
               >
                 <span className="w-2 h-2 rounded-full bg-white animate-ping" />
                 <Radio className="w-3.5 h-3.5 text-white" />
-                <span>Şubeyi Canlı İzle (Şeffaf Mutfak)</span>
+                <span>Şubeyi Canlı İzle</span>
               </button>
               <button
                 type="button"

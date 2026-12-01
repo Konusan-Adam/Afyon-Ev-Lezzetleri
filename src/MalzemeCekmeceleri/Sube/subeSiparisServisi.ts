@@ -3,6 +3,7 @@ import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet, koleksiyonGetir, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { subeDurumunuGenelSipariseEsle } from './subeSiparisSenkronYardimcisi';
 import { kritikOlayDamgala } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/hukukiDelilServisi';
+import { siparisTeslimVeHakedisIsle } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisTeslimVeHakedisServisi';
 
 export async function subeSiparisiOlustur(siparis: SubeSiparisi): Promise<boolean> {
   if (canliFirebaseAktifMi()) {
@@ -47,6 +48,9 @@ export async function subeSiparisiDurumGuncelle(
           durum_aciklamasi: eslenen.durumAciklamasi,
           durumAciklamasi: eslenen.durumAciklamasi,
         });
+      }
+      if (yeniDurum === 'teslim_edildi') {
+        await siparisTeslimVeHakedisIsle(siparisId, { ...(subeKayit || {}), ...(genelSiparis || {}) });
       }
       if (yeniDurum === 'teslim_edildi' || yeniDurum === 'iptal') {
         void kritikOlayDamgala({

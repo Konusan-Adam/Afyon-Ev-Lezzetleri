@@ -271,6 +271,15 @@ service cloud.firestore {
       allow write: if isValidId(talepId);
     }
 
+    match /hakedis_hareketleri/{hareketId} {
+      allow read: if true;
+      allow write: if isValidId(hareketId) &&
+                    incoming().siparis_id is string && incoming().siparis_id.size() > 0 && incoming().siparis_id.size() <= 128 &&
+                    incoming().urun_tutari is number && incoming().urun_tutari >= 0 &&
+                    incoming().komisyon_tutari is number && incoming().komisyon_tutari >= 0 &&
+                    incoming().net_hakedis is number && incoming().net_hakedis >= 0;
+    }
+
     match /patron_bildirimleri/{bildirimId} {
       allow read: if true;
       allow create: if isValidId(bildirimId) &&

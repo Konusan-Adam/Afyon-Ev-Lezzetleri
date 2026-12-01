@@ -4,7 +4,7 @@ import { TestSiparis, TestSiparisElemani } from '@/src/veritabani/CanliVeriYardi
 import { yerelSiparisKaydet } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
 import { siparisFiyatiniZirhlaDogrula } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/SiparisFiyatDogrulayici';
 import { kuponuKullanildiOlarakIsaretle } from '@/src/MalzemeCekmeceleri/useKuponHesaplayici';
-import { komisyonHesapla } from '@/src/MalzemeCekmeceleri/komisyonServisi';
+import { komisyonHesapla, urunBedeliHesapla } from '@/src/MalzemeCekmeceleri/komisyonServisi';
 import { KomisyonAyarTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import {
@@ -42,19 +42,31 @@ export async function veritabaninaSiparisOlustur(
   girdi: YeniSiparisGirdisi
 ): Promise<TestSiparis | null> {
   const kuponIndirimi = Number(girdi.kuponIndirimTutari) || 0;
-
-  // Komisyon Hesaplama
-  let komisyonDetaylari = { komisyonTutari: 0, platformBedeli: 0, netHakedis: girdi.toplamTutar };
-  if (canliFirebaseAktifMi()) {
-    const komisyonAyarlari = await koleksiyonGetir<KomisyonAyarTipi>('komisyon_ayarlari');
-    komisyonDetaylari = komisyonHesapla(girdi.toplamTutar, komisyonAyarlari, girdi.mutfakId);
-  }
+  const teslimatUcreti = Math.max(0, Number(girdi.teslimatUcreti) || 0);
 
   // 🛡️ Güvenlik Zırhı: Fiyat Manipülasyon Kontrolü (Kupon İndirimi Dahil)
-  const dogrulama = siparisFiyatiniZirhlaDogrula(girdi.elemanlar, girdi.toplamTutar, girdi.teslimatUcreti, kuponIndirimi);
+  const dogrulama = siparisFiyatiniZirhlaDogrula(girdi.elemanlar, girdi.toplamTutar, teslimatUcreti, kuponIndirimi);
   if (!dogrulama.guvenliMi) {
     console.error('[GÜVENLİK ENGELİ]:', dogrulama.hataMesaji);
     throw new Error(dogrulama.hataMesaji || 'Güvenlik hatası: Tutar uyuşmazlığı');
+  }
+
+  // Komisyon Hesaplama (Kesinlikle kurye ücreti hariç ürün bedeli üzerinden)
+  const urunTutari = urunBedeliHesapla(dogrulama.hesaplananToplam, teslimatUcreti);
+  let komisyonDetaylari = {
+    urunTutari,
+    komisyonTutari: 0,
+    platformBedeli: 0,
+    netHakedis: urunTutari,
+  };
+  if (canliFirebaseAktifMi()) {
+    const komisyonAyarlari = await koleksiyonGetir<KomisyonAyarTipi>('komisyon_ayarlari');
+    komisyonDetaylari = komisyonHesapla(
+      dogrulama.hesaplananToplam,
+      komisyonAyarlari,
+      girdi.mutfakId,
+      teslimatUcreti
+    );
   }
 
   const siparisKodu = 'AFY-' + Math.floor(100000 + Math.random() * 900000);
@@ -109,7 +121,8 @@ export async function veritabaninaSiparisOlustur(
     toplam_tutar: dogrulama.hesaplananToplam,
     tutar: dogrulama.hesaplananToplam,
     toplamTutar: dogrulama.hesaplananToplam,
-    teslimat_ucreti: girdi.teslimatUcreti,
+    teslimat_ucreti: teslimatUcreti,
+    urun_tutari: komisyonDetaylari.urunTutari,
     kupon_kodu: girdi.kuponKodu || '',
     kupon_indirimi: kuponIndirimi,
     komisyon_tutari: komisyonDetaylari.komisyonTutari,
@@ -168,6 +181,11 @@ export async function veritabaninaSiparisOlustur(
             teslimatAdresiMetni: girdi.teslimatAdresiMetni || '',
             adresNotu: girdi.adresNotu || '',
             toplamTutar: dogrulama.hesaplananToplam,
+            teslimatUcreti,
+            urunTutari: komisyonDetaylari.urunTutari,
+            komisyonTutari: komisyonDetaylari.komisyonTutari,
+            platformBedeli: komisyonDetaylari.platformBedeli,
+            netHakedis: komisyonDetaylari.netHakedis,
             odemeYontemi: girdi.odemeYontemi,
             odemeDurumu,
             paytrOid: girdi.paytrOid,

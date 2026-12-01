@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Radio, ShieldCheck, Eye, Sparkles } from 'lucide-react';
+import { X, Radio } from 'lucide-react';
 import { GelAlSubesi } from '@/src/veritabani/SubeTipleri';
 import { youtubeGomuluUrlUret } from '@/src/MalzemeCekmeceleri/Sube/youtubeYardimcisi';
 
@@ -17,23 +17,19 @@ export const SubeCanliYayinModali: React.FC<SubeCanliYayinModaliProps> = ({
     (sube.youtube_canli_yayin_linki?.includes('/embed/') ? sube.youtube_canli_yayin_linki : null);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in">
-      <div className="w-full max-w-2xl bg-[#180A1F] border border-rose-500/50 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 animate-in fade-in">
+      <div className="w-full max-w-2xl bg-[#180A1F] border border-rose-500/50 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* Başlık Barı */}
-        <div className="p-4 bg-[#200A28] border-b border-purple-900/50 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600/20 text-rose-400 border border-rose-500/40 text-xs font-black uppercase tracking-wider animate-pulse">
-              <Radio className="w-3.5 h-3.5" />
-              <span>CANLI YAYIN</span>
-            </span>
-            <h3 className="text-white font-extrabold text-sm truncate">
-              {sube.ad} • Şube Tezgah & Mutfak Kamerası
-            </h3>
-          </div>
+        <div className="p-3 sm:p-4 bg-[#200A28] border-b border-purple-900/50 flex items-center justify-between">
+          <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600/20 text-rose-400 border border-rose-500/40 text-xs font-black uppercase tracking-wider animate-pulse">
+            <Radio className="w-3.5 h-3.5" />
+            <span>CANLI YAYIN</span>
+          </span>
           <button
             type="button"
             onClick={onKapat}
-            className="w-8 h-8 rounded-full bg-black/50 hover:bg-black text-purple-300 hover:text-white flex items-center justify-center border border-purple-800/60 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-black/50 hover:bg-black text-purple-300 hover:text-white flex items-center justify-center border border-purple-800/60 cursor-pointer transition-colors"
+            title="Kapat"
           >
             <X className="w-4 h-4" />
           </button>
@@ -52,7 +48,7 @@ export const SubeCanliYayinModali: React.FC<SubeCanliYayinModaliProps> = ({
           ) : (
             <div className="relative w-full h-full">
               <img
-                src={sube.gorsel || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&q=80'}
+                src={sube.gorsel || '/marka_logosu.jpg'}
                 alt={sube.ad}
                 className="w-full h-full object-cover opacity-60"
               />
@@ -66,31 +62,20 @@ export const SubeCanliYayinModali: React.FC<SubeCanliYayinModaliProps> = ({
                     Bu şubemizde günlük taze bükmeler, ağzıaçıklar ve yöresel yemekler %100 hijyenik koşullarda hazırlanıp sıcak tezgaha servis edilmektedir.
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-emerald-400 font-bold bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-500/40">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Şeffaf Mutfak & Sağlık Denetimi Aktif</span>
-                </div>
               </div>
             </div>
           )}
-
-          {/* İzleyici Rozeti */}
-          <div className="absolute top-3 left-3 bg-black/70 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-white/10 flex items-center gap-1.5 text-[11px] text-white font-mono">
-            <Eye className="w-3.5 h-3.5 text-rose-400" />
-            <span>24 Kişi İzliyor</span>
-          </div>
         </div>
 
         {/* Alt Bilgi */}
-        <div className="p-4 bg-[#14061A] border-t border-purple-900/50 flex items-center justify-between text-xs text-purple-200">
-          <span className="flex items-center gap-1.5 text-amber-300 font-semibold">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Afyon Ev Lezzetleri Şeffaf Mutfak Güvencesi</span>
-          </span>
+        <div className="p-3 sm:p-4 bg-[#14061A] border-t border-purple-900/50 flex items-center justify-between gap-3">
+          <h3 className="text-white font-extrabold text-sm sm:text-base truncate min-w-0">
+            {sube.ad} Kamerası
+          </h3>
           <button
             type="button"
             onClick={onKapat}
-            className="px-4 py-2 rounded-xl bg-purple-900/40 hover:bg-purple-900/70 text-white font-bold transition-all cursor-pointer"
+            className="shrink-0 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-purple-900/40 hover:bg-purple-900/70 text-white font-bold text-xs sm:text-sm transition-all cursor-pointer active:scale-95"
           >
             Yayından Çık
           </button>

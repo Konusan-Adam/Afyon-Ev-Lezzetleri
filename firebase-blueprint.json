@@ -92,6 +92,10 @@
         "durum_aciklamasi": { "type": "string", "maxLength": 200 },
         "toplam_tutar": { "type": "number" },
         "teslimat_ucreti": { "type": "number" },
+        "urun_tutari": { "type": "number" },
+        "komisyon_tutari": { "type": "number" },
+        "platform_bedeli": { "type": "number" },
+        "net_hakedis": { "type": "number" },
         "odeme_yontemi": { "type": "string", "maxLength": 50 },
         "odemeDurumu": { "type": "string", "maxLength": 30 },
         "paytrOid": { "type": "string", "maxLength": 80 },
@@ -285,6 +289,11 @@
         "adres_notu": { "type": "string", "maxLength": 300 },
         "durum": { "type": "string", "maxLength": 50 },
         "toplam_tutar": { "type": "number" },
+        "teslimat_ucreti": { "type": "number" },
+        "urun_tutari": { "type": "number" },
+        "komisyon_tutari": { "type": "number" },
+        "platform_bedeli": { "type": "number" },
+        "net_hakedis": { "type": "number" },
         "odeme_yontemi": { "type": "string", "maxLength": 50 },
         "odeme_durumu": { "type": "string", "maxLength": 30 },
         "paytr_oid": { "type": "string", "maxLength": 80 },
@@ -397,10 +406,40 @@
         "id": { "type": "string", "maxLength": 64 },
         "siparis_kodu": { "type": "string", "maxLength": 50 },
         "mutfak_id": { "type": "string", "maxLength": 64 },
+        "sube_id": { "type": "string", "maxLength": 64 },
         "toplam_tutar": { "type": "number" },
-        "durum": { "type": "string", "maxLength": 50 }
+        "teslimat_ucreti": { "type": "number" },
+        "urun_tutari": { "type": "number" },
+        "komisyon_tutari": { "type": "number" },
+        "platform_bedeli": { "type": "number" },
+        "net_hakedis": { "type": "number" },
+        "durum": { "type": "string", "maxLength": 50 },
+        "teslim_tarihi": { "type": "string", "maxLength": 50 },
+        "odeme_yontemi": { "type": "string", "maxLength": 50 },
+        "odeme_durumu": { "type": "string", "maxLength": 30 }
       },
-      "required": ["id", "toplam_tutar", "durum"]
+      "required": ["id", "toplam_tutar", "urun_tutari", "komisyon_tutari", "net_hakedis", "durum"]
+    },
+    "HakedisHareketi": {
+      "title": "HakedisHareketi",
+      "description": "Kurye ücreti hariç ürün bedeli üzerinden hesaplanan sipariş hakediş hareketleri",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "siparis_id": { "type": "string", "maxLength": 128 },
+        "siparis_kodu": { "type": "string", "maxLength": 50 },
+        "mutfak_id": { "type": "string", "maxLength": 64 },
+        "sube_id": { "type": "string", "maxLength": 64 },
+        "toplam_tutar": { "type": "number" },
+        "teslimat_ucreti": { "type": "number" },
+        "urun_tutari": { "type": "number" },
+        "komisyon_tutari": { "type": "number" },
+        "platform_bedeli": { "type": "number" },
+        "net_hakedis": { "type": "number" },
+        "durum": { "type": "string", "maxLength": 50 },
+        "tarih": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id", "siparis_id", "urun_tutari", "komisyon_tutari", "net_hakedis", "durum"]
     },
     "CokluMenu": {
       "title": "CokluMenu",
@@ -567,6 +606,10 @@
     "/hukuki_onay_loglari/{logId}": {
       "schema": "HukukiOnayLogu",
       "description": "RFC 3161 zaman damgalı ve değiştirilemez hukuki onay kayıtları"
+    },
+    "/hakedis_hareketleri/{hareketId}": {
+      "schema": "HakedisHareketi",
+      "description": "Sipariş tesliminde kurye ücreti hariç ürün bedelinden tahakkuk eden hakediş hareketleri"
     }
   }
 }
