@@ -136,7 +136,6 @@ export const CokluMenuDetayModali: React.FC<CokluMenuDetayModaliProps> = ({ menu
 
           <div className="flex items-center justify-between text-xs text-purple-300/80 px-1">
             <span className="font-bold text-amber-300">Paket İçeriği ({siraliKalemler.length} Yemek)</span>
-            <span>İstediğiniz yemeğe not ekleyebilirsiniz</span>
           </div>
 
           {siraliKalemler.map((kalem, idx) => (
