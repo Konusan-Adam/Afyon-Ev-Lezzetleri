@@ -44,7 +44,7 @@ export const MasaustuUstSepetBari: React.FC = () => {
   return (
     <aside
       aria-label="Masaüstü Sabit Üst Sepet Çubuğu"
-      className={`hidden lg:block sticky top-0 z-30 w-full border-b backdrop-blur-md transition-colors duration-200 ${
+      className={`hidden lg:block sticky top-[var(--sistem-uyari-yukseklik,0px)] z-30 w-full border-b backdrop-blur-md transition-colors duration-200 ${
         acikMi
           ? 'bg-[#FFF9F0]/95 border-amber-300 text-gray-900 shadow-md'
           : 'bg-[#1D0B22]/95 border-amber-500/40 text-white shadow-xl shadow-black/40'

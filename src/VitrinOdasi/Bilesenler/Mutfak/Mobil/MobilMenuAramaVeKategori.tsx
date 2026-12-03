@@ -17,7 +17,7 @@ export const MobilMenuAramaVeKategori: React.FC<MobilMenuAramaVeKategoriOzellikl
   onKategoriSecildi,
 }) => {
   return (
-    <div className="mt-4 px-4 space-y-3 sticky top-0 z-30 bg-[#120415]/95 backdrop-blur-md pt-2 pb-1 border-b border-purple-900/30">
+    <div className="mt-4 px-4 space-y-3 sticky top-[var(--sistem-uyari-yukseklik,0px)] z-30 bg-[#120415]/95 backdrop-blur-md pt-2 pb-1 border-b border-purple-900/30">
       {/* Menü İçi Arama Kutusu */}
       <div className="relative">
         <Search className="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

@@ -17,7 +17,7 @@ export const MutfakSekmeleri: React.FC<MutfakSekmeleriOzellikleri> = ({
   kategoriSecildi
 }) => {
   return (
-    <div className="sticky top-0 z-30 bg-[#1A0A1D]/95 backdrop-blur-md border-b border-purple-900/40">
+    <div className="sticky top-[var(--sistem-uyari-yukseklik,0px)] z-30 bg-[#1A0A1D]/95 backdrop-blur-md border-b border-purple-900/40">
       <div className="max-w-4xl mx-auto px-4">
         {/* Üst Sekmeler: Menü vs Aşçı & Yorumlar */}
         <div className="flex border-b border-purple-900/30">

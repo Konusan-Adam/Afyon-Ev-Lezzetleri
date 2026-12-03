@@ -12,6 +12,7 @@ import { OnSiparisSaglayici } from './OrtakHavuz/OnSiparisHafizasi';
 import { OtomatikYedeklemeServisi } from './OrtakHavuz/OtomatikYedeklemeServisi';
 import { OturumZamanlayicisiServisi } from './OrtakHavuz/OturumZamanlayicisiServisi';
 import { AnaSayfaVitrini } from './VitrinOdasi/AnaSayfaVitrini';
+import { CanliSistemUyariBandi } from './VitrinOdasi/ReklamVeDuyuru/CanliSistemUyariBandi';
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
                       <OnSiparisSaglayici>
                         <OtomatikYedeklemeServisi />
                         <OturumZamanlayicisiServisi />
+                        <CanliSistemUyariBandi />
                         <AnaSayfaVitrini />
                       </OnSiparisSaglayici>
                     </OzelOzelliklerSaglayici>

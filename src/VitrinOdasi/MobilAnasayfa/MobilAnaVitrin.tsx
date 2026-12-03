@@ -90,7 +90,7 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
       </div>
 
       {/* Mobil ve Tablet İçin Tavana Mıhlı Arama Barı (Sticky) */}
-      <div className="lg:hidden sticky top-0 z-40">
+      <div className="lg:hidden sticky top-[var(--sistem-uyari-yukseklik,0px)] z-40">
         <MobilAramaBari 
           aramaMetni={aramaMetni}
           aramaMetniDegisti={aramaMetniniDegistir}

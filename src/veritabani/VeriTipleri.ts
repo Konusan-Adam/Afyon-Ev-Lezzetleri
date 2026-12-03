@@ -299,3 +299,11 @@ export interface CokluMenuTipi {
   guncellenme_tarihi?: string;
 }
 
+export interface SistemUyariBandiAyar {
+  id?: string;
+  aktif_mi: boolean;
+  metin: string;
+  vurgu_tipi?: 'uyari' | 'bilgi' | 'acil';
+  guncellenme_tarihi?: string;
+}
+
