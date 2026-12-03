@@ -83,7 +83,7 @@ export const MobilMutfakVitrini: React.FC<MobilMutfakVitriniOzellikleri> = ({
       <div className="px-4 pt-3">
         <CokluMenulerVitrini
           mutfakId={mutfak.id}
-          baslik="Çoklu Menü Paketleri"
+          baslik="Menüler"
           kompaktMi
         />
       </div>

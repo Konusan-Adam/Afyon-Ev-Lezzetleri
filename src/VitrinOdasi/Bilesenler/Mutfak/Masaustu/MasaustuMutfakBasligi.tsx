@@ -13,10 +13,7 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
   const [kopyalandi, setKopyalandi] = useState(false);
   const { ayarlar } = useKuryeAyarlari();
 
-  const mutfakAfisi = afisler.find(
-    (a) => a.mutfak_id === mutfak.id || (mutfak.kimlik && a.mutfak_id === mutfak.kimlik)
-  );
-  const afisGorseli = mutfakAfisi?.gorsel_url || mutfak.gorsel_url;
+  const afisGorseli = mutfak.gorsel_url;
 
   const teslimatUcreti = Number(ayarlar.taban_ucret) || 0;
   const minTutar = typeof mutfak.min_siparis_tutari === 'number' ? mutfak.min_siparis_tutari : 100;
@@ -46,14 +43,13 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
           </span>
         </div>
       )}
-      {/* Mutfak Özel Afişi Arka Planı */}
+      {/* Mutfak Kapak Arka Planı */}
       {afisGorseli && (
         <div className="absolute inset-0 z-0">
           <img
             src={gorselUrlGuvenliYap(afisGorseli)}
-            alt={mutfakAfisi?.baslik || mutfak.ad}
+            alt={mutfak.ad}
             className="w-full h-full object-cover"
-            style={{ objectPosition: `center ${mutfakAfisi?.konum_y ?? 32}%` }}
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = 'none';
             }}
@@ -65,16 +61,10 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
       {/* 1. Üst Sıra: Sadeleştirilmiş Rozetler & Aksiyonlar */}
       <div className="relative z-20 p-4 sm:p-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          {mutfakAfisi?.rozet ? (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-black bg-amber-500 text-stone-950 px-2.5 py-1 rounded-lg shadow-md uppercase tracking-wider">
-              {mutfakAfisi.rozet}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-              <span>Onaylı Ev Mutfağı</span>
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+            <span>Onaylı Ev Mutfağı</span>
+          </span>
           {mutfak.mola_durumu ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-950/90 backdrop-blur-md text-amber-300 border border-amber-500/50 px-2.5 py-1 rounded-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -132,11 +122,6 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight drop-shadow-md truncate">
             {mutfak.ad}
           </h1>
-          {mutfakAfisi?.baslik && mutfakAfisi.baslik !== mutfak.ad && (
-            <p className="text-xs sm:text-sm text-amber-300/90 font-semibold drop-shadow">
-              {mutfakAfisi.baslik}
-            </p>
-          )}
           <p className="text-xs sm:text-sm text-purple-200/90 drop-shadow-sm max-w-2xl line-clamp-2">
             {mutfak.aciklama || 'Afyonkarahisar anne eliyle taze pişirilen sıcak ev lezzetleri.'}
           </p>

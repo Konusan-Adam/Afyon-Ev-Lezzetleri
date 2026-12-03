@@ -142,7 +142,7 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
             {/* 3. Sıra: Öne Çıkan Yıldız Ev Mutfakları (10+ Mutfakta Görünür) */}
             <MobilMutfaklarVitirini mutfakSecildi={mutfakDegistir} />
 
-            {/* 4. Sıra: Çoklu Menü Paketleri Vitrini */}
+            {/* 4. Sıra: Menüler Vitrini */}
             <CokluMenulerVitrini />
 
             {/* 5. Sıra: Popüler Ev Yemekleri */}

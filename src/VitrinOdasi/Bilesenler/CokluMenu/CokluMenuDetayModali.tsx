@@ -93,7 +93,7 @@ export const CokluMenuDetayModali: React.FC<CokluMenuDetayModaliProps> = ({ menu
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1 bg-amber-500 text-[#1A0A1D] text-[10px] font-black px-2 py-0.5 rounded-md">
                 <Layers className="w-3 h-3" />
-                {siraliKalemler.length} Çeşit Paket
+                {siraliKalemler.length} Çeşit Menü
               </span>
               {menu.mutfak_adi && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
@@ -135,7 +135,7 @@ export const CokluMenuDetayModali: React.FC<CokluMenuDetayModaliProps> = ({ menu
           )}
 
           <div className="flex items-center justify-between text-xs text-purple-300/80 px-1">
-            <span className="font-bold text-amber-300">Paket İçeriği ({siraliKalemler.length} Yemek)</span>
+            <span className="font-bold text-amber-300">Menü İçeriği ({siraliKalemler.length} Yemek)</span>
           </div>
 
           {siraliKalemler.map((kalem, idx) => (

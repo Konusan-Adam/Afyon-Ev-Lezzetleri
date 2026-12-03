@@ -21,9 +21,19 @@ export const CokluMenuKarti: React.FC<CokluMenuKartiProps> = ({ menu, onSec }) =
   );
   const molaBilgisi = mutfakMolaDurumuGetir(bagliMutfak, anlikDakika);
 
-  const cesitSayisi = menu.kalemler?.length || 0;
+  const siraliKalemler = [...(menu.kalemler || [])].sort((a, b) => (a.sira ?? 0) - (b.sira ?? 0));
+  const cesitSayisi = siraliKalemler.length;
+  const gosterilecekIsimler = siraliKalemler
+    .slice(0, 4)
+    .map((k) => k.ad?.trim())
+    .filter(Boolean);
+  const kalanCesit = Math.max(0, cesitSayisi - gosterilecekIsimler.length);
+  const yemekIsimleriMetni =
+    gosterilecekIsimler.length > 0
+      ? `${gosterilecekIsimler.join(' • ')}${kalanCesit > 0 ? ` +${kalanCesit} çeşit` : ''}`
+      : '';
   const hazirlanma = menu.hazirlanma_suresi?.trim() || '35-45 dk';
-  const kalemToplam = (menu.kalemler || []).reduce((t, k) => t + (Number(k.fiyat) || 0), 0);
+  const kalemToplam = siraliKalemler.reduce((t, k) => t + (Number(k.fiyat) || 0), 0);
   const etkinFiyat = Number(menu.fiyat) > 0 ? Number(menu.fiyat) : kalemToplam;
 
   return (
@@ -74,17 +84,21 @@ export const CokluMenuKarti: React.FC<CokluMenuKartiProps> = ({ menu, onSec }) =
           <h4 className="text-white text-sm sm:text-base font-extrabold line-clamp-1 group-hover:text-amber-300 transition-colors">
             {menu.baslik}
           </h4>
-          {menu.aciklama && (
+          {yemekIsimleriMetni ? (
+            <p className="text-xs text-purple-200/85 line-clamp-2 mt-1 leading-relaxed">
+              {yemekIsimleriMetni}
+            </p>
+          ) : menu.aciklama ? (
             <p className="text-xs text-purple-200/75 line-clamp-2 mt-1 leading-relaxed">
               {menu.aciklama}
             </p>
-          )}
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between pt-2.5 border-t border-purple-900/40">
           <div>
             <span className="text-[10px] text-purple-300/70 block -mb-0.5">
-              {menu.fiyat_tipi === 'kalem_toplam' ? 'Menü Toplamı' : 'Paket Fiyatı'}
+              {menu.fiyat_tipi === 'kalem_toplam' ? 'Menü Toplamı' : 'Menü Fiyatı'}
             </span>
             <span className="text-amber-400 font-black text-base sm:text-lg tracking-tight">
               {etkinFiyat} ₺

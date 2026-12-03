@@ -21,11 +21,7 @@ export const MobilMutfakKapak: React.FC<MobilMutfakKapakOzellikleri> = ({
   const favoride = mutfakFavoriMi(mutfak.id);
   const [kopyalandi, setKopyalandi] = useState(false);
 
-  // Mutfak kimliğine göre onaylı özel afişi bul
-  const mutfakAfisi = afisler.find(
-    (a) => a.mutfak_id === mutfak.id || (mutfak.kimlik && a.mutfak_id === mutfak.kimlik)
-  );
-  const afisGorseli = mutfakAfisi?.gorsel_url || mutfak.gorsel_url;
+  const afisGorseli = mutfak.gorsel_url;
 
   const paylasTiklandi = async () => {
     try {
@@ -56,15 +52,14 @@ export const MobilMutfakKapak: React.FC<MobilMutfakKapakOzellikleri> = ({
           </span>
         </div>
       )}
-      {/* Kapak Alanı: Mutfak Özel Afişi */}
+      {/* Kapak Alanı */}
       <div className="relative h-[230px] sm:h-[260px] w-full bg-gradient-to-b from-[#3B1448] via-[#260B2F] to-[#120415] overflow-hidden">
         {afisGorseli ? (
           <div className="absolute inset-0 z-0">
             <img
               src={gorselUrlGuvenliYap(afisGorseli)}
-              alt={mutfakAfisi?.baslik || mutfak.ad}
+              alt={mutfak.ad}
               className="w-full h-full object-cover"
-              style={{ objectPosition: `center ${mutfakAfisi?.konum_y ?? 50}%` }}
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = 'none';
               }}
@@ -118,19 +113,9 @@ export const MobilMutfakKapak: React.FC<MobilMutfakKapakOzellikleri> = ({
 
         {/* 2. Mutfak Başlığı, Afiş Rozeti & Durum Rozetleri */}
         <div className="absolute inset-x-0 bottom-6 sm:bottom-7 z-20 px-4 text-center space-y-2">
-          {mutfakAfisi?.rozet && (
-            <div className="inline-flex items-center gap-1 bg-amber-500 text-stone-950 font-black text-[10px] px-2.5 py-0.5 rounded-md shadow-md uppercase tracking-wider">
-              {mutfakAfisi.rozet}
-            </div>
-          )}
           <h1 className="text-white text-2xl sm:text-3xl font-black tracking-tight drop-shadow-lg">
             {mutfak.ad}
           </h1>
-          {mutfakAfisi?.baslik && mutfakAfisi.baslik !== mutfak.ad && (
-            <p className="text-xs text-amber-200/90 font-medium line-clamp-1 drop-shadow">
-              {mutfakAfisi.baslik}
-            </p>
-          )}
           <div className="flex items-center justify-center gap-2 flex-wrap text-xs">
             <span className="inline-flex items-center gap-1 bg-[#2C0E35]/90 backdrop-blur-sm text-purple-200 border border-purple-600/50 px-2.5 py-0.5 rounded-full font-bold shadow-sm">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />

@@ -24,10 +24,7 @@ export const MutfakUstBaslik: React.FC<MutfakUstBaslikOzellikleri> = ({
   const teslimatUcreti = Number(ayarlar.taban_ucret) || 0;
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim() || '25-35 dk';
 
-  const mutfakAfisi = afisler.find(
-    (a) => a.mutfak_id === mutfak.id || (mutfak.kimlik && a.mutfak_id === mutfak.kimlik)
-  );
-  const afisGorseli = mutfakAfisi?.gorsel_url || mutfak.gorsel_url;
+  const afisGorseli = mutfak.gorsel_url;
 
   const paylasTiklandi = async () => {
     try {
@@ -56,7 +53,6 @@ export const MutfakUstBaslik: React.FC<MutfakUstBaslikOzellikleri> = ({
             src={afisGorseli}
             alt={mutfak.ad}
             className="w-full h-full object-cover"
-            style={{ objectPosition: `center ${mutfakAfisi?.konum_y ?? 50}%` }}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#3B1448] via-[#260B2F] to-[#120415]" />

@@ -74,7 +74,7 @@ export const MasaustuMutfakVitrini: React.FC<MasaustuMutfakVitriniOzellikleri> =
             />
             <CokluMenulerVitrini
               mutfakId={mutfak.id}
-              baslik="Bu Mutfağın Çoklu Menü Paketleri"
+              baslik="Menüler"
               kompaktMi
             />
             <MasaustuYemekIzgarasi yemekler={filtrelenmisYemekler} yukleniyor={yukleniyor} />

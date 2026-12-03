@@ -16,7 +16,7 @@ interface CokluMenulerVitriniProps {
 
 export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
   mutfakId,
-  baslik = 'Çoklu Ziyafet & Ev Yemeği Paketleri',
+  baslik = 'Menüler',
   kompaktMi = false,
 }) => {
   const { cokluMenuler, yukleniyor } = useCokluMenuler(mutfakId);
@@ -52,7 +52,7 @@ export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
           </h3>
         </div>
         <span className="text-[11px] text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold">
-          {siraliMenuler.length} Paket
+          {siraliMenuler.length} Menü
         </span>
       </div>
 
