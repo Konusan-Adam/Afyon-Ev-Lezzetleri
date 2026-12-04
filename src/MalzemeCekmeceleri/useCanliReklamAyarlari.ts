@@ -4,6 +4,7 @@ import {
   koleksiyonuCanliDinle,
   koleksiyonGetir,
 } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 
 const VARSAYILAN_REKLAM_VERILERI: ReklamAyarlari = {
   tepeBantAktif: true,
@@ -99,37 +100,61 @@ const VARSAYILAN_REKLAM_VERILERI: ReklamAyarlari = {
 };
 
 export function useCanliReklamAyarlari() {
-  const [ayarlar, setAyarlar] = useState<ReklamAyarlari>(VARSAYILAN_REKLAM_VERILERI);
+  const [ayarlar, setAyarlar] = useState<ReklamAyarlari>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const kayitli = localStorage.getItem('afyon_reklam_ayarlari');
+        if (kayitli) {
+          const parsed = JSON.parse(kayitli);
+          return { ...VARSAYILAN_REKLAM_VERILERI, ...parsed };
+        }
+      } catch {}
+    }
+    return VARSAYILAN_REKLAM_VERILERI;
+  });
   const [yukleniyor, setYukleniyor] = useState(true);
 
   useEffect(() => {
     let aktif = true;
 
-    const abonelikDurdur = koleksiyonuCanliDinle<any>('genel_ayarlar', (list) => {
+    const veriyiIsleVeAyarla = (listeOrObj: any) => {
       if (!aktif) return;
-      const ana = list.find((item) => item.id === 'reklam_ayarlari');
-      if (ana) {
-        setAyarlar({
-          ...VARSAYILAN_REKLAM_VERILERI,
-          ...ana
-        });
+      let bulunan: any = null;
+
+      if (Array.isArray(listeOrObj)) {
+        bulunan = listeOrObj.find(
+          (item) => item.id === 'ana_ayarlar' || item.id === 'reklam_ayarlari'
+        ) || listeOrObj[0];
+      } else if (listeOrObj && typeof listeOrObj === 'object') {
+        bulunan = listeOrObj;
+      }
+
+      if (bulunan) {
+        const yeniVeri = { ...VARSAYILAN_REKLAM_VERILERI, ...bulunan };
+        setAyarlar(yeniVeri);
+        try {
+          localStorage.setItem('afyon_reklam_ayarlari', JSON.stringify(yeniVeri));
+        } catch {}
       }
       setYukleniyor(false);
+    };
+
+    if (!canliFirebaseAktifMi()) {
+      setYukleniyor(false);
+      return;
+    }
+
+    const abonelikDurdur = koleksiyonuCanliDinle<any>('reklam_ayarlari', (list) => {
+      veriyiIsleVeAyarla(list);
     });
 
-    koleksiyonGetir<any>('genel_ayarlar').then((list) => {
-      if (!aktif) return;
-      const ana = list.find((item) => item.id === 'reklam_ayarlari');
-      if (ana) {
-        setAyarlar({
-          ...VARSAYILAN_REKLAM_VERILERI,
-          ...ana
-        });
-      }
-      setYukleniyor(false);
-    }).catch(() => {
-      if (aktif) setYukleniyor(false);
-    });
+    koleksiyonGetir<any>('reklam_ayarlari')
+      .then((list) => {
+        veriyiIsleVeAyarla(list);
+      })
+      .catch(() => {
+        if (aktif) setYukleniyor(false);
+      });
 
     return () => {
       aktif = false;
