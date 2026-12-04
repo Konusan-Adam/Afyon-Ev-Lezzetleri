@@ -84,8 +84,11 @@
         "musteri_id": { "type": "string", "maxLength": 64 },
         "musteri_adi": { "type": "string", "maxLength": 100 },
         "musteri_telefon": { "type": "string", "maxLength": 30 },
+        "musteri_adi_maskeli": { "type": "string", "maxLength": 100 },
+        "musteri_telefon_maskeli": { "type": "string", "maxLength": 30 },
         "misafir_mi": { "type": "boolean" },
         "teslimat_adresi_metni": { "type": "string", "maxLength": 500 },
+        "teslimat_mahalle": { "type": "string", "maxLength": 100 },
         "mutfak_id": { "type": "string", "maxLength": 64 },
         "kurye_id": { "type": "string", "maxLength": 64 },
         "durum": { "type": "string", "maxLength": 50 },
@@ -284,8 +287,11 @@
         "musteri_id": { "type": "string", "maxLength": 64 },
         "musteri_adi": { "type": "string", "maxLength": 100 },
         "musteri_telefon": { "type": "string", "maxLength": 30 },
+        "musteri_adi_maskeli": { "type": "string", "maxLength": 100 },
+        "musteri_telefon_maskeli": { "type": "string", "maxLength": 30 },
         "teslimat_tipi": { "type": "string", "maxLength": 20 },
         "teslimat_adresi_metni": { "type": "string", "maxLength": 500 },
+        "teslimat_mahalle": { "type": "string", "maxLength": 100 },
         "adres_notu": { "type": "string", "maxLength": 300 },
         "durum": { "type": "string", "maxLength": 50 },
         "toplam_tutar": { "type": "number" },
@@ -508,6 +514,31 @@
         "ilgiliKayitId": { "type": "string", "maxLength": 128 }
       },
       "required": ["kimlik", "sozlesmeTuru", "sozlesmeVersiyonu", "islemTuru", "tarihSaat", "ipAdresi", "cihazBilgisi", "onaylandiMi"]
+    },
+    "KacirilanSiparis": {
+      "title": "KacirilanSiparis",
+      "description": "Test veya sipariş engeli sırasında müşterinin sepetten kaçırdığı sipariş girişimi kaydı",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "mutfak_id": { "type": "string", "maxLength": 64 },
+        "mutfak_adi": { "type": "string", "maxLength": 150 },
+        "sube_mi": { "type": "boolean" },
+        "musteri_id": { "type": "string", "maxLength": 64 },
+        "musteri_adi": { "type": "string", "maxLength": 100 },
+        "musteri_telefon": { "type": "string", "maxLength": 30 },
+        "musteri_adi_maskeli": { "type": "string", "maxLength": 100 },
+        "musteri_telefon_maskeli": { "type": "string", "maxLength": 30 },
+        "teslimat_tipi": { "type": "string", "maxLength": 20 },
+        "teslimat_mahalle": { "type": "string", "maxLength": 100 },
+        "odeme_yontemi": { "type": "string", "maxLength": 50 },
+        "toplam_tutar": { "type": "number" },
+        "urunler": { "type": "array", "description": "Sepetteki ürünlerin özeti" },
+        "uyari_metni": { "type": "string", "maxLength": 500 },
+        "durum": { "type": "string", "maxLength": 30 },
+        "olusturma_tarihi": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "mutfak_id", "mutfak_adi", "toplam_tutar", "urunler", "durum", "olusturma_tarihi"]
     }
   },
   "firestore": {
@@ -610,6 +641,10 @@
     "/hakedis_hareketleri/{hareketId}": {
       "schema": "HakedisHareketi",
       "description": "Sipariş tesliminde kurye ücreti hariç ürün bedelinden tahakkuk eden hakediş hareketleri"
+    },
+    "/kacirilan_siparisler/{kayitId}": {
+      "schema": "KacirilanSiparis",
+      "description": "Test aşaması uyarısı nedeniyle tamamlanamayan kaçırılan sipariş girişimleri"
     }
   }
 }

@@ -309,7 +309,7 @@ export const AnaSayfaVitrini: React.FC = () => {
         tumSubeleriAcTiklandi={() => setSubelerModaliAcik(true)}
       />
 
-      <MasaustuAltBilgi />
+      <MasaustuAltBilgi onSozlesmeAc={(tur) => setAktifSozlesmeTuru(tur)} />
 
       <MobilAltMenu 
         anasayfayaDon={anasayfayaDonusYap}

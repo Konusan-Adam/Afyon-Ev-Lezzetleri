@@ -100,11 +100,6 @@ export async function veritabanindaVarsayilanAdresYap(
   return true;
 }
 
-export function yerelAdresleriSifirla() {
-  geciciAdresDeposu = [];
-  yerelAdresleriKaydet([]);
-}
-
 export async function veritabanindanAdresSil(adresKimligi: string): Promise<boolean> {
   console.log('veritabanindanAdresSil çağrıldı, adresKimligi:', adresKimligi);
 

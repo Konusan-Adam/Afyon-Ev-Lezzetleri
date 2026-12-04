@@ -1,17 +1,11 @@
 import { useState, useEffect } from 'react';
-import { 
-  ReklamAyarlari, 
-  TepeBantOgesi, 
-  AnaAfisOgesi, 
-  KareReklamOgesi 
-} from '@/src/veritabani/GercekVeriYardimcisi';
-import { 
-  koleksiyonuCanliDinle, 
-  koleksiyonGetir, 
-  belgeKaydet 
+import { ReklamAyarlari } from '@/src/veritabani/GercekVeriYardimcisi';
+import {
+  koleksiyonuCanliDinle,
+  koleksiyonGetir,
 } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
-export const VARSAYILAN_REKLAM_VERILERI: ReklamAyarlari = {
+const VARSAYILAN_REKLAM_VERILERI: ReklamAyarlari = {
   tepeBantAktif: true,
   tepeMetin: 'İlk siparişe özel indirim fırsatını kaçırma! Hemen sipariş ver.',
   afisAktif: true,
@@ -111,7 +105,6 @@ export function useCanliReklamAyarlari() {
   useEffect(() => {
     let aktif = true;
 
-    // 1. Canlı Firestore dinleyicisi
     const abonelikDurdur = koleksiyonuCanliDinle<any>('genel_ayarlar', (list) => {
       if (!aktif) return;
       const ana = list.find((item) => item.id === 'reklam_ayarlari');
@@ -124,13 +117,10 @@ export function useCanliReklamAyarlari() {
       setYukleniyor(false);
     });
 
-    // 2. İlk açılışta veritabanında henüz kayıt yoksa varsayılanı Firebase'e tohumla
     koleksiyonGetir<any>('genel_ayarlar').then((list) => {
       if (!aktif) return;
       const ana = list.find((item) => item.id === 'reklam_ayarlari');
-      if (!ana) {
-        belgeKaydet('genel_ayarlar', 'reklam_ayarlari', VARSAYILAN_REKLAM_VERILERI).catch(() => {});
-      } else {
+      if (ana) {
         setAyarlar({
           ...VARSAYILAN_REKLAM_VERILERI,
           ...ana
@@ -147,26 +137,11 @@ export function useCanliReklamAyarlari() {
     };
   }, []);
 
-  const reklamAyarlariniGuncelle = async (yeniAyarlar: ReklamAyarlari): Promise<boolean> => {
-    setAyarlar(yeniAyarlar);
-    try {
-      const basarili = await belgeKaydet('genel_ayarlar', 'reklam_ayarlari', {
-        ...yeniAyarlar,
-        guncellenme_tarihi: new Date().toISOString()
-      });
-      return basarili;
-    } catch (hata) {
-      console.warn('Canlı reklam ayarı kaydetme hatası:', hata);
-      return false;
-    }
-  };
-
   return {
     ayarlar,
     tepeBantListesi: ayarlar.tepeBantListesi || [],
     anaAfisListesi: ayarlar.anaAfisListesi || [],
     kareReklamListesi: ayarlar.kareReklamListesi || [],
-    yukleniyor,
-    reklamAyarlariniGuncelle
+    yukleniyor
   };
 }

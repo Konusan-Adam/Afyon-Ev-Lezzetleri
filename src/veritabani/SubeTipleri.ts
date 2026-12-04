@@ -50,8 +50,11 @@ export interface SubeSiparisi {
   musteri_id?: string;
   musteri_adi: string;
   musteri_telefon: string;
+  musteri_adi_maskeli?: string;
+  musteri_telefon_maskeli?: string;
   teslimat_tipi?: 'gel_al' | 'teslimat';
   teslimat_adresi_metni?: string;
+  teslimat_mahalle?: string;
   adres_notu?: string;
   durum: 'hazirlaniyor' | 'teslime_hazir' | 'teslim_edildi' | 'iptal';
   toplam_tutar: number;

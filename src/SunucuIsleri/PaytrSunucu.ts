@@ -16,43 +16,6 @@ import { paytrIadeIslemiYap } from './PaytrIadeServisi';
 
 const router = Router();
 
-router.get('/paytr/hazirlik', (_req, res) => {
-  const { hazirMi, eksikler } = paytrAnahtarlariniOku();
-  return res.json({ basarili: true, hazirMi, eksikler });
-});
-
-router.post('/paytr/test', async (req, res) => {
-  const { hazirMi, eksikler } = paytrAnahtarlariniOku();
-  if (!hazirMi) {
-    return res.status(400).json({ basarili: false, hazirMi: false, hata: `Eksik sunucu değişkenleri: ${eksikler.join(', ')}` });
-  }
-  try {
-    const appUrl = uygulamaUrlAl(req);
-    const merchantOid = paytrOidUret();
-    const sonuc = await paytrGetTokenCagir({
-      merchantOid,
-      userIp: istemciIpAl(req),
-      email: 'test@afyonevlezzetleri.com',
-      tutarKurus: 100,
-      adSoyad: 'PayTR Baglanti Testi',
-      adres: 'Afyonkarahisar Merkez',
-      telefon: '05000000000',
-      sepet: [{ ad: 'Baglanti Testi', fiyat: 1, adet: 1 }],
-      testModu: true,
-      taksitAktif: false,
-      maksimumTaksit: 0,
-      basariliUrl: `${appUrl}/?paytr=basarili`,
-      hataliUrl: `${appUrl}/?paytr=hata`,
-    });
-    if (sonuc.status === 'success' && sonuc.token) {
-      return res.json({ basarili: true, hazirMi: true, mesaj: 'PayTR 1,00 TL test token bağlantısı başarılı.' });
-    }
-    return res.status(400).json({ basarili: false, hata: sonuc.reason || 'PayTR test token alınamadı.' });
-  } catch (err: unknown) {
-    return res.status(500).json({ basarili: false, hata: err instanceof Error ? err.message : 'PayTR bağlantı hatası.' });
-  }
-});
-
 router.post('/paytr/token', async (req, res) => {
   const { tutar, sepet = [], musteri = {}, ayarlar = {} } = req.body || {};
   const tutarKurus = Math.round(Number(tutar || 0) * 100);

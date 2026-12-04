@@ -21,8 +21,6 @@ interface KullaniciHafizaTipi {
   yukleniyor: boolean;
   goruntulenenPanel: PanelTipi;
   panelDegistir: (panel: PanelTipi) => void;
-  yonetimModuAcik: boolean;
-  yonetimModunuAyarla: (acik: boolean) => void;
   pencereAc: (baslangicSekmesi?: 'giris' | 'kayit' | any, baslangicRolu?: KullaniciRolu) => void;
   pencereKapat: () => void;
   girisYap: (telefon: string, sifre: string) => Promise<boolean>;
@@ -52,7 +50,6 @@ interface KullaniciHafizaTipi {
     belgeler?: any;
   }) => Promise<boolean>;
   cikisYap: () => void;
-  testRoluneGec: (rol: KullaniciRolu) => void;
 }
 
 const KullaniciContext = createContext<KullaniciHafizaTipi | undefined>(undefined);
@@ -76,8 +73,6 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
   const [goruntulenenPanel, setGoruntulenenPanel] = useState<PanelTipi>(() => {
     return mevcutUrlPaneliniBul();
   });
-
-  const [yonetimModuAcik, setYonetimModuAcik] = useState<boolean>(false);
 
   useEffect(() => {
     if (aktifKullanici) {
@@ -185,8 +180,6 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   };
 
-  const testRoluneGec = (_rol: KullaniciRolu) => {};
-
   return (
     <KullaniciContext.Provider
       value={{
@@ -197,8 +190,6 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
         yukleniyor,
         goruntulenenPanel,
         panelDegistir,
-        yonetimModuAcik,
-        yonetimModunuAyarla: setYonetimModuAcik,
         pencereAc: (sekme?: 'giris' | 'kayit', rol?: KullaniciRolu) => {
           if (sekme) setBaslangicSekmesi(sekme);
           if (rol) setBaslangicRolu(rol);
@@ -211,7 +202,6 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
         googleKayitTamamla,
         kayitOl,
         cikisYap,
-        testRoluneGec,
       }}
     >
       {children}

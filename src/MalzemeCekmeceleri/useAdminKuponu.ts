@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, koleksiyonGetir, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonGetir, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 export interface AdminKuponAyarTipi {
   kod: string;
@@ -71,19 +71,5 @@ export const useAdminKuponu = () => {
     };
   }, []);
 
-  const kuponGuncelle = async (yeni: AdminKuponAyarTipi) => {
-    setKupon(yeni);
-    localStorage.setItem(KUPON_ANAHTARI, JSON.stringify(yeni));
-    window.dispatchEvent(new Event('afyon_admin_kupon_guncellendi'));
-
-    if (canliFirebaseAktifMi()) {
-      try {
-        await belgeKaydet('genel_ayarlar', 'kupon_ayari', yeni);
-      } catch (err) {
-        console.warn('Firebase kupon kaydetme hatası:', err);
-      }
-    }
-  };
-
-  return { kupon, kuponGuncelle };
+  return { kupon };
 };

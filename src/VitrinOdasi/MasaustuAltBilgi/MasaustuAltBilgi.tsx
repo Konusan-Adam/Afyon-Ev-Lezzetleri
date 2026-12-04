@@ -18,20 +18,26 @@ import {
   ArrowRight,
   MessageCircle
 } from 'lucide-react';
-import { ozelOzelliklerHafizasiKullan } from '@/src/OrtakHavuz/OzelOzelliklerHafizasi';
 import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
 import { temaHafizasiKullan } from '@/src/OrtakHavuz/TemaHafizasi';
-import { useCanliFooterAyarlari } from '@/src/MalzemeCekmeceleri';
+import { useCanliFooterAyarlari, type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 import { PaytrGuvenlikRozeti } from './PaytrGuvenlikRozeti';
 
-export const MasaustuAltBilgi: React.FC = () => {
-  const { pencereAc } = ozelOzelliklerHafizasiKullan();
+interface MasaustuAltBilgiProps {
+  onSozlesmeAc?: (tur: SozlesmeTuru) => void;
+}
+
+export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc }) => {
   const { filtreleriUygula } = aramaVeFiltreKullan();
   const { tema } = temaHafizasiKullan();
   const acikMi = tema === 'acik';
 
   const { footerAyari: ayar } = useCanliFooterAyarlari();
+
+  const tepeyeKaydir = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const kategoriSec = (kategoriSlug?: string, kategoriBaslik?: string) => {
     if (kategoriSlug && kategoriSlug !== '#') {
@@ -227,7 +233,7 @@ export const MasaustuAltBilgi: React.FC = () => {
                 {ayar.ozelHizmetler.ihaleAktif && (
                   <li>
                     <button 
-                      onClick={() => pencereAc('ihale')} 
+                      onClick={tepeyeKaydir} 
                       className="hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
@@ -238,7 +244,7 @@ export const MasaustuAltBilgi: React.FC = () => {
                 {ayar.ozelHizmetler.abonelikAktif && (
                   <li>
                     <button 
-                      onClick={() => pencereAc('abonelik')} 
+                      onClick={tepeyeKaydir} 
                       className="hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
@@ -249,7 +255,7 @@ export const MasaustuAltBilgi: React.FC = () => {
                 {ayar.ozelHizmetler.kombinAktif && (
                   <li>
                     <button 
-                      onClick={() => pencereAc('hizli_kombin')} 
+                      onClick={tepeyeKaydir} 
                       className="hover:text-purple-300 transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0"></span>
@@ -319,9 +325,13 @@ export const MasaustuAltBilgi: React.FC = () => {
             {ayar.altSozlesmeLinkleri.map((sozlesme, sIdx) => (
               <React.Fragment key={sozlesme.id || sIdx}>
                 {sIdx > 0 && <span>•</span>}
-                <span onClick={() => pencereAc(sozlesme.tur as any)} className="hover:text-gray-300 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => onSozlesmeAc?.(sozlesme.tur as SozlesmeTuru)}
+                  className="hover:text-gray-300 cursor-pointer"
+                >
                   {sozlesme.baslik}
-                </span>
+                </button>
               </React.Fragment>
             ))}
           </div>

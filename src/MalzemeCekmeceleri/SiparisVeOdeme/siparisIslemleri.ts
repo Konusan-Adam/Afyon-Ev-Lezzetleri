@@ -16,6 +16,7 @@ import {
 } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisKayitServisi';
 import { mutfakAdiniCoz, siparisPatronBildirimiGonder } from './siparisBildirimYardimcisi';
 import { sunucuZamanDamgasiAl } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/zamanDamgasiIstemcisi';
+import { isimMaskele, telefonMaskele, mahalleAyikla } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/MetinMaskeleyici';
 
 export interface YeniSiparisGirdisi {
   musteriId: string;
@@ -24,6 +25,7 @@ export interface YeniSiparisGirdisi {
   misafirMi?: boolean;
   teslimatTipi?: 'gel_al' | 'teslimat';
   teslimatAdresiMetni?: string;
+  teslimatMahalle?: string;
   mutfakId: string;
   subeAdi?: string;
   elemanlar: TestSiparisElemani[];
@@ -92,6 +94,14 @@ export async function veritabaninaSiparisOlustur(
     birim_fiyat: Number(el.birim_fiyat ?? el.fiyat) || 0,
   }));
 
+  const teslimatMahalle = mahalleAyikla(
+    girdi.teslimatAdresiMetni,
+    girdi.teslimatMahalle,
+    girdi.teslimatTipi
+  );
+  const musteriAdiMaskeli = isimMaskele(girdi.musteriAdi || 'Müşteri');
+  const musteriTelefonMaskeli = telefonMaskele(girdi.musteriTelefon || '');
+
   const yeniSiparisKaydi: TestSiparis = {
     id: siparisId,
     siparisKodu,
@@ -102,9 +112,12 @@ export async function veritabaninaSiparisOlustur(
     musteri_id: girdi.musteriId,
     musteri_adi: girdi.musteriAdi || 'Müşteri',
     musteri_telefon: girdi.musteriTelefon || '',
+    musteri_adi_maskeli: musteriAdiMaskeli,
+    musteri_telefon_maskeli: musteriTelefonMaskeli,
     misafir_mi: girdi.misafirMi || false,
     teslimat_tipi: girdi.teslimatTipi || 'teslimat',
     teslimat_adresi_metni: girdi.teslimatAdresiMetni || '',
+    teslimat_mahalle: teslimatMahalle,
     mutfak_id: girdi.mutfakId,
     mutfak_adi: cozulenBirimAdi,
     siparis_kaynagi: subeSiparisiMi ? 'sube' : 'mutfak',
@@ -179,6 +192,7 @@ export async function veritabaninaSiparisOlustur(
             musteriTelefon: girdi.musteriTelefon || '',
             teslimatTipi: girdi.teslimatTipi || 'teslimat',
             teslimatAdresiMetni: girdi.teslimatAdresiMetni || '',
+            teslimatMahalle,
             adresNotu: girdi.adresNotu || '',
             toplamTutar: dogrulama.hesaplananToplam,
             teslimatUcreti,

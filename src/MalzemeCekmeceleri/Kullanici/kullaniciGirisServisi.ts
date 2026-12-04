@@ -1,7 +1,6 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { testKullaniciDogrula } from '@/src/veritabani/CanliVeriYardimcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { kullaniciBelgeIdOlustur, telefonStandartCekirdek } from './telefonYardimcisi';
 
@@ -100,18 +99,6 @@ export async function musteriGirisKontrolEt(
     } catch (hata) {
       console.warn('Firebase kullanıcı giriş okuma hatası:', hata);
     }
-  }
-
-  const testKaydi = testKullaniciDogrula(standartTelefon, girilenSifre) as Kullanici | null;
-  if (testKaydi) {
-    if (testKaydi.rol !== 'musteri') {
-      return {
-        basarili: false,
-        sebep: 'personel_hesabi',
-        mesaj: PERSONEL_HESABI_UYARISI,
-      };
-    }
-    return { basarili: true, kullanici: testKaydi };
   }
 
   return {

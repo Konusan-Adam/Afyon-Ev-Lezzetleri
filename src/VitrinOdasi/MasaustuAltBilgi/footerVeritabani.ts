@@ -71,8 +71,6 @@ export interface FooterAyar {
   altSozlesmeLinkleri: FooterAltSozlesme[];
 }
 
-const FOOTER_DEPO_KEY = 'afyon_footer_ozel_ayarlari_v2';
-
 export const VARSAYILAN_FOOTER_AYARI: FooterAyar = {
   sirketUnvani: 'AFYON EV LEZZETLERİ',
   altBaslik: 'Yöresel Ev Yemekleri Pazarı',
@@ -185,24 +183,5 @@ export function footerAyariniBirlestir(gelen?: Partial<FooterAyar> | null): Foot
       ? gelen.altSozlesmeLinkleri
       : VARSAYILAN_FOOTER_AYARI.altSozlesmeLinkleri,
   };
-}
-
-export function footerAyariniGetir(): FooterAyar {
-  try {
-    const kayit = localStorage.getItem(FOOTER_DEPO_KEY);
-    if (kayit) {
-      return footerAyariniBirlestir(JSON.parse(kayit));
-    }
-  } catch {}
-  return VARSAYILAN_FOOTER_AYARI;
-}
-
-export function footerAyariniKaydet(ayar: FooterAyar): void {
-  try {
-    localStorage.setItem(FOOTER_DEPO_KEY, JSON.stringify(ayar));
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('afyon_footer_guncellendi', { detail: ayar }));
-    }
-  } catch {}
 }
 

@@ -4,32 +4,23 @@ export * from "./GeriTusuKorumasi";
 export * from "./PatronBildirimServisi";
 export * from "./sunucuGorselYukleyici";
 export * from "./useAdminKuponu";
-export * from "./MusteriTeslimZili";
 export * from "./ArkaPlanCanliTutucu";
 export * from "./YemekCekmecesi";
 export * from "./misafirIslemleri";
 export * from "./komisyonServisi";
 export * from "./useCanliKuryeTakip";
 export * from "./useMusteriSiparisleri";
-export * from "./AdresCekmecesi";
 export * from "./useKuponHesaplayici";
-export * from "./useKomisyonYonetimi";
-export * from "./useMutfakTeslimatAyari";
 export * from "./KampanyaCekmecesi";
-export * from "./useCanliKurye";
-export * from "./SekmeAlarmi";
 export * from "./MutfakCekmecesi";
 export * from "./useCanliReklamAyarlari";
 export * from "./useQrTeslimat";
-export * from "./KategoriCekmecesi";
 export * from "./filtreliYemekleriGetir";
 export * from "./gelAlSubeleriGetir";
 export * from "./Sube/youtubeYardimcisi";
-export * from "./kampanyalariGetir";
 export * from "./kategorileriGetir";
 export * from "./kullaniciIslemleri";
 export * from "./useKuryeAyarlari";
-export * from "./yedeklemeServisi";
 export * from "./yemekArama";
 
 // Sepet Logic
@@ -37,7 +28,6 @@ export * from "./Sepet/ortakSepetIslemleri";
 export * from "./Sepet/sepetElemaniGuncelle";
 export * from "./Sepet/sepetGruplayici";
 export * from "./Sepet/sepeteEkle";
-export * from "./Sepet/sepetiGetir";
 
 // Akilli Kurye Logic
 export * from "./AkilliKurye/mesafeHesaplayici";
@@ -56,10 +46,8 @@ export { telefonGecerliMi, telefonuStandartlastir, telefonCanliDurumunuGetir, te
 
 // Güvenlik Zırhı Logic
 export * from "./GuvenlikZirhi/BotKorumaDenetleyici";
-export * from "./GuvenlikZirhi/IcerikGuvenlikFiltresi";
 export * from "./GuvenlikZirhi/MetinMaskeleyici";
 export * from "./GuvenlikZirhi/SiparisFiyatDogrulayici";
-export * from "./GuvenlikZirhi/ZirhTipleri";
 
 // Hukuk ve Sözleşmeler Logic
 export * from "./HukukVeSozlesmeler/canliSozlesmeServisi";
@@ -69,7 +57,6 @@ export * from "./HukukVeSozlesmeler/zamanDamgasiIstemcisi";
 export * from "./HukukVeSozlesmeler/tipler";
 
 // Mutfak Logic
-export * from "./Mutfak/mutfakDetayGetir";
 export * from "./Mutfak/mutfakYemekleriGetir";
 export * from "./Mutfak/mutfaklariGetir";
 export * from "./Mutfak/oneCikanMutfaklariGetir";
@@ -78,25 +65,20 @@ export * from "./Mutfak/oneCikanMutfaklariGetir";
 export * from "./MutfakYonetimi/siparisIptalIslemleri";
 
 // Ön Sipariş ve Porsiyon Logic
-export * from "./OnSiparisVePorsiyon/PorsiyonServisi";
 export * from "./OnSiparisVePorsiyon/PorsiyonTipleri";
 
 // QR Teslimat Logic
 export * from "./QrTeslimat/QrTeslimatTipleri";
 
-// Sipariş Takip Logic
-export * from "./SiparisTakipModulu/SiparisTakipKancasi";
-export * from "./SiparisTakipModulu/TakipTipleri";
-
 // Sipariş ve Ödeme Logic
 export * from "./SiparisVeOdeme/siparisIslemleri";
+export * from "./SiparisVeOdeme/kacirilanSiparisServisi";
 export * from "./SiparisVeOdeme/siparisDurumYardimcisi";
 export * from "./SiparisVeOdeme/hakedisHareketiServisi";
 export * from "./SiparisVeOdeme/siparisTeslimVeHakedisServisi";
 export * from "./Paytr/paytrIadeIstemcisi";
 
 // Ürün Seçenekleri Logic
-export * from "./UrunSecenekleri/SecenekSablonDeposu";
 export * from "./UrunSecenekleri/UrunSecenekleriTipleri";
 export * from "./UrunSecenekleri/urunVaryasyonDeposu";
 

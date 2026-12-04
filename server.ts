@@ -1,6 +1,5 @@
 import express from 'express';
 import gorselSunucu from './src/SunucuIsleri/GorselSunucu';
-import arsivSunucu from './src/SunucuIsleri/ArsivSunucu';
 import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
@@ -23,7 +22,6 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Modüler Rotalar
 app.use('/api', gorselSunucu);
-app.use('/api', arsivSunucu);
 app.use('/api', yapayZekaSunucu);
 app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);

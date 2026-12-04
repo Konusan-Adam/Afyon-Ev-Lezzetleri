@@ -16,6 +16,7 @@ import {
   botKorumaKontrolEt,
   hukukiLogKaydet,
   sozlesmeAnahtariOlustur,
+  useCanliSistemUyarisi,
   useCanliSozlesmeler,
 } from '@/src/MalzemeCekmeceleri';
 import {
@@ -30,6 +31,8 @@ import { PaytrOdemePenceresi } from './PaytrOdemePenceresi';
 import { mutfakMolaDurumuGetir } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
+import { TestAsamasiUyariModali } from './TestAsamasiUyariModali';
+import { kacirilanSiparisBildirVeKaydet } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/kacirilanSiparisServisi';
 
 interface OdemeEkraniPenceresiOzellikleri {
   grup?: MutfakSepetGrubu;
@@ -52,6 +55,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     gelAlPenceresiAc,
   } = teslimatHafizasiKullan();
   const { tercih, tercihGuncelle } = useOnSiparis();
+  const { uyariAyari, yukleniyor: sistemUyarisiYukleniyor } = useCanliSistemUyarisi();
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -143,9 +147,11 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   const [olusanSiparisler, setOlusanSiparisler] = useState<TestSiparis[]>([]);
   const [taninanMisafir, setTaninanMisafir] = useState<MisafirProfili | null>(null);
   const [paytrPenceresiAcik, setPaytrPenceresiAcik] = useState(false);
+  const [testUyarisiAcik, setTestUyarisiAcik] = useState(false);
   const [hazirAdresMetni, setHazirAdresMetni] = useState('');
   const [botTuzak, setBotTuzak] = useState('');
   const odemeAcilisZamaniRef = useRef<number>(Date.now());
+  const sonKacirilanImzaRef = useRef<{ imza: string; zaman: number } | null>(null);
 
   useEffect(() => {
     if (!gecerliVarsayilanYontem) return;
@@ -237,6 +243,33 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
 
   const siparisiTamamla = async () => {
     setHataMesaji('');
+
+    if (!sistemUyarisiYukleniyor && uyariAyari.aktif_mi) {
+      const kacirilanImza = `${aktifGruplar.map((g) => `${g.mutfakId}:${g.araToplam}`).join('|')}_${gelAlMi}_${odemeYontemi}`;
+      const simdi = Date.now();
+      if (
+        !sonKacirilanImzaRef.current ||
+        sonKacirilanImzaRef.current.imza !== kacirilanImza ||
+        simdi - sonKacirilanImzaRef.current.zaman > 60000
+      ) {
+        sonKacirilanImzaRef.current = { imza: kacirilanImza, zaman: simdi };
+        const musteriIsmi = aktifKullanici ? aktifKullanici.ad_soyad : (adSoyad.trim() || 'Misafir Müşteri');
+        const musteriTel = aktifKullanici ? (aktifKullanici.telefon || '') : telefon.trim();
+        kacirilanSiparisBildirVeKaydet({
+          gruplar: aktifGruplar,
+          musteriId: aktifKullanici?.kimlik || `misafir-${simdi}`,
+          musteriAdi: musteriIsmi,
+          musteriTelefon: musteriTel ? telefonuStandartlastir(musteriTel) : '',
+          teslimatTipi: gelAlMi ? 'gel_al' : 'teslimat',
+          mahalle: gelAlMi ? 'Gel-Al Şube' : (aktifKullanici ? seciliAdres?.mahalle : seciliMahalle),
+          odemeYontemi,
+          kuponIndirimTutari: kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0,
+          uyariMetni: uyariAyari.metin || '',
+        }).catch(() => {});
+      }
+      setTestUyarisiAcik(true);
+      return;
+    }
 
     const botKontrol = botKorumaKontrolEt({
       islemAnahtari: 'musteri_siparis',
@@ -394,6 +427,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           misafirMi: !aktifKullanici,
           teslimatTipi: gelAlMi ? 'gel_al' : 'teslimat',
           teslimatAdresiMetni: grupAdresMetni,
+          teslimatMahalle: gelAlMi ? 'Gel-Al Şube' : (aktifKullanici ? seciliAdres?.mahalle : seciliMahalle),
           mutfakId: tekGrup.mutfakId,
           subeAdi: grupSubesi?.ad || tekGrup.mutfak?.ad || (gelAlMi ? hedefGelAlSubesi?.ad : undefined),
           elemanlar: siparisElemanlari,
@@ -669,6 +703,13 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
             await siparisleriVeritabaninaKaydet(hazirAdresMetni, 'odendi', paytrOid);
           }}
           onKapat={() => setPaytrPenceresiAcik(false)}
+        />
+      )}
+      {testUyarisiAcik && (
+        <TestAsamasiUyariModali
+          acikMi={testUyarisiAcik}
+          uyariAyari={uyariAyari}
+          onKapat={() => setTestUyarisiAcik(false)}
         />
       )}
     </div>
