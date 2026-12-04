@@ -136,35 +136,62 @@ export const VARSAYILAN_FOOTER_AYARI: FooterAyar = {
   ]
 };
 
+export function footerAyariniBirlestir(gelen?: Partial<FooterAyar> | null): FooterAyar {
+  if (!gelen || typeof gelen !== 'object') {
+    return VARSAYILAN_FOOTER_AYARI;
+  }
+
+  return {
+    ...VARSAYILAN_FOOTER_AYARI,
+    ...gelen,
+    sirketUnvani:
+      typeof gelen.sirketUnvani === 'string' && gelen.sirketUnvani.trim()
+        ? gelen.sirketUnvani
+        : VARSAYILAN_FOOTER_AYARI.sirketUnvani,
+    altBaslik:
+      typeof gelen.altBaslik === 'string'
+        ? gelen.altBaslik
+        : VARSAYILAN_FOOTER_AYARI.altBaslik,
+    aciklama:
+      typeof gelen.aciklama === 'string'
+        ? gelen.aciklama
+        : VARSAYILAN_FOOTER_AYARI.aciklama,
+    logoUrl:
+      typeof gelen.logoUrl === 'string' && gelen.logoUrl.trim()
+        ? gelen.logoUrl
+        : VARSAYILAN_FOOTER_AYARI.logoUrl,
+    telifMetni:
+      typeof gelen.telifMetni === 'string'
+        ? gelen.telifMetni
+        : VARSAYILAN_FOOTER_AYARI.telifMetni,
+    ozelHizmetler: {
+      ...VARSAYILAN_FOOTER_AYARI.ozelHizmetler,
+      ...(gelen.ozelHizmetler || {}),
+    },
+    iletisim: {
+      ...VARSAYILAN_FOOTER_AYARI.iletisim,
+      ...(gelen.iletisim || {}),
+    },
+    sosyalMedya: Array.isArray(gelen.sosyalMedya)
+      ? gelen.sosyalMedya
+      : VARSAYILAN_FOOTER_AYARI.sosyalMedya,
+    avantajlar: Array.isArray(gelen.avantajlar)
+      ? gelen.avantajlar
+      : VARSAYILAN_FOOTER_AYARI.avantajlar,
+    kolonlar: Array.isArray(gelen.kolonlar)
+      ? gelen.kolonlar
+      : VARSAYILAN_FOOTER_AYARI.kolonlar,
+    altSozlesmeLinkleri: Array.isArray(gelen.altSozlesmeLinkleri)
+      ? gelen.altSozlesmeLinkleri
+      : VARSAYILAN_FOOTER_AYARI.altSozlesmeLinkleri,
+  };
+}
+
 export function footerAyariniGetir(): FooterAyar {
   try {
     const kayit = localStorage.getItem(FOOTER_DEPO_KEY);
     if (kayit) {
-      const ayr = JSON.parse(kayit);
-      return {
-        ...VARSAYILAN_FOOTER_AYARI,
-        ...ayr,
-        ozelHizmetler: {
-          ...VARSAYILAN_FOOTER_AYARI.ozelHizmetler,
-          ...(ayr.ozelHizmetler || {})
-        },
-        iletisim: {
-          ...VARSAYILAN_FOOTER_AYARI.iletisim,
-          ...(ayr.iletisim || {})
-        },
-        sosyalMedya: ayr.sosyalMedya && ayr.sosyalMedya.length > 0 
-          ? ayr.sosyalMedya 
-          : VARSAYILAN_FOOTER_AYARI.sosyalMedya,
-        avantajlar: ayr.avantajlar && ayr.avantajlar.length > 0 
-          ? ayr.avantajlar 
-          : VARSAYILAN_FOOTER_AYARI.avantajlar,
-        kolonlar: ayr.kolonlar && ayr.kolonlar.length > 0 
-          ? ayr.kolonlar 
-          : VARSAYILAN_FOOTER_AYARI.kolonlar,
-        altSozlesmeLinkleri: ayr.altSozlesmeLinkleri && ayr.altSozlesmeLinkleri.length > 0 
-          ? ayr.altSozlesmeLinkleri 
-          : VARSAYILAN_FOOTER_AYARI.altSozlesmeLinkleri
-      };
+      return footerAyariniBirlestir(JSON.parse(kayit));
     }
   } catch {}
   return VARSAYILAN_FOOTER_AYARI;
@@ -178,3 +205,4 @@ export function footerAyariniKaydet(ayar: FooterAyar): void {
     }
   } catch {}
 }
+

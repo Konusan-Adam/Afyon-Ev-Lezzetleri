@@ -115,3 +115,4 @@ export * from "./AdresVeKonum/koordinattanAdresBul";
 
 // Sistem ve Canlı Uyarı Logic
 export * from "./Sistem/useCanliSistemUyarisi";
+export * from "./Sistem/useCanliFooterAyarlari";

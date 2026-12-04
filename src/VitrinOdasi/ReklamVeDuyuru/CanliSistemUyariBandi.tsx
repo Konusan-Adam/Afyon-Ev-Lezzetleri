@@ -1,38 +1,66 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { useCanliSistemUyarisi } from '@/src/MalzemeCekmeceleri';
 
 export const CanliSistemUyariBandi: React.FC = () => {
   const { uyariAyari, yukleniyor } = useCanliSistemUyarisi();
   const bandRef = useRef<HTMLElement>(null);
+  const kayanSeritRef = useRef<HTMLDivElement>(null);
+  const [animasyonSuresi, setAnimasyonSuresi] = useState<number>(45);
 
   const aktif = !yukleniyor && uyariAyari.aktif_mi && Boolean(uyariAyari.metin?.trim());
+  const metin = (uyariAyari.metin || '').trim();
 
   useEffect(() => {
     if (aktif && bandRef.current) {
-      const guncelle = () => {
+      const yukseklikGuncelle = () => {
         if (bandRef.current) {
           const yukseklik = bandRef.current.offsetHeight || 30;
           document.documentElement.style.setProperty('--sistem-uyari-yukseklik', `${yukseklik}px`);
         }
       };
-      guncelle();
-      window.addEventListener('resize', guncelle);
+
+      const hizGuncelle = () => {
+        if (kayanSeritRef.current) {
+          const yariGenislik = kayanSeritRef.current.scrollWidth / 2;
+          if (yariGenislik > 0) {
+            // Saniyede ~38px hız ile mobilde ve masaüstünde rahat okunabilir akış
+            const sure = Math.max(20, Math.round(yariGenislik / 38));
+            setAnimasyonSuresi(sure);
+          }
+        }
+      };
+
+      yukseklikGuncelle();
+      hizGuncelle();
+
+      let gozlemci: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        gozlemci = new ResizeObserver(() => {
+          yukseklikGuncelle();
+          hizGuncelle();
+        });
+        gozlemci.observe(bandRef.current);
+      }
+
+      window.addEventListener('resize', yukseklikGuncelle);
+      window.addEventListener('resize', hizGuncelle);
       return () => {
-        window.removeEventListener('resize', guncelle);
+        gozlemci?.disconnect();
+        window.removeEventListener('resize', yukseklikGuncelle);
+        window.removeEventListener('resize', hizGuncelle);
         document.documentElement.style.setProperty('--sistem-uyari-yukseklik', '0px');
       };
     } else {
       document.documentElement.style.setProperty('--sistem-uyari-yukseklik', '0px');
     }
-  }, [aktif, uyariAyari.metin]);
+  }, [aktif, metin]);
 
   if (!aktif) {
     return null;
   }
 
   const vurgu = uyariAyari.vurgu_tipi || 'uyari';
-  const metin = uyariAyari.metin.trim();
 
   const stilSec = () => {
     switch (vurgu) {
@@ -67,36 +95,41 @@ export const CanliSistemUyariBandi: React.FC = () => {
     <aside
       ref={bandRef}
       aria-label="Sistem Uyarı ve Test Bandı"
-      className={`sticky top-0 z-[60] w-full py-1.5 px-2 sm:px-4 text-white border-b shadow-md overflow-hidden select-none backdrop-blur-md ${ayarlar.arkaplan}`}
+      className={`sticky top-0 z-[60] w-full py-1.5 px-2.5 sm:px-4 text-white border-b shadow-md overflow-hidden select-none backdrop-blur-md ${ayarlar.arkaplan}`}
     >
-      <div className="w-full max-w-7xl mx-auto flex items-center gap-2 sm:gap-3 text-xs">
-        {/* Sabit Sol Rozet */}
+      <div className="w-full max-w-7xl mx-auto flex flex-col sm:flex-row items-center gap-1 sm:gap-3 text-xs">
+        {/* Üst/Sol Sabit Rozet */}
         <div
-          className={`shrink-0 flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] sm:text-[11px] font-black tracking-wider uppercase shadow-xs ${ayarlar.rozetArkaplan}`}
+          className={`shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded-md border text-[10px] sm:text-[11px] font-black tracking-wider uppercase shadow-xs ${ayarlar.rozetArkaplan}`}
         >
           <span className="w-2 h-2 rounded-full bg-red-400 animate-ping inline-block" />
           {ayarlar.ikon}
           <span>{ayarlar.etiket}</span>
         </div>
 
-        {/* Kesintisiz Kayan Yazı Alanı */}
-        <div className="flex-1 overflow-hidden relative whitespace-nowrap group cursor-default">
-          <div className="inline-flex items-center gap-8 animate-sonsuz-kayma group-hover:[animation-play-state:paused]">
-            <span className="font-bold tracking-wide text-[11px] sm:text-xs">
+        {/* Alt/Sağ Kesintisiz Kayan Yazı Alanı */}
+        <div className="w-full sm:flex-1 overflow-hidden relative whitespace-nowrap group cursor-default py-0.5 sm:py-0">
+          <div
+            ref={kayanSeritRef}
+            style={{ animationDuration: `${animasyonSuresi}s` }}
+            className="inline-flex items-center gap-8 animate-sonsuz-kayma group-hover:[animation-play-state:paused]"
+          >
+            <span className="font-bold tracking-wide text-xs">
               {metin}
             </span>
             <span className="text-white/60 text-xs">•</span>
-            <span className="font-bold tracking-wide text-[11px] sm:text-xs">
+            <span className="font-bold tracking-wide text-xs">
               {metin}
             </span>
             <span className="text-white/60 text-xs">•</span>
-            <span className="font-bold tracking-wide text-[11px] sm:text-xs">
+            <span className="font-bold tracking-wide text-xs">
               {metin}
             </span>
             <span className="text-white/60 text-xs">•</span>
-            <span className="font-bold tracking-wide text-[11px] sm:text-xs">
+            <span className="font-bold tracking-wide text-xs">
               {metin}
             </span>
+            <span className="text-white/60 text-xs">•</span>
           </div>
         </div>
       </div>
@@ -112,9 +145,12 @@ export const CanliSistemUyariBandi: React.FC = () => {
         }
         .animate-sonsuz-kayma {
           display: inline-flex;
-          animation: sonsuzKayma 28s linear infinite;
+          animation-name: sonsuzKayma;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
         }
       `}</style>
     </aside>
   );
 };
+
