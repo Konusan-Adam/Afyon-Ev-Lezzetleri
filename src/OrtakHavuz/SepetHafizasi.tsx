@@ -84,7 +84,20 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => clearTimeout(zamanlayici);
   }, [sepetUyarisi]);
 
-  const musteriId = aktifKullanici?.kimlik || 'misafir_yerel_sepet';
+  const musteriId = React.useMemo(() => {
+    if (aktifKullanici?.kimlik) return aktifKullanici.kimlik;
+    if (typeof window === 'undefined') return 'misafir_yerel_sepet';
+    try {
+      let id = localStorage.getItem('afyon_misafir_cihaz_id');
+      if (!id) {
+        id = 'misafir_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        localStorage.setItem('afyon_misafir_cihaz_id', id);
+      }
+      return id;
+    } catch {
+      return 'misafir_yerel_sepet';
+    }
+  }, [aktifKullanici?.kimlik]);
 
   useEffect(() => {
     setYukleniyor(true);
