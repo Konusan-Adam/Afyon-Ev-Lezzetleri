@@ -14,6 +14,7 @@ export const geriTusuKorumasiniBaslat = () => {
     window.addEventListener('popstate', (olay) => {
       // Geri tuşuna basıldığında Android'in uygulamayı kapatmasını engellemek için kilidi tazele
       window.history.pushState({ kilit: 'afyon_aktif' }, '', window.location.href);
+      window.dispatchEvent(new CustomEvent('afyon_geri_tusu_tetiklendi'));
     });
 
     // Kazara sekme/uygulama kapatılmasını önleme uyarısı

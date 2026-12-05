@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ShoppingBag, X, UtensilsCrossed, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShoppingBag, X, UtensilsCrossed, ArrowRight, ShieldCheck, Zap, ArrowLeft } from 'lucide-react';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { MutfakSepetGrubu } from '@/src/MalzemeCekmeceleri/Sepet/sepetGruplayici';
 import { MutfakSepetKarti } from '@/src/VitrinOdasi/Bilesenler';
@@ -24,6 +24,26 @@ export const CokluSepetVitrini: React.FC = () => {
 
   const { teslimatTipi, seciliAdres } = teslimatHafizasiKullan();
   const [topluOdemeAcik, setTopluOdemeAcik] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!sepetPaneliAcik) return;
+    const tusDinle = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sepetPaneliKapat();
+      }
+    };
+    const geriDinle = () => {
+      sepetPaneliKapat();
+    };
+
+    window.addEventListener('keydown', tusDinle);
+    window.addEventListener('afyon_geri_tusu_tetiklendi', geriDinle);
+
+    return () => {
+      window.removeEventListener('keydown', tusDinle);
+      window.removeEventListener('afyon_geri_tusu_tetiklendi', geriDinle);
+    };
+  }, [sepetPaneliAcik, sepetPaneliKapat]);
 
   if (!sepetPaneliAcik) return null;
 
@@ -55,18 +75,30 @@ export const CokluSepetVitrini: React.FC = () => {
       <div className="fixed inset-0 sm:inset-x-auto sm:inset-y-0 sm:right-0 flex justify-end z-50 pointer-events-none">
         <div className="pointer-events-auto w-full sm:max-w-md bg-[#130713] border-t sm:border-t-0 sm:border-l border-[#3E1646] rounded-none text-white flex flex-col shadow-2xl h-full sm:h-full animate-in slide-in-from-bottom sm:slide-in-from-right duration-300">
           {/* Üst Bar */}
-          <div className="p-4 border-b border-[#3E1646] bg-[#1A0A1D] flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2 text-[#DDAF53]">
-              <ShoppingBag className="w-5 h-5 text-[#E0B25B]" />
-              <h2 className="font-bold text-base">
-                Sepetim ({mutfakGruplari.length} Mutfak, {toplamUrunSayisi} Ürün)
-              </h2>
+          <div className="p-3.5 sm:p-4 border-b border-[#3E1646] bg-[#1A0A1D] flex items-center justify-between shrink-0 gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={sepetPaneliKapat}
+                className="p-2 rounded-xl bg-[#2A102E] hover:bg-[#4D1857] text-[#F5D28A] hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-[#521E5C] active:scale-95 shrink-0"
+                title="Geri Dön (Alışverişe Devam Et)"
+                aria-label="Alışverişe Dön"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              <div className="flex items-center gap-2 text-[#DDAF53] min-w-0">
+                <ShoppingBag className="w-5 h-5 text-[#E0B25B] shrink-0" />
+                <h2 className="font-bold text-sm sm:text-base text-white truncate">
+                  Sepetim <span className="text-[#DDAF53] text-xs font-normal">({mutfakGruplari.length} Mutfak)</span>
+                </h2>
+              </div>
             </div>
             <button
               type="button"
               onClick={sepetPaneliKapat}
-              className="w-8 h-8 rounded-full bg-[#2A102E] hover:bg-[#4D1857] text-[#CFA353] hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-[#521E5C]"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#2A102E] hover:bg-[#4D1857] text-[#CFA353] hover:text-white flex items-center justify-center transition-colors cursor-pointer border border-[#521E5C] active:scale-95 shrink-0"
               title="Sepeti Kapat"
+              aria-label="Kapat"
             >
               <X className="w-4 h-4" />
             </button>
@@ -80,14 +112,22 @@ export const CokluSepetVitrini: React.FC = () => {
           {/* İçerik / Mutfaklar Listesi */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {mutfakGruplari.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-6 text-gray-400">
+              <div className="h-full min-h-[300px] flex flex-col items-center justify-center text-center p-6 text-gray-400">
                 <div className="w-16 h-16 rounded-full bg-[#2A102E] border border-[#521E5C] flex items-center justify-center mb-4 text-[#DDAF53]">
                   <UtensilsCrossed className="w-8 h-8" />
                 </div>
                 <h3 className="font-bold text-white text-base mb-1">Sepetiniz Henüz Boş</h3>
-                <p className="text-xs text-[#9866A3] max-w-xs">
+                <p className="text-xs text-[#9866A3] max-w-xs mb-5">
                   Afyon ev lezzetlerinden dilediğiniz mutfağın yemeklerini sepete ekleyebilirsiniz.
                 </p>
+                <button
+                  type="button"
+                  onClick={sepetPaneliKapat}
+                  className="py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-[#F5D28A] text-[#130713] font-black text-sm flex items-center gap-2 shadow-lg shadow-amber-500/20 active:scale-95 hover:brightness-110 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Lezzetleri Keşfet</span>
+                </button>
               </div>
             ) : (
               <>
@@ -147,6 +187,15 @@ export const CokluSepetVitrini: React.FC = () => {
                     : `Siparişi Tamamla (${nihaiGenelToplam} ₺) 🚀`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={sepetPaneliKapat}
+                className="w-full py-2 text-center text-xs font-bold text-purple-300 hover:text-[#F5D28A] transition-colors cursor-pointer flex items-center justify-center gap-1.5 active:scale-98"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Alışverişe Devam Et (Ana Sayfa)</span>
               </button>
 
               {(!tumMinTutarlarUygun || moladaMutfakVar) && (
