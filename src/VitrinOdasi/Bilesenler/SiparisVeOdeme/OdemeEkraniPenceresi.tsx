@@ -710,6 +710,15 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           acikMi={testUyarisiAcik}
           uyariAyari={uyariAyari}
           onKapat={() => setTestUyarisiAcik(false)}
+          onAnaSayfayaDon={() => {
+            setTestUyarisiAcik(false);
+            onKapat();
+            sepetPaneliKapat();
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('afyon_ana_sayfaya_don'));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
         />
       )}
     </div>

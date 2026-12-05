@@ -183,6 +183,16 @@ export const AnaSayfaVitrini: React.FC = () => {
     }
   };
 
+  React.useEffect(() => {
+    const anaSayfaHandler = () => {
+      anasayfayaDonusYap();
+    };
+    window.addEventListener('afyon_ana_sayfaya_don', anaSayfaHandler);
+    return () => {
+      window.removeEventListener('afyon_ana_sayfaya_don', anaSayfaHandler);
+    };
+  }, [sifirla, goruntulenenPanel, panelDegistir]);
+
   // Müşteri Paneli (Siparişlerim / Profilim)
   if (goruntulenenPanel === 'musteri') {
     return <MusteriPaneli />;

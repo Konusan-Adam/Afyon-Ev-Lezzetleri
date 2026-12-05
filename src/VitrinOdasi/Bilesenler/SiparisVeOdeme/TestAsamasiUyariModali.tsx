@@ -1,18 +1,20 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, AlertCircle, Info, X, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Info, X, CheckCircle2, Home } from 'lucide-react';
 import { SistemUyariBandiAyar } from '@/src/veritabani/VeriTipleri';
 
 interface TestAsamasiUyariModaliProps {
   acikMi: boolean;
   uyariAyari: SistemUyariBandiAyar;
   onKapat: () => void;
+  onAnaSayfayaDon?: () => void;
 }
 
 export const TestAsamasiUyariModali: React.FC<TestAsamasiUyariModaliProps> = ({
   acikMi,
   uyariAyari,
   onKapat,
+  onAnaSayfayaDon,
 }) => {
   useEffect(() => {
     if (!acikMi) return;
@@ -107,14 +109,30 @@ export const TestAsamasiUyariModali: React.FC<TestAsamasiUyariModaliProps> = ({
             Sepetinizdeki ürünler korunmaktadır. Sistem canlı siparişe açıldığında ödemenizi güvenle tamamlayabilirsiniz.
           </p>
 
-          <button
-            type="button"
-            onClick={onKapat}
-            className={`w-full min-h-[46px] py-3 px-5 rounded-xl font-black text-sm bg-gradient-to-r ${tema.buton} shadow-lg hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer`}
-          >
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Anladım, Kapat</span>
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+            {onAnaSayfayaDon && (
+              <button
+                type="button"
+                onClick={onAnaSayfayaDon}
+                className={`w-full sm:flex-1 min-h-[46px] py-3 px-4 rounded-xl font-black text-sm bg-gradient-to-r ${tema.buton} shadow-lg hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer`}
+              >
+                <Home className="w-4 h-4 shrink-0" />
+                <span>Ana Sayfaya Dön</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onKapat}
+              className={`w-full ${
+                onAnaSayfayaDon
+                  ? 'sm:flex-1 bg-[#280F30] hover:bg-[#3D1449] text-purple-200 hover:text-white border border-purple-700/50'
+                  : `bg-gradient-to-r ${tema.buton} shadow-lg hover:brightness-110`
+              } min-h-[46px] py-3 px-5 rounded-xl font-bold text-sm active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{onAnaSayfayaDon ? 'Sepette Kal' : 'Anladım, Kapat'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
