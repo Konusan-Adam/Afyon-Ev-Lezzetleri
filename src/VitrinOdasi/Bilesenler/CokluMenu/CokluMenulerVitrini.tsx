@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { UtensilsCrossed } from 'lucide-react';
 import { CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { useCokluMenuler } from '@/src/MalzemeCekmeceleri/CokluMenu/useCokluMenuler';
@@ -23,6 +23,7 @@ export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
   const { mutfaklarListesi } = sepetHafizasiKullan();
   const anlikDakika = useCanliDakika();
   const [seciliMenu, setSeciliMenu] = useState<CokluMenuTipi | null>(null);
+  const kaydirmaKutusuRef = useRef<HTMLDivElement>(null);
 
   const siraliMenuler = useMemo(() => {
     const mutfakHaritasi = new Map(
@@ -37,6 +38,12 @@ export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
       return bAcik - aAcik;
     });
   }, [cokluMenuler, mutfaklarListesi, anlikDakika]);
+
+  const sagaKaydir = () => {
+    if (kaydirmaKutusuRef.current) {
+      kaydirmaKutusuRef.current.scrollBy({ left: 260, behavior: 'smooth' });
+    }
+  };
 
   if (yukleniyor || cokluMenuler.length === 0) {
     return null;
@@ -56,16 +63,32 @@ export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
         </span>
       </div>
 
-      <div
-        className={
-          kompaktMi
-            ? 'grid grid-cols-1 md:grid-cols-2 gap-4'
-            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
-        }
-      >
-        {siraliMenuler.map((menu) => (
-          <CokluMenuKarti key={menu.id} menu={menu} onSec={setSeciliMenu} />
-        ))}
+      <div className="relative">
+        <div
+          ref={kaydirmaKutusuRef}
+          className={
+            kompaktMi
+              ? 'flex sm:grid grid-cols-1 md:grid-cols-2 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth pr-12 sm:pr-0'
+              : 'flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth pr-12 sm:pr-0'
+          }
+        >
+          {siraliMenuler.map((menu) => (
+            <div key={menu.id} className="shrink-0 w-[280px] sm:w-auto">
+              <CokluMenuKarti menu={menu} onSec={setSeciliMenu} />
+            </div>
+          ))}
+        </div>
+
+        {/* Sadece Mobilde Sağ Tarafta Sabit Ok İşareti (>) ile Yana Kaydırma Butonu */}
+        <button
+          type="button"
+          onClick={sagaKaydir}
+          className="sm:hidden absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#2A102E]/90 border border-[#521E5C] text-amber-400 hover:bg-[#481852] flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-transform active:scale-95 z-10"
+          title="Diğer Menüleri Gör"
+          aria-label="Diğer Menüleri Gör"
+        >
+          <span className="text-sm font-extrabold">&gt;</span>
+        </button>
       </div>
 
       {seciliMenu && (
