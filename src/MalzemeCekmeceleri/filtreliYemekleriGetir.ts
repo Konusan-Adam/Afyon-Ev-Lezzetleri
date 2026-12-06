@@ -52,15 +52,21 @@ export function filtreliYemekleriGetir(aramaMetni: string = '', filtreler?: Filt
         );
       }
       if (guvenliFiltre?.kategori && guvenliFiltre.kategori !== 'Tümü') {
-        const aranan = guvenliFiltre.kategori.toLowerCase().trim();
+        const aranan = guvenliFiltre.kategori.toLocaleLowerCase('tr-TR').trim();
         filtrelenmis = filtrelenmis.filter(y => {
-          const yKat = (y.kategori || '').toLowerCase().trim();
+          const yKat = (y.kategori || '').toLocaleLowerCase('tr-TR').trim();
+          const yBaslik = (y.baslik || '').toLocaleLowerCase('tr-TR').trim();
+          const yAciklama = (y.aciklama || '').toLocaleLowerCase('tr-TR').trim();
           return yKat === aranan ||
-            (aranan === 'bükme & hamur işi' && (yKat === 'bukme' || yKat === 'hamur')) ||
-            (aranan === 'afyon mantısı' && (yKat === 'manti' || yKat === 'afyon mantısı')) ||
-            (aranan === 'geleneksel keşkek' && (yKat === 'keskek' || yKat === 'keşkek')) ||
-            (aranan === 'ekmek kadayıfı & tatlı' && (yKat === 'tatli' || yKat === 'tatlı')) ||
-            (aranan === 'sucuklu lezzetler' && (yKat === 'sucuk' || yKat === 'et'));
+            yKat.includes(aranan) ||
+            aranan.includes(yKat) ||
+            yBaslik.includes(aranan) ||
+            yAciklama.includes(aranan) ||
+            (aranan.includes('bükme') && (yKat.includes('bükme') || yKat.includes('hamur') || yBaslik.includes('bükme'))) ||
+            (aranan.includes('mantı') && (yKat.includes('mantı') || yBaslik.includes('mantı'))) ||
+            (aranan.includes('keşkek') && (yKat.includes('keşkek') || yBaslik.includes('keşkek'))) ||
+            (aranan.includes('tatlı') && (yKat.includes('tatlı') || yKat.includes('kadayıf') || yBaslik.includes('tatlı') || yBaslik.includes('kadayıf'))) ||
+            (aranan.includes('sucuk') && (yKat.includes('sucuk') || yKat.includes('et') || yBaslik.includes('sucuk')));
         });
       }
       if (guvenliFiltre?.altKategori) {
