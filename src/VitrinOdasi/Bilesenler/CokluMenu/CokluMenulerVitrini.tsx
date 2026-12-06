@@ -58,37 +58,36 @@ export const CokluMenulerVitrini: React.FC<CokluMenulerVitriniProps> = ({
             {baslik}
           </h3>
         </div>
-        <span className="text-[11px] text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold">
-          {siraliMenuler.length} Menü
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold">
+            {siraliMenuler.length} Menü
+          </span>
+          {/* Sadece Mobilde "6 Menü >" şeklinde hemen badge yanında gösterilen kaydırma butonu */}
+          <button
+            type="button"
+            onClick={sagaKaydir}
+            className="sm:hidden w-7 h-7 rounded-full bg-[#2A102E] border border-[#521E5C] text-amber-400 hover:bg-[#481852] flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95"
+            title="Diğer Menüleri Gör"
+            aria-label="Diğer Menüleri Gör"
+          >
+            <span className="text-xs font-extrabold">&gt;</span>
+          </button>
+        </div>
       </div>
 
-      <div className="relative">
-        <div
-          ref={kaydirmaKutusuRef}
-          className={
-            kompaktMi
-              ? 'flex sm:grid grid-cols-1 md:grid-cols-2 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth pr-12 sm:pr-0'
-              : 'flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth pr-12 sm:pr-0'
-          }
-        >
-          {siraliMenuler.map((menu) => (
-            <div key={menu.id} className="shrink-0 w-[280px] sm:w-auto">
-              <CokluMenuKarti menu={menu} onSec={setSeciliMenu} />
-            </div>
-          ))}
-        </div>
-
-        {/* Sadece Mobilde Sağ Tarafta Sabit Ok İşareti (>) ile Yana Kaydırma Butonu */}
-        <button
-          type="button"
-          onClick={sagaKaydir}
-          className="sm:hidden absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#2A102E]/90 border border-[#521E5C] text-amber-400 hover:bg-[#481852] flex items-center justify-center shadow-lg backdrop-blur-md cursor-pointer transition-transform active:scale-95 z-10"
-          title="Diğer Menüleri Gör"
-          aria-label="Diğer Menüleri Gör"
-        >
-          <span className="text-sm font-extrabold">&gt;</span>
-        </button>
+      <div
+        ref={kaydirmaKutusuRef}
+        className={
+          kompaktMi
+            ? 'flex sm:grid grid-cols-1 md:grid-cols-2 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth'
+            : 'flex sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-x-auto sm:overflow-x-visible no-scrollbar scroll-smooth'
+        }
+      >
+        {siraliMenuler.map((menu) => (
+          <div key={menu.id} className="shrink-0 w-[280px] sm:w-auto">
+            <CokluMenuKarti menu={menu} onSec={setSeciliMenu} />
+          </div>
+        ))}
       </div>
 
       {seciliMenu && (
