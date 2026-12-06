@@ -10,6 +10,7 @@ import {
   type MusteriGirisYaniti,
 } from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
 import { mevcutUrlPaneliniBul, urlVeBasligiGuncelle } from '@/src/GirisKapisi/RotaYardimcisi';
+import { kullaniciHassasAlanlariTemizle } from '@/src/MalzemeCekmeceleri/Kullanici/sifreGuvenlikIstemcisi';
 
 export type PanelTipi = 'vitrin' | 'musteri';
 
@@ -60,7 +61,7 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
       const kayitliOturum = localStorage.getItem('afyon_oturum_kullanici');
       if (!kayitliOturum) return null;
       const parsed = JSON.parse(kayitliOturum) as Kullanici;
-      return parsed?.rol === 'musteri' ? parsed : null;
+      return parsed?.rol === 'musteri' ? kullaniciHassasAlanlariTemizle(parsed) : null;
     } catch {
       return null;
     }
@@ -76,7 +77,10 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
 
   useEffect(() => {
     if (aktifKullanici) {
-      localStorage.setItem('afyon_oturum_kullanici', JSON.stringify(aktifKullanici));
+      localStorage.setItem(
+        'afyon_oturum_kullanici',
+        JSON.stringify(kullaniciHassasAlanlariTemizle(aktifKullanici))
+      );
     } else {
       localStorage.removeItem('afyon_oturum_kullanici');
     }
@@ -93,11 +97,12 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const oturumAcVeYonlendir = (kullanici: Kullanici) => {
-    setAktifKullanici(kullanici);
+    const temizKullanici = kullaniciHassasAlanlariTemizle(kullanici);
+    setAktifKullanici(temizKullanici);
     setPencereAcik(false);
-    roleGorePaneleYonlendir(kullanici);
+    roleGorePaneleYonlendir(temizKullanici);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('afyon_oturum_degisti', { detail: { aktifKullanici: kullanici } }));
+      window.dispatchEvent(new CustomEvent('afyon_oturum_degisti', { detail: { aktifKullanici: temizKullanici } }));
     }
   };
 

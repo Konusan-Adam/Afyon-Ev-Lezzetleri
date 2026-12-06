@@ -2,7 +2,7 @@ import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { TestSiparis, TestSiparisElemani } from '@/src/veritabani/CanliVeriYardimcisi';
 import { yerelSiparisKaydet } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
-import { siparisFiyatiniZirhlaDogrula } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/SiparisFiyatDogrulayici';
+import { siparisFiyatiniCanliDogrula } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/SiparisFiyatDogrulayici';
 import { kuponuKullanildiOlarakIsaretle } from '@/src/MalzemeCekmeceleri/useKuponHesaplayici';
 import { komisyonHesapla, urunBedeliHesapla } from '@/src/MalzemeCekmeceleri/komisyonServisi';
 import { KomisyonAyarTipi } from '@/src/veritabani/VeriTipleri';
@@ -44,10 +44,18 @@ export async function veritabaninaSiparisOlustur(
   girdi: YeniSiparisGirdisi
 ): Promise<TestSiparis | null> {
   const kuponIndirimi = Number(girdi.kuponIndirimTutari) || 0;
-  const teslimatUcreti = Math.max(0, Number(girdi.teslimatUcreti) || 0);
+  const teslimatUcreti = girdi.teslimatTipi === 'gel_al' ? 0 : Math.max(0, Number(girdi.teslimatUcreti) || 0);
 
-  // 🛡️ Güvenlik Zırhı: Fiyat Manipülasyon Kontrolü (Kupon İndirimi Dahil)
-  const dogrulama = siparisFiyatiniZirhlaDogrula(girdi.elemanlar, girdi.toplamTutar, teslimatUcreti, kuponIndirimi);
+  // 🛡️ Güvenlik Zırhı: Canlı Veritabanı Fiyat ve Kupon Doğrulaması
+  const dogrulama = await siparisFiyatiniCanliDogrula({
+    elemanlar: girdi.elemanlar,
+    istemciToplamTutari: girdi.toplamTutar,
+    teslimatUcreti,
+    teslimatTipi: girdi.teslimatTipi,
+    kuponKodu: girdi.kuponKodu,
+    kuponIndirimi,
+    musteriTelefon: girdi.musteriTelefon,
+  });
   if (!dogrulama.guvenliMi) {
     console.error('[GÜVENLİK ENGELİ]:', dogrulama.hataMesaji);
     throw new Error(dogrulama.hataMesaji || 'Güvenlik hatası: Tutar uyuşmazlığı');
@@ -222,7 +230,7 @@ export async function veritabaninaSiparisOlustur(
   yerelSiparisKaydet(yeniSiparisKaydi);
 
   if (girdi.kuponKodu) {
-    kuponuKullanildiOlarakIsaretle(girdi.kuponKodu, girdi.musteriTelefon);
+    await kuponuKullanildiOlarakIsaretle(girdi.kuponKodu, girdi.musteriTelefon);
   }
 
   await siparisPatronBildirimiGonder({

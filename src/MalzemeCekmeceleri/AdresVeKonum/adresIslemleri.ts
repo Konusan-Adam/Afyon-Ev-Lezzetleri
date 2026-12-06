@@ -1,6 +1,6 @@
 import { MusteriAdresi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, belgeSil, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, belgeSil, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 const YEREL_ADRES_ANAHTARI = 'afyon_kayitli_adresler_v1';
 
@@ -24,23 +24,22 @@ function yerelAdresleriKaydet(adresler: MusteriAdresi[]) {
 let geciciAdresDeposu: MusteriAdresi[] = yerelAdresleriYukle();
 
 export async function veritabanindanAdresleriGetir(musteriKimligi: string): Promise<MusteriAdresi[]> {
+  const hedefKimlik = !musteriKimligi || musteriKimligi === 'misafir' ? 'misafir' : musteriKimligi;
+
   if (canliFirebaseAktifMi()) {
     try {
-      const fbAdresler = await koleksiyonGetir<MusteriAdresi>('musteri_adresleri');
+      const fbAdresler = await koleksiyonSorgulaGetir<MusteriAdresi>(
+        'musteri_adresleri',
+        'musteri_kimligi',
+        hedefKimlik,
+        50
+      );
       if (fbAdresler && Array.isArray(fbAdresler)) {
-        const filtrelenmis = fbAdresler.filter((a) => {
-          if (!musteriKimligi || musteriKimligi === 'misafir') {
-            return !a.musteri_kimligi || a.musteri_kimligi === 'misafir';
-          }
-          return a.musteri_kimligi === musteriKimligi;
-        });
-
-        // Firebase'den kullanıcıya özel adresler geldiyse yerel önbelleği güncelle
-        if (filtrelenmis.length > 0) {
-          geciciAdresDeposu = filtrelenmis;
-          yerelAdresleriKaydet(filtrelenmis);
+        if (fbAdresler.length > 0) {
+          geciciAdresDeposu = fbAdresler;
+          yerelAdresleriKaydet(fbAdresler);
         }
-        return filtrelenmis;
+        return fbAdresler;
       }
     } catch (hata) {
       console.warn('Firebase adres çekme hatası:', hata);

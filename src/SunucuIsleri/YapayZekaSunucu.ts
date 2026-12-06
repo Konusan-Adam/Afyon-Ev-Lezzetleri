@@ -27,10 +27,12 @@ function getAiClient(): GoogleGenAI | null {
 
 // Afyon Lezzet Danışmanı Yapay Zeka Sunucu Uç Noktası
 router.post('/lezzet-danismani', async (req, res) => {
-  const { mesaj, gecmis = [], mevcutYemekler = [] } = req.body;
-  if (!mesaj || typeof mesaj !== 'string') {
-    return res.status(400).json({ basarili: false, hata: 'Mesaj metni gereklidir.' });
+  const { mesaj, gecmis = [], mevcutYemekler = [] } = req.body || {};
+  if (!mesaj || typeof mesaj !== 'string' || !mesaj.trim() || mesaj.trim().length > 1000) {
+    return res.status(400).json({ basarili: false, hata: 'Geçerli bir mesaj metni gereklidir.' });
   }
+  const temizMesaj = mesaj.trim();
+  const sinirliYemekler = Array.isArray(mevcutYemekler) ? mevcutYemekler.slice(0, 60) : [];
 
   const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
   const apiAnahtariGecerliMi = Boolean(
@@ -44,7 +46,7 @@ router.post('/lezzet-danismani', async (req, res) => {
   if (!apiAnahtariGecerliMi) {
     return res.json({
       basarili: true,
-      cevap: afyonLezzetCevabiUret(mesaj, mevcutYemekler)
+      cevap: afyonLezzetCevabiUret(temizMesaj, sinirliYemekler)
     });
   }
 
@@ -57,8 +59,8 @@ router.post('/lezzet-danismani', async (req, res) => {
     else if (saat >= 18 && saat < 21.5) vakit = 'akşam sofrası ziyafeti';
     else vakit = 'gece servisi';
 
-    const menuMetni = Array.isArray(mevcutYemekler) && mevcutYemekler.length > 0
-      ? mevcutYemekler.map((y: any) => `- ${y.baslik} (${y.kategori || 'Genel'}, ${y.fiyat} ₺${typeof y.kalan_stok === 'number' ? ', Kalan Stok: ' + y.kalan_stok : ''})`).join('\n')
+    const menuMetni = sinirliYemekler.length > 0
+      ? sinirliYemekler.map((y: any) => `- ${y.baslik} (${y.kategori || 'Genel'}, ${y.fiyat} ₺${typeof y.kalan_stok === 'number' ? ', Kalan Stok: ' + y.kalan_stok : ''})`).join('\n')
       : 'Şu an sistemde güncellenen taze fırın yemekleri';
 
     const sistemTalimati = `Sen "Afyon Ev Lezzetleri" dükkanının kırk yıllık tecrübeye sahip, hürmetkâr ve dürüst başgarsonusun.
@@ -83,33 +85,32 @@ KESİN KURALLAR VE AKILLI ESNAF UZMANLIĞIN:
     const icerikListesi: any[] = [];
     if (Array.isArray(gecmis)) {
       for (const item of gecmis.slice(-6)) {
-        if (item && item.icerik) {
+        if (item && typeof item.icerik === 'string' && item.icerik.trim()) {
           icerikListesi.push({
             role: item.rol === 'asistan' ? 'model' : 'user',
-            parts: [{ text: item.icerik }]
+            parts: [{ text: item.icerik.trim().slice(0, 1000) }]
           });
         }
       }
     }
     icerikListesi.push({
       role: 'user',
-      parts: [{ text: mesaj }]
+      parts: [{ text: temizMesaj }]
     });
 
     const istemci = getAiClient();
     if (!istemci) {
       return res.json({
         basarili: true,
-        cevap: afyonLezzetCevabiUret(mesaj, mevcutYemekler)
+        cevap: afyonLezzetCevabiUret(temizMesaj, sinirliYemekler)
       });
     }
 
     const yanit = await istemci.models.generateContent({
-      model: 'gemini-1.5-flash',
+      model: 'gemini-4-hydrogen',
       contents: icerikListesi,
       config: {
         systemInstruction: sistemTalimati,
-        temperature: 0.7,
       }
     });
 

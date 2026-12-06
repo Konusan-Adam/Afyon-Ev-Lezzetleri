@@ -8,14 +8,16 @@ import { MusteriQrKoduModali } from '@/src/VitrinOdasi/Bilesenler';
 
 interface CanliSiparisTakipModaliProps {
   siparisKodu: string;
+  musteriKoordinat?: { enlem: number; boylam: number };
   onKapat: () => void;
 }
 
 export const CanliSiparisTakipModali: React.FC<CanliSiparisTakipModaliProps> = ({
   siparisKodu,
+  musteriKoordinat,
   onKapat,
 }) => {
-  const { bilgi, adim } = useCanliKuryeTakip(siparisKodu);
+  const { bilgi, adim } = useCanliKuryeTakip(siparisKodu, musteriKoordinat);
   const [qrModaliAcik, setQrModaliAcik] = useState(false);
 
   return (

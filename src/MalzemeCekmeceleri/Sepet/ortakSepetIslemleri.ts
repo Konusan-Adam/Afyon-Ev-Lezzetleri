@@ -5,7 +5,7 @@ import {
   Yemek,
 } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, belgeSil, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet, belgeSil, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 const SABIT_MUSTERI_KIMLIGI = '00000000-0000-0000-0000-000000000001';
 
@@ -77,8 +77,13 @@ export async function kodaGoreOrtakSepeteKatil(
     let sepet: OrtakSepet | null = null;
 
     if (canliFirebaseAktifMi()) {
-      const fbSepetler = await koleksiyonGetir<OrtakSepet>('ortak_sepetler');
-      sepet = fbSepetler.find(s => s.sepet_kodu === arananKod && s.durum === 'aktif') || null;
+      const fbSepetler = await koleksiyonSorgulaGetir<OrtakSepet>(
+        'ortak_sepetler',
+        'sepet_kodu',
+        arananKod,
+        10
+      );
+      sepet = fbSepetler.find((s) => s.durum === 'aktif') || null;
     }
 
     if (!sepet) {
@@ -119,16 +124,25 @@ export async function ortakSepetDetaylariniGetir(sepetKimligi: string): Promise<
 }> {
   try {
     if (canliFirebaseAktifMi()) {
-      const fbKatilimcilar = await koleksiyonGetir<OrtakSepetKatilimci>('ortak_sepet_katilimcilari');
-      const fbElemanlar = await koleksiyonGetir<OrtakSepetElemani>('ortak_sepet_elemanlari');
-      
-      const filtrelenmisKat = fbKatilimcilar.filter(k => k.ortak_sepet_kimligi === sepetKimligi);
-      const filtrelenmisEl = fbElemanlar.filter(e => e.ortak_sepet_kimligi === sepetKimligi);
+      const [filtrelenmisKat, filtrelenmisEl] = await Promise.all([
+        koleksiyonSorgulaGetir<OrtakSepetKatilimci>(
+          'ortak_sepet_katilimcilari',
+          'ortak_sepet_kimligi',
+          sepetKimligi,
+          50
+        ),
+        koleksiyonSorgulaGetir<OrtakSepetElemani>(
+          'ortak_sepet_elemanlari',
+          'ortak_sepet_kimligi',
+          sepetKimligi,
+          100
+        ),
+      ]);
 
       if (filtrelenmisKat.length > 0 || filtrelenmisEl.length > 0) {
         return {
           katilimcilar: filtrelenmisKat,
-          elemanlar: filtrelenmisEl
+          elemanlar: filtrelenmisEl,
         };
       }
     }

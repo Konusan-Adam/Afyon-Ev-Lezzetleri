@@ -8,13 +8,23 @@ export interface PaytrIadeYanit {
 export async function paytrIadesiBaslat(
   merchantOid: string,
   tutar: number,
-  referansNo?: string
+  referansNo?: string,
+  ekYetkiBilgisi?: {
+    siparisId?: string;
+    musteriId?: string;
+    musteriTelefon?: string;
+  }
 ): Promise<PaytrIadeYanit> {
   try {
     const yanit = await fetch('/api/paytr/iade', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ merchantOid, tutar, referansNo }),
+      body: JSON.stringify({
+        merchantOid,
+        tutar,
+        referansNo,
+        ...(ekYetkiBilgisi || {}),
+      }),
     });
     const veri = (await yanit.json()) as PaytrIadeYanit;
     return veri;

@@ -1,10 +1,11 @@
 import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { auth, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { veritabaninaKullaniciKaydet } from './kullaniciKayitServisi';
 import { PERSONEL_HESABI_UYARISI } from './kullaniciGirisServisi';
+import { kullaniciHassasAlanlariTemizle } from './sifreGuvenlikIstemcisi';
 
 export interface GoogleKullaniciTaslagi {
   uid: string;
@@ -33,16 +34,24 @@ export async function googleIleOturumAc(): Promise<GoogleGirisSonucu> {
     }
 
     const epostaTemiz = user.email.trim().toLowerCase();
-    const tumKullanicilar = await koleksiyonGetir<Kullanici>('kullanicilar');
-    const eslesenler = tumKullanicilar.filter(
-      (k) =>
-        (k.firebase_uid && k.firebase_uid === user.uid) ||
-        (k.eposta && k.eposta.trim().toLowerCase() === epostaTemiz)
-    );
+    const [uidEslesenler, epostaEslesenler, orijinalEpostaEslesenler] = await Promise.all([
+      koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'firebase_uid', user.uid, 10),
+      koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'eposta', epostaTemiz, 10),
+      epostaTemiz !== user.email.trim()
+        ? koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'eposta', user.email.trim(), 10)
+        : Promise.resolve([]),
+    ]);
+
+    const tekilHarita = new Map<string, Kullanici>();
+    [...uidEslesenler, ...epostaEslesenler, ...orijinalEpostaEslesenler].forEach((k) => {
+      const anahtar = k.id || k.kimlik || k.telefon;
+      if (anahtar) tekilHarita.set(anahtar, k);
+    });
+    const eslesenler = Array.from(tekilHarita.values());
 
     const mevcutMusteri = eslesenler.find((k) => k.rol === 'musteri');
     if (mevcutMusteri && telefonGecerliMi(mevcutMusteri.telefon).gecerli) {
-      return { durum: 'giris_basarili', kullanici: mevcutMusteri };
+      return { durum: 'giris_basarili', kullanici: kullaniciHassasAlanlariTemizle(mevcutMusteri) };
     }
 
     const personelKaydi = eslesenler.find((k) => k.rol && k.rol !== 'musteri');

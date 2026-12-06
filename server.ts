@@ -3,15 +3,53 @@ import gorselSunucu from './src/SunucuIsleri/GorselSunucu';
 import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
+import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
 
 const app = express();
+app.set('trust proxy', 1);
+
+function originIzinliMi(origin?: string): boolean {
+  if (!origin) return true;
+  try {
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'afyonevlezzetleri.com.tr' ||
+      host.endsWith('.afyonevlezzetleri.com.tr') ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.aistudio.google.com') ||
+      host === 'localhost' ||
+      host === '127.0.0.1'
+    ) {
+      return true;
+    }
+    const appUrl = process.env.APP_URL?.trim();
+    if (appUrl && origin === new URL(appUrl).origin) {
+      return true;
+    }
+    const ekIzinliler = (process.env.ALLOWED_ORIGIN || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return ekIzinliler.includes(origin);
+  } catch {
+    return false;
+  }
+}
 
 // Güvenli CORS ve Preflight Başlıkları
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin;
+  res.header('Vary', 'Origin');
+  if (origin && originIzinliMi(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+  }
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
   if (req.method === 'OPTIONS') {
+    if (origin && !originIzinliMi(origin)) {
+      return res.sendStatus(403);
+    }
     return res.sendStatus(200);
   }
   next();
@@ -25,6 +63,7 @@ app.use('/api', gorselSunucu);
 app.use('/api', yapayZekaSunucu);
 app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
+app.use('/api', kullaniciGuvenlikSunucu);
 
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {

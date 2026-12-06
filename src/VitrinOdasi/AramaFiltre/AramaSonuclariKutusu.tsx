@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
-import { Yemek, MutfakTipi, KategoriTipi, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
+import { Yemek, MutfakTipi, KategoriTipi, GelAlSubesi, CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
-import { Loader2, Utensils, ArrowRight, Store, Layers, MapPin, Sparkles } from 'lucide-react';
+import { Loader2, Utensils, ArrowRight, Store, Layers, MapPin, Sparkles, Package } from 'lucide-react';
 
 interface AramaSonuclariKutusuOzellikleri {
   aramaMetni: string;
@@ -13,6 +13,7 @@ interface AramaSonuclariKutusuOzellikleri {
   kategoriSonuclar?: KategoriTipi[];
   subeSonuclar?: GelAlSubesi[];
   subeUrunSonuclar?: SubeUrunu[];
+  cokluMenuSonuclar?: CokluMenuTipi[];
   yukleniyor: boolean;
   hata: string | null;
   secildi: (yemek: Yemek) => void;
@@ -20,6 +21,7 @@ interface AramaSonuclariKutusuOzellikleri {
   kategoriSecildi?: (kategori: KategoriTipi) => void;
   subeSecildi?: (sube: GelAlSubesi) => void;
   subeUrunSecildi?: (urun: SubeUrunu) => void;
+  cokluMenuSecildi?: (menu: CokluMenuTipi) => void;
   etiketSecildi: (etiket: string) => void;
   kapandi: () => void;
 }
@@ -33,12 +35,14 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
   kategoriSonuclar = [],
   subeSonuclar = [],
   subeUrunSonuclar = [],
+  cokluMenuSonuclar = [],
   yukleniyor,
   secildi,
   mutfakSecildi,
   kategoriSecildi,
   subeSecildi,
   subeUrunSecildi,
+  cokluMenuSecildi,
   etiketSecildi,
 }) => {
   const { gelAlSubeleri } = teslimatHafizasiKullan();
@@ -63,7 +67,8 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
     mutfakSonuclar.length +
     kategoriSonuclar.length +
     subeSonuclar.length +
-    subeUrunSonuclar.length;
+    subeUrunSonuclar.length +
+    cokluMenuSonuclar.length;
 
   return (
     <div className="absolute top-full left-0 right-0 mt-2 bg-[#1C0920] border border-[#521E5C] rounded-2xl shadow-2xl overflow-hidden z-50 text-white animate-in fade-in slide-in-from-top-2 duration-200">
@@ -228,6 +233,52 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                         </div>
                       </div>
                       <ArrowRight className="w-3.5 h-3.5 text-purple-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Çoklu Menüler & Tepsiler */}
+              {cokluMenuSonuclar.length > 0 && (
+                <div>
+                  <div className="px-3 py-1 text-[11px] font-semibold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <Package className="w-3.5 h-3.5" /> Çoklu Menüler & Tepsiler ({cokluMenuSonuclar.length})
+                  </div>
+                  {cokluMenuSonuclar.map((menu) => (
+                    <div
+                      key={menu.id}
+                      onClick={() => {
+                        if (cokluMenuSecildi) {
+                          cokluMenuSecildi(menu);
+                        } else if (mutfakSecildi) {
+                          mutfakSecildi({
+                            id: menu.mutfak_id,
+                            kimlik: menu.mutfak_id,
+                            ad: menu.mutfak_adi || menu.baslik,
+                          } as unknown as MutfakTipi);
+                        }
+                      }}
+                      className="flex items-center justify-between p-2.5 hover:bg-[#2D1033] rounded-xl cursor-pointer transition-colors group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <img
+                          src={menu.kapak_gorselleri?.[0] || '/marka_logosu.jpg'}
+                          alt={menu.baslik}
+                          className="w-10 h-10 object-cover rounded-lg ring-1 ring-amber-500/40 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-semibold text-white group-hover:text-[#DDAF53] transition-colors truncate">
+                            {menu.baslik}
+                          </h4>
+                          <p className="text-[11px] text-[#A872B5] truncate">
+                            {menu.mutfak_adi || 'Ev Mutfağı'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-bold text-[#E0B25B]">{menu.fiyat} ₺</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-[#A872B5] opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
                     </div>
                   ))}
                 </div>

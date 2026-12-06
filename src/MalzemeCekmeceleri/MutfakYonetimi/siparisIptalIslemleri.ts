@@ -1,5 +1,5 @@
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 import { yerelSiparisDurumGuncelle } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/yerelSiparisDeposu';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
@@ -31,32 +31,40 @@ export async function siparisIptalEt(
   let paytrOid = '';
   let onlineOdendiMi = false;
   let iadeTutari = 0;
+  let iadeSiparisId = '';
+  let iadeMusteriId = '';
+  let iadeMusteriTel = '';
   let eslesenBelgeler: any[] = [];
   let eslesenSubeSiparisleri: SubeSiparisi[] = [];
 
   if (canliFirebaseAktifMi()) {
     try {
-      const [tumSiparisler, tumSubeSiparisleri] = await Promise.all([
-        koleksiyonGetir<any>('siparisler'),
-        koleksiyonGetir<SubeSiparisi>('sube_siparisleri'),
+      const arananKodlar = Array.from(new Set([siparisKimligi, siparisKodu].filter(Boolean) as string[]));
+      const [tekilSiparis, tekilSube, ...kodSorgulari] = await Promise.all([
+        belgeGetir<any>('siparisler', siparisKimligi),
+        belgeGetir<SubeSiparisi>('sube_siparisleri', siparisKimligi),
+        ...arananKodlar.flatMap((kod) => [
+          koleksiyonSorgulaGetir<any>('siparisler', 'siparis_kodu', kod, 5),
+          koleksiyonSorgulaGetir<SubeSiparisi>('sube_siparisleri', 'siparis_kodu', kod, 5),
+        ]),
       ]);
 
-      eslesenBelgeler = (tumSiparisler || []).filter((fbDoc) => {
-        const kod = fbDoc.siparis_kodu || fbDoc.siparisKodu;
-        return (
-          fbDoc.id === siparisKimligi ||
-          kod === siparisKimligi ||
-          (siparisKodu && (fbDoc.id === siparisKodu || kod === siparisKodu))
-        );
+      const genelHarita = new Map<string, any>();
+      if (tekilSiparis) genelHarita.set(tekilSiparis.id || siparisKimligi, tekilSiparis);
+      const subeHarita = new Map<string, SubeSiparisi>();
+      if (tekilSube) subeHarita.set(tekilSube.id || siparisKimligi, tekilSube);
+
+      kodSorgulari.forEach((liste, idx) => {
+        if (!Array.isArray(liste)) return;
+        if (idx % 2 === 0) {
+          liste.forEach((d: any) => d?.id && genelHarita.set(d.id, d));
+        } else {
+          liste.forEach((d: SubeSiparisi) => d?.id && subeHarita.set(d.id, d));
+        }
       });
 
-      eslesenSubeSiparisleri = (tumSubeSiparisleri || []).filter((sDoc) => {
-        return (
-          sDoc.id === siparisKimligi ||
-          sDoc.siparis_kodu === siparisKimligi ||
-          (siparisKodu && (sDoc.id === siparisKodu || sDoc.siparis_kodu === siparisKodu))
-        );
-      });
+      eslesenBelgeler = Array.from(genelHarita.values());
+      eslesenSubeSiparisleri = Array.from(subeHarita.values());
 
       if (iptalKaynagi === 'musteri') {
         const engelliSiparis = eslesenBelgeler.find((b) => !siparisMusteriTarafindanIptalEdilebilirMi(b));
@@ -77,6 +85,9 @@ export async function siparisIptalEt(
         paytrOid = anaSiparis.paytrOid || '';
         onlineOdendiMi = anaSiparis.odemeDurumu === 'odendi' && Boolean(paytrOid);
         iadeTutari = Number(anaSiparis.toplam_tutar || anaSiparis.toplamTutar || anaSiparis.tutar || 0);
+        iadeSiparisId = anaSiparis.id || '';
+        iadeMusteriId = anaSiparis.musteri_id || '';
+        iadeMusteriTel = anaSiparis.musteri_telefon || '';
       }
     } catch (hata) {
       console.warn('Sipariş durum kontrol hatası:', hata);
@@ -92,7 +103,11 @@ export async function siparisIptalEt(
   let iadeMesaji = 'Kapıda ödeme seçildiği için tahsilat yapılmamıştır.';
 
   if (onlineOdendiMi && paytrOid && iadeTutari > 0) {
-    const paytrYanit = await paytrIadesiBaslat(paytrOid, iadeTutari, siparisKodu || siparisKimligi);
+    const paytrYanit = await paytrIadesiBaslat(paytrOid, iadeTutari, siparisKodu || siparisKimligi, {
+      siparisId: iadeSiparisId || siparisKimligi,
+      musteriId: iadeMusteriId,
+      musteriTelefon: iadeMusteriTel,
+    });
     iadeDurumu = paytrYanit.iadeDurumu;
     iadeReferans = paytrYanit.referansNo || '';
     iadeMesaji = paytrYanit.mesaj;

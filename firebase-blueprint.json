@@ -117,6 +117,7 @@
         "ad_soyad": { "type": "string", "maxLength": 100 },
         "telefon": { "type": "string", "maxLength": 30 },
         "eposta": { "type": "string", "maxLength": 150 },
+        "sifre_ozeti": { "type": "string", "maxLength": 250 },
         "rol": { "type": "string", "maxLength": 50 },
         "isletme_adi": { "type": "string", "maxLength": 150 },
         "sube_id": { "type": "string", "maxLength": 64 },
@@ -539,6 +540,103 @@
         "olusturma_tarihi": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "mutfak_id", "mutfak_adi", "toplam_tutar", "urunler", "durum", "olusturma_tarihi"]
+    },
+    "KuponKullanimi": {
+      "title": "KuponKullanimi",
+      "description": "Tek kullanımlık promosyon kuponlarının telefon bazlı kalıcı kullanım kaydı",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "kod": { "type": "string", "maxLength": 64 },
+        "telefon": { "type": "string", "maxLength": 30 },
+        "kullanim_tarihi": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "kod", "telefon", "kullanim_tarihi"]
+    },
+    "MisafirKullanici": {
+      "title": "MisafirKullanici",
+      "description": "Misafir müşteri oturum ve iletişim kaydı",
+      "type": "object",
+      "properties": {
+        "kimlik": { "type": "string", "maxLength": 64 },
+        "ad_soyad": { "type": "string", "maxLength": 100 },
+        "telefon": { "type": "string", "maxLength": 30 },
+        "olusturma_tarihi": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["kimlik", "ad_soyad", "telefon"]
+    },
+    "OrtakSepet": {
+      "title": "OrtakSepet",
+      "description": "Grup siparişi için paylaşılan ortak sepet oturumu",
+      "type": "object",
+      "properties": {
+        "kimlik": { "type": "string", "maxLength": 64 },
+        "sepet_kodu": { "type": "string", "maxLength": 30 },
+        "olusturan_adi": { "type": "string", "maxLength": 100 },
+        "aktif_mi": { "type": "boolean" },
+        "olusturma_tarihi": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["kimlik", "sepet_kodu"]
+    },
+    "OrtakSepetElemani": {
+      "title": "OrtakSepetElemani",
+      "description": "Ortak sepet içerisindeki grup siparişi ürünü",
+      "type": "object",
+      "properties": {
+        "kimlik": { "type": "string", "maxLength": 64 },
+        "ortak_sepet_kimligi": { "type": "string", "maxLength": 64 },
+        "katilimci_kimligi": { "type": "string", "maxLength": 64 },
+        "katilimci_adi": { "type": "string", "maxLength": 100 },
+        "yemek_id": { "type": "string", "maxLength": 64 },
+        "yemek_basligi": { "type": "string", "maxLength": 150 },
+        "fiyat": { "type": "number" },
+        "adet": { "type": "number" }
+      },
+      "required": ["kimlik", "ortak_sepet_kimligi", "yemek_basligi", "fiyat", "adet"]
+    },
+    "OrtakSepetKatilimci": {
+      "title": "OrtakSepetKatilimci",
+      "description": "Ortak sepet grubuna katılan kişi kaydı",
+      "type": "object",
+      "properties": {
+        "kimlik": { "type": "string", "maxLength": 64 },
+        "ortak_sepet_kimligi": { "type": "string", "maxLength": 64 },
+        "katilimci_adi": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["kimlik", "ortak_sepet_kimligi", "katilimci_adi"]
+    },
+    "KomisyonAyari": {
+      "title": "KomisyonAyari",
+      "description": "Mutfak ve şube komisyon oranı tanımları",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "mutfak_id": { "type": "string", "maxLength": 64 },
+        "oran": { "type": "number" }
+      },
+      "required": ["id"]
+    },
+    "Fatura": {
+      "title": "Fatura",
+      "description": "Komisyon ve hizmet faturası kayıtları",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "tutar": { "type": "number" },
+        "durum": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id"]
+    },
+    "HakedisTalebi": {
+      "title": "HakedisTalebi",
+      "description": "Mutfak ve şubelerin ödeme/hakediş çekim talepleri",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "tutar": { "type": "number" },
+        "durum": { "type": "string", "maxLength": 50 }
+      },
+      "required": ["id"]
     }
   },
   "firestore": {
@@ -566,6 +664,10 @@
       "schema": "Kullanici",
       "description": "Kullanıcı profilleri"
     },
+    "/misafir_kullanicilar/{misafirId}": {
+      "schema": "MisafirKullanici",
+      "description": "Misafir kullanıcı kayıtları"
+    },
     "/kurye_konumlari/{konumId}": {
       "schema": "KuryeKonum",
       "description": "Kurye canlı konum verileri"
@@ -578,6 +680,10 @@
       "schema": "GenelAyar",
       "description": "Genel sistem ve teslimat ayarları"
     },
+    "/reklam_ayarlari/{ayarId}": {
+      "schema": "ReklamAyar",
+      "description": "Canlı vitrin reklam ve afiş ayarları"
+    },
     "/kampanyalar/{kampanyaId}": {
       "schema": "Kampanya",
       "description": "Kampanya ve afiş listesi"
@@ -589,6 +695,18 @@
     "/sepet_elemanlari/{sepetId}": {
       "schema": "SepetElemani",
       "description": "Sepet öğeleri"
+    },
+    "/ortak_sepetler/{sepetId}": {
+      "schema": "OrtakSepet",
+      "description": "Grup siparişi ortak sepetleri"
+    },
+    "/ortak_sepet_elemanlari/{elemanId}": {
+      "schema": "OrtakSepetElemani",
+      "description": "Ortak sepet öğeleri"
+    },
+    "/ortak_sepet_katilimcilari/{katilimciId}": {
+      "schema": "OrtakSepetKatilimci",
+      "description": "Ortak sepet katılımcıları"
     },
     "/musteri_adresleri/{adresId}": {
       "schema": "MusteriAdresi",
@@ -641,6 +759,22 @@
     "/hakedis_hareketleri/{hareketId}": {
       "schema": "HakedisHareketi",
       "description": "Sipariş tesliminde kurye ücreti hariç ürün bedelinden tahakkuk eden hakediş hareketleri"
+    },
+    "/hakedis_talepleri/{talepId}": {
+      "schema": "HakedisTalebi",
+      "description": "Hakediş ödeme talepleri"
+    },
+    "/faturalar/{faturaId}": {
+      "schema": "Fatura",
+      "description": "Komisyon faturaları"
+    },
+    "/komisyon_ayarlari/{komisyonId}": {
+      "schema": "KomisyonAyari",
+      "description": "Komisyon oran ayarları"
+    },
+    "/kupon_kullanimlari/{kullanimId}": {
+      "schema": "KuponKullanimi",
+      "description": "Tek kullanımlık kupon kullanım kayıtları"
     },
     "/kacirilan_siparisler/{kayitId}": {
       "schema": "KacirilanSiparis",

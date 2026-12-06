@@ -1,12 +1,15 @@
-import { 
-  collection, 
-  getDocs, 
+import {
+  collection,
+  getDocs,
   getDoc,
-  doc, 
-  setDoc, 
+  doc,
+  setDoc,
   addDoc,
   deleteDoc,
-  onSnapshot
+  onSnapshot,
+  query,
+  where,
+  limit,
 } from 'firebase/firestore';
 import { firebaseVeritabani, canliFirebaseAktifMi } from './FirebaseIstemcisi';
 import { firestoreHatasiniYonet, IslemTipi } from './FirebaseHataYoneticisi';
@@ -45,6 +48,25 @@ export async function koleksiyonGetir<T>(koleksiyonAdi: string): Promise<T[]> {
   }
 }
 
+export async function koleksiyonSorgulaGetir<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  deger: string | number | boolean,
+  maks: number = 50
+): Promise<T[]> {
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, '==', deger), limit(maks));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+  } catch (hata) {
+    if (yetkiHatasiMi(hata)) {
+      firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+    }
+    console.warn(`Firebase ${koleksiyonAdi} sorgulama hatası:`, hata);
+    return [];
+  }
+}
+
 export function koleksiyonuCanliDinle<T>(
   koleksiyonAdi: string,
   geriCagirim: (veriler: T[]) => void
@@ -52,7 +74,7 @@ export function koleksiyonuCanliDinle<T>(
   try {
     const kolRef = collection(firebaseVeritabani, koleksiyonAdi);
     return onSnapshot(
-      kolRef, 
+      kolRef,
       (snap) => {
         const veriler = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
         geriCagirim(veriler);
@@ -66,6 +88,57 @@ export function koleksiyonuCanliDinle<T>(
     );
   } catch (hata) {
     console.warn(`Firebase ${koleksiyonAdi} başlatma hatası:`, hata);
+    return () => {};
+  }
+}
+
+export function koleksiyonuFiltreliDinle<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  deger: string | number | boolean,
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 50
+): () => void {
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, '==', deger), limit(maks));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const veriler = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+        geriCagirim(veriler);
+      },
+      (hata) => {
+        if (yetkiHatasiMi(hata)) {
+          firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+        }
+        console.warn(`Firebase ${koleksiyonAdi} filtreli dinleme hatası:`, hata);
+      }
+    );
+  } catch (hata) {
+    console.warn(`Firebase ${koleksiyonAdi} filtreli dinleme başlatma hatası:`, hata);
+    return () => {};
+  }
+}
+
+export function belgeCanliDinle<T>(
+  koleksiyonAdi: string,
+  belgeId: string,
+  geriCagirim: (veri: T | null) => void
+): () => void {
+  try {
+    const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
+    return onSnapshot(
+      docRef,
+      (snap) => {
+        geriCagirim(snap.exists() ? ({ id: snap.id, ...snap.data() } as T) : null);
+      },
+      (hata) => {
+        if (yetkiHatasiMi(hata)) {
+          firestoreHatasiniYonet(hata, IslemTipi.GET, `${koleksiyonAdi}/${belgeId}`);
+        }
+      }
+    );
+  } catch {
     return () => {};
   }
 }

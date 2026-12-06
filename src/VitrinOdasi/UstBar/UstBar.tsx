@@ -9,8 +9,9 @@ import { AramaSonuclariKutusu } from '../AramaFiltre/AramaSonuclariKutusu';
 import { AramaKategoriPaneli } from './AramaKategoriPaneli';
 import { UstBarProfilMenusu } from './UstBarProfilMenusu';
 import { UstBarSubeMenusu } from './UstBarSubeMenusu';
-import { Yemek, Mutfak, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
+import { Yemek, Mutfak, GelAlSubesi, CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
+import { CokluMenuDetayModali } from '../Bilesenler/CokluMenu/CokluMenuDetayModali';
 
 export interface UstBarOzellikleri {
   aramaMetni: string;
@@ -38,6 +39,7 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
   sepetSayisi,
 }) => {
   const [odaklandi, setOdaklandi] = useState<boolean>(false);
+  const [seciliCokluMenu, setSeciliCokluMenu] = useState<CokluMenuTipi | null>(null);
   const aramaKutusuRef = useRef<HTMLDivElement>(null);
 
   const { seciliAdres, adresSecimPenceresiAc } = teslimatHafizasiKullan();
@@ -50,6 +52,7 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
     kategoriSonuclar,
     subeSonuclar,
     subeUrunSonuclar,
+    cokluMenuSonuclar,
     yukleniyor,
     hata,
   } = yemekArama(aramaMetni);
@@ -206,6 +209,7 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
               kategoriSonuclar={kategoriSonuclar}
               subeSonuclar={subeSonuclar}
               subeUrunSonuclar={subeUrunSonuclar}
+              cokluMenuSonuclar={cokluMenuSonuclar}
               yukleniyor={yukleniyor}
               hata={hata}
               secildi={(yemek: Yemek) => {
@@ -224,6 +228,10 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
               }}
               subeUrunSecildi={(urun) => {
                 if (subeUrunSecildi) subeUrunSecildi(urun);
+                setOdaklandi(false);
+              }}
+              cokluMenuSecildi={(menu) => {
+                setSeciliCokluMenu(menu);
                 setOdaklandi(false);
               }}
               kategoriSecildi={(kat) => {
@@ -279,6 +287,13 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
         </button>
 
       </div>
+
+      {seciliCokluMenu && (
+        <CokluMenuDetayModali
+          menu={seciliCokluMenu}
+          onKapat={() => setSeciliCokluMenu(null)}
+        />
+      )}
     </header>
   );
 };

@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { yemekArama } from '@/src/MalzemeCekmeceleri/yemekArama';
 import { AramaSonuclariKutusu } from '../AramaFiltre/AramaSonuclariKutusu';
-import { Yemek, Mutfak, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
+import { Yemek, Mutfak, GelAlSubesi, CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
+import { CokluMenuDetayModali } from '../Bilesenler/CokluMenu/CokluMenuDetayModali';
 
 interface MobilAramaBariOzellikleri {
   aramaMetni: string;
@@ -27,6 +28,7 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
   kategoriSecildi,
 }) => {
   const [odaklandi, setOdaklandi] = useState<boolean>(false);
+  const [seciliCokluMenu, setSeciliCokluMenu] = useState<CokluMenuTipi | null>(null);
   const konteynerRef = useRef<HTMLDivElement>(null);
   const {
     sonuclar,
@@ -34,6 +36,7 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
     kategoriSonuclar,
     subeSonuclar,
     subeUrunSonuclar,
+    cokluMenuSonuclar,
     yukleniyor,
     hata,
   } = yemekArama(aramaMetni);
@@ -83,6 +86,7 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
           kategoriSonuclar={kategoriSonuclar}
           subeSonuclar={subeSonuclar}
           subeUrunSonuclar={subeUrunSonuclar}
+          cokluMenuSonuclar={cokluMenuSonuclar}
           yukleniyor={yukleniyor}
           hata={hata}
           secildi={(yemek: Yemek) => {
@@ -103,6 +107,10 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
             if (subeUrunSecildi) subeUrunSecildi(urun);
             setOdaklandi(false);
           }}
+          cokluMenuSecildi={(menu) => {
+            setSeciliCokluMenu(menu);
+            setOdaklandi(false);
+          }}
           kategoriSecildi={(kat) => {
             if (kategoriSecildi) {
               kategoriSecildi(kat.ad);
@@ -116,6 +124,13 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
             setOdaklandi(true);
           }}
           kapandi={() => setOdaklandi(false)}
+        />
+      )}
+
+      {seciliCokluMenu && (
+        <CokluMenuDetayModali
+          menu={seciliCokluMenu}
+          onKapat={() => setSeciliCokluMenu(null)}
         />
       )}
     </div>

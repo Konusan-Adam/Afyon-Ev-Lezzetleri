@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Yemek, MutfakTipi, KategoriTipi, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
+import { Yemek, MutfakTipi, KategoriTipi, GelAlSubesi, CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
@@ -12,6 +12,7 @@ export interface KapsamliAramaSonuclari {
   kategoriler: KategoriTipi[];
   subeler: GelAlSubesi[];
   subeUrunleri: SubeUrunu[];
+  cokluMenuler: CokluMenuTipi[];
 }
 
 export function yemekArama(aramaMetni: string): {
@@ -20,6 +21,7 @@ export function yemekArama(aramaMetni: string): {
   kategoriSonuclar: KategoriTipi[];
   subeSonuclar: GelAlSubesi[];
   subeUrunSonuclar: SubeUrunu[];
+  cokluMenuSonuclar: CokluMenuTipi[];
   yukleniyor: boolean;
   hata: string | null;
   sonuclarHepsi: KapsamliAramaSonuclari;
@@ -29,6 +31,7 @@ export function yemekArama(aramaMetni: string): {
   const [kategoriler, setKategoriler] = useState<KategoriTipi[]>([]);
   const [subeler, setSubeler] = useState<GelAlSubesi[]>([]);
   const [subeUrunleri, setSubeUrunleri] = useState<SubeUrunu[]>([]);
+  const [cokluMenuler, setCokluMenuler] = useState<CokluMenuTipi[]>([]);
   const [yukleniyor, setYukleniyor] = useState<boolean>(false);
   const [hata, setHata] = useState<string | null>(null);
 
@@ -39,6 +42,7 @@ export function yemekArama(aramaMetni: string): {
       setKategoriler([]);
       setSubeler([]);
       setSubeUrunleri([]);
+      setCokluMenuler([]);
       setYukleniyor(false);
       return;
     }
@@ -54,20 +58,23 @@ export function yemekArama(aramaMetni: string): {
         let temelKategoriler: KategoriTipi[] = [];
         let temelSubeler: GelAlSubesi[] = [];
         let temelSubeUrunleri: SubeUrunu[] = [];
+        let temelCokluMenuler: CokluMenuTipi[] = [];
 
         if (canliFirebaseAktifMi()) {
-          const [fbYemek, fbMutfak, fbKat, fbSubeler, fbSubeUrun] = await Promise.all([
+          const [fbYemek, fbMutfak, fbKat, fbSubeler, fbSubeUrun, fbCoklu] = await Promise.all([
             koleksiyonGetir<Yemek>('yemekler').catch(() => []),
             koleksiyonGetir<MutfakTipi>('mutfaklar').catch(() => []),
             koleksiyonGetir<KategoriTipi>('kategoriler').catch(() => []),
             koleksiyonGetir<GelAlSubesi>('gel_al_subeleri').catch(() => []),
             koleksiyonGetir<SubeUrunu>('sube_stoklari').catch(() => []),
+            koleksiyonGetir<CokluMenuTipi>('coklu_menuler').catch(() => []),
           ]);
           if (fbYemek) temelYemekler = fbYemek;
           if (fbMutfak) temelMutfaklar = fbMutfak;
           if (fbKat) temelKategoriler = fbKat;
           if (fbSubeler) temelSubeler = fbSubeler;
           if (fbSubeUrun) temelSubeUrunleri = fbSubeUrun;
+          if (fbCoklu) temelCokluMenuler = fbCoklu;
         }
 
         if (iptal) return;
@@ -138,7 +145,32 @@ export function yemekArama(aramaMetni: string): {
           })
           .slice(0, 6);
 
-        // 4. Mutfakları Filtrele (Açıklar üstte)
+        // 4. Çoklu Menüleri Filtrele
+        const filtrelenmisCokluMenuler = temelCokluMenuler
+          .filter((cm) => {
+            if (cm.stokta_var_mi === false || cm.tukendi_mi === true || cm.onayli_mi === false) {
+              return false;
+            }
+            const kalemEslesir =
+              Array.isArray(cm.kalemler) &&
+              cm.kalemler.some((k) => k.ad && k.ad.toLocaleLowerCase('tr').includes(aranan));
+            return (
+              cm.baslik.toLocaleLowerCase('tr').includes(aranan) ||
+              (cm.aciklama && cm.aciklama.toLocaleLowerCase('tr').includes(aranan)) ||
+              (cm.mutfak_adi && cm.mutfak_adi.toLocaleLowerCase('tr').includes(aranan)) ||
+              kalemEslesir
+            );
+          })
+          .sort((a, b) => {
+            const mA = temelMutfaklar.find((m) => m.id === a.mutfak_id || m.kimlik === a.mutfak_id);
+            const mB = temelMutfaklar.find((m) => m.id === b.mutfak_id || m.kimlik === b.mutfak_id);
+            const aAcik = !mutfakMolaDurumuGetir(mA).siparisEngelliMi ? 1 : 0;
+            const bAcik = !mutfakMolaDurumuGetir(mB).siparisEngelliMi ? 1 : 0;
+            return bAcik - aAcik;
+          })
+          .slice(0, 6);
+
+        // 5. Mutfakları Filtrele (Açıklar üstte)
         const filtrelenmisMutfaklar = temelMutfaklar
           .filter(
             (m) =>
@@ -154,7 +186,7 @@ export function yemekArama(aramaMetni: string): {
           })
           .slice(0, 4);
 
-        // 5. Kategorileri Filtrele
+        // 6. Kategorileri Filtrele
         const filtrelenmisKategoriler = temelKategoriler
           .filter(
             (k) =>
@@ -168,6 +200,7 @@ export function yemekArama(aramaMetni: string): {
         setKategoriler(filtrelenmisKategoriler);
         setSubeler(filtrelenmisSubeler);
         setSubeUrunleri(filtrelenmisSubeUrunleri);
+        setCokluMenuler(filtrelenmisCokluMenuler);
       } catch {
         if (!iptal) {
           setHata('Arama sırasında bir hata oluştu');
@@ -176,6 +209,7 @@ export function yemekArama(aramaMetni: string): {
           setKategoriler([]);
           setSubeler([]);
           setSubeUrunleri([]);
+          setCokluMenuler([]);
         }
       } finally {
         if (!iptal) setYukleniyor(false);
@@ -195,6 +229,7 @@ export function yemekArama(aramaMetni: string): {
     kategoriSonuclar: kategoriler,
     subeSonuclar: subeler,
     subeUrunSonuclar: subeUrunleri,
+    cokluMenuSonuclar: cokluMenuler,
     yukleniyor,
     hata,
     sonuclarHepsi: {
@@ -203,6 +238,7 @@ export function yemekArama(aramaMetni: string): {
       kategoriler,
       subeler,
       subeUrunleri,
+      cokluMenuler,
     },
   };
 }

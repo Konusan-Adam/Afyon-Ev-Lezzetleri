@@ -1,5 +1,5 @@
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { veritabaninaYeniAdresEkle } from '@/src/MalzemeCekmeceleri/AdresVeKonum/adresIslemleri';
 
 export interface MisafirProfili {
@@ -41,11 +41,10 @@ export async function misafirProfiliniGetir(telefon: string): Promise<MisafirPro
     return yerel[temiz];
   }
 
-  // 2. Canlı Firebase veritabanından sorgula
+  // 2. Canlı Firebase veritabanından tekil belge olarak getir
   if (canliFirebaseAktifMi()) {
     try {
-      const fbMisafirler = await koleksiyonGetir<MisafirProfili>('misafir_kullanicilar');
-      const bulunan = fbMisafirler.find((m) => m.telefon === temiz);
+      const bulunan = await belgeGetir<MisafirProfili>('misafir_kullanicilar', temiz);
       if (bulunan) {
         yerelMisafirKaydet(bulunan);
         return bulunan;

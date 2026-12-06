@@ -6,7 +6,7 @@ import {
   Yemek,
 } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuFiltreliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import {
   yeniOrtakSepetOlustur,
   kodaGoreOrtakSepeteKatil,
@@ -58,12 +58,18 @@ export const OrtakSepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ c
     let dinleme2 = () => {};
 
     if (canliFirebaseAktifMi()) {
-      dinleme1 = koleksiyonuCanliDinle('ortak_sepet_elemanlari', () => {
-        detaylariYenile(aktifOrtakSepet.kimlik);
-      });
-      dinleme2 = koleksiyonuCanliDinle('ortak_sepet_katilimcilari', () => {
-        detaylariYenile(aktifOrtakSepet.kimlik);
-      });
+      dinleme1 = koleksiyonuFiltreliDinle<OrtakSepetElemani>(
+        'ortak_sepet_elemanlari',
+        'ortak_sepet_kimligi',
+        aktifOrtakSepet.kimlik,
+        (elemanlar) => setOrtakSepetElemanlari(elemanlar || [])
+      );
+      dinleme2 = koleksiyonuFiltreliDinle<OrtakSepetKatilimci>(
+        'ortak_sepet_katilimcilari',
+        'ortak_sepet_kimligi',
+        aktifOrtakSepet.kimlik,
+        (katilimcilar) => setKatilimciListesi(katilimcilar || [])
+      );
     }
 
     return () => {

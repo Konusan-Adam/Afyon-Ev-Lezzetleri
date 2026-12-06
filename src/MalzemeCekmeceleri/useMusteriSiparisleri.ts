@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TEST_SIPARISLERI, TestSiparis } from '@/src/veritabani/CanliVeriYardimcisi';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonGetir, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import {
+  belgeCanliDinle,
+  belgeGetir,
+  koleksiyonSorgulaGetir,
+  koleksiyonuFiltreliDinle,
+} from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import {
   yerelSiparisleriGetir,
   yerelSiparisKaydet,
@@ -40,6 +45,14 @@ function tekilHaritadaBirlestir(harita: Map<string, TestSiparis>, yeni: TestSipa
   } else {
     harita.set(kod, yeni);
   }
+}
+
+function telefonVaryantlariUret(musteriTelefon?: string): string[] {
+  const temizTel = musteriTelefon ? musteriTelefon.replace(/\D/g, '').slice(-10) : '';
+  if (temizTel.length !== 10) return [];
+  return Array.from(
+    new Set([temizTel, `0${temizTel}`, musteriTelefon?.trim() || ''].filter(Boolean))
+  );
 }
 
 export function useMusteriSiparisleri(musteriId?: string, musteriTelefon?: string) {
@@ -85,11 +98,46 @@ export function useMusteriSiparisleri(musteriId?: string, musteriTelefon?: strin
 
     if (canliFirebaseAktifMi()) {
       try {
-        const [fbSiparisler, fbSubeSiparisler] = await Promise.all([
-          koleksiyonGetir<any>('siparisler'),
-          koleksiyonGetir<SubeSiparisi>('sube_siparisleri'),
+        const telVaryantlari = telefonVaryantlariUret(musteriTelefon);
+        const yerelIds = Array.from(
+          new Set(yerelSiparisleriGetir().slice(0, 15).map((s) => s.id).filter(Boolean))
+        );
+
+        const genelSorgular: Promise<any[]>[] = [];
+        const subeSorgular: Promise<SubeSiparisi[]>[] = [];
+
+        if (musteriId && musteriId !== 'misafir') {
+          genelSorgular.push(koleksiyonSorgulaGetir<any>('siparisler', 'musteri_id', musteriId, 50));
+          subeSorgular.push(
+            koleksiyonSorgulaGetir<SubeSiparisi>('sube_siparisleri', 'musteri_id', musteriId, 50)
+          );
+        }
+
+        telVaryantlari.forEach((tel) => {
+          genelSorgular.push(koleksiyonSorgulaGetir<any>('siparisler', 'musteri_telefon', tel, 50));
+          subeSorgular.push(
+            koleksiyonSorgulaGetir<SubeSiparisi>('sube_siparisleri', 'musteri_telefon', tel, 50)
+          );
+        });
+
+        const [genelSonuclar, subeSonuclar, yerelGenel, yerelSube] = await Promise.all([
+          Promise.all(genelSorgular),
+          Promise.all(subeSorgular),
+          Promise.all(yerelIds.map((id) => belgeGetir<any>('siparisler', id))),
+          Promise.all(yerelIds.map((id) => belgeGetir<SubeSiparisi>('sube_siparisleri', id))),
         ]);
-        listeyiIsleVeAyarla(fbSiparisler || [], fbSubeSiparisler || []);
+
+        const genelHarita = new Map<string, any>();
+        [...genelSonuclar.flat(), ...yerelGenel.filter(Boolean)].forEach((s) => {
+          if (s?.id) genelHarita.set(s.id, s);
+        });
+
+        const subeHarita = new Map<string, SubeSiparisi>();
+        [...subeSonuclar.flat(), ...yerelSube.filter(Boolean)].forEach((s) => {
+          if (s?.id) subeHarita.set(s.id, s);
+        });
+
+        listeyiIsleVeAyarla(Array.from(genelHarita.values()), Array.from(subeHarita.values()));
         return;
       } catch (err: any) {
         console.warn('Firebase siparişler okunurken hata:', err);
@@ -106,31 +154,97 @@ export function useMusteriSiparisleri(musteriId?: string, musteriTelefon?: strin
 
   useEffect(() => {
     siparisleriYukle();
-    let abonelikDurdur = () => {};
-    let subeAbonelikDurdur = () => {};
-    let sonGenelVeriler: any[] = [];
-    let sonSubeVeriler: SubeSiparisi[] = [];
+    const abonelikler: Array<() => void> = [];
+    const genelKaynakHaritasi = new Map<string, any[]>();
+    const subeKaynakHaritasi = new Map<string, SubeSiparisi[]>();
 
-    if (canliFirebaseAktifMi()) {
-      abonelikDurdur = koleksiyonuCanliDinle<any>('siparisler', (veriler) => {
-        sonGenelVeriler = veriler || [];
-        listeyiIsleVeAyarla(sonGenelVeriler, sonSubeVeriler);
+    const guncelle = () => {
+      const genelHarita = new Map<string, any>();
+      genelKaynakHaritasi.forEach((liste) =>
+        liste.forEach((s) => {
+          if (s?.id) genelHarita.set(s.id, s);
+        })
+      );
+      const subeHarita = new Map<string, SubeSiparisi>();
+      subeKaynakHaritasi.forEach((liste) =>
+        liste.forEach((s) => {
+          if (s?.id) subeHarita.set(s.id, s);
+        })
+      );
+      listeyiIsleVeAyarla(Array.from(genelHarita.values()), Array.from(subeHarita.values()));
+    };
+
+    const abonelikleriKur = () => {
+      abonelikler.forEach((kapat) => kapat());
+      abonelikler.length = 0;
+      genelKaynakHaritasi.clear();
+      subeKaynakHaritasi.clear();
+
+      if (!canliFirebaseAktifMi()) return;
+
+      if (musteriId && musteriId !== 'misafir') {
+        abonelikler.push(
+          koleksiyonuFiltreliDinle<any>('siparisler', 'musteri_id', musteriId, (v) => {
+            genelKaynakHaritasi.set('id', v || []);
+            guncelle();
+          })
+        );
+        abonelikler.push(
+          koleksiyonuFiltreliDinle<SubeSiparisi>('sube_siparisleri', 'musteri_id', musteriId, (v) => {
+            subeKaynakHaritasi.set('id', v || []);
+            guncelle();
+          })
+        );
+      }
+
+      telefonVaryantlariUret(musteriTelefon).forEach((tel) => {
+        abonelikler.push(
+          koleksiyonuFiltreliDinle<any>('siparisler', 'musteri_telefon', tel, (v) => {
+            genelKaynakHaritasi.set(`tel_${tel}`, v || []);
+            guncelle();
+          })
+        );
+        abonelikler.push(
+          koleksiyonuFiltreliDinle<SubeSiparisi>('sube_siparisleri', 'musteri_telefon', tel, (v) => {
+            subeKaynakHaritasi.set(`tel_${tel}`, v || []);
+            guncelle();
+          })
+        );
       });
-      subeAbonelikDurdur = koleksiyonuCanliDinle<SubeSiparisi>('sube_siparisleri', (veriler) => {
-        sonSubeVeriler = veriler || [];
-        listeyiIsleVeAyarla(sonGenelVeriler, sonSubeVeriler);
+
+      const yerelIds = Array.from(
+        new Set(yerelSiparisleriGetir().slice(0, 15).map((s) => s.id).filter(Boolean))
+      );
+      yerelIds.forEach((id) => {
+        abonelikler.push(
+          belgeCanliDinle<any>('siparisler', id, (veri) => {
+            genelKaynakHaritasi.set(`doc_${id}`, veri ? [veri] : []);
+            guncelle();
+          })
+        );
+        abonelikler.push(
+          belgeCanliDinle<SubeSiparisi>('sube_siparisleri', id, (veri) => {
+            subeKaynakHaritasi.set(`doc_${id}`, veri ? [veri] : []);
+            guncelle();
+          })
+        );
       });
-    }
-    const olayDinle = () => siparisleriYukle();
+    };
+
+    abonelikleriKur();
+
+    const olayDinle = () => {
+      abonelikleriKur();
+      siparisleriYukle();
+    };
     window.addEventListener('afyon_siparis_durum_degisti', olayDinle);
     window.addEventListener('afyon_siparis_eklendi', olayDinle);
     return () => {
-      abonelikDurdur();
-      subeAbonelikDurdur();
+      abonelikler.forEach((kapat) => kapat());
       window.removeEventListener('afyon_siparis_durum_degisti', olayDinle);
       window.removeEventListener('afyon_siparis_eklendi', olayDinle);
     };
-  }, [siparisleriYukle, listeyiIsleVeAyarla]);
+  }, [musteriId, musteriTelefon, siparisleriYukle, listeyiIsleVeAyarla]);
 
   return { siparisler, yukleniyor, hata, yenile: siparisleriYukle };
 }

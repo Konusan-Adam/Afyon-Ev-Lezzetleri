@@ -1,15 +1,8 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, doc, setDoc, getDoc } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { PaytrOturumKaydi } from './PaytrDurumDeposu';
+import { sunucuFirestoreAl } from './SunucuFirestore';
 
 const KOLEKSIYON_ADI = 'paytr_oturumlari';
-
-function sunucuFirestoreAl() {
-  if (!firebaseConfig.projectId || !firebaseConfig.apiKey) return null;
-  const uygulama = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-  return getFirestore(uygulama, firebaseConfig.firestoreDatabaseId);
-}
 
 export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boolean> {
   const db = sunucuFirestoreAl();

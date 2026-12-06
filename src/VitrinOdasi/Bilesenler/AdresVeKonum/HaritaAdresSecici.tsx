@@ -52,6 +52,7 @@ export const HaritaAdresSecici: React.FC = () => {
   const [acikAdresTarifi, setAcikAdresTarifi] = useState<string>('');
   const [kaydediliyor, setKaydediliyor] = useState<boolean>(false);
   const [hizmetBolgesiIciMi, setHizmetBolgesiIciMi] = useState<boolean>(true);
+  const [uyariMesaji, setUyariMesaji] = useState<string | null>(null);
 
   const afyonMerkezeDon = () => {
     if (haritaRef.current && isaretciRef.current) {
@@ -151,8 +152,9 @@ export const HaritaAdresSecici: React.FC = () => {
 
   const adresiKaydet = async (e: React.FormEvent) => {
     e.preventDefault();
+    setUyariMesaji(null);
     if (!hizmetBolgesiIciMi || ilce !== 'Merkez') {
-      alert('Sıcak ev lezzetlerimiz şu an sadece Afyonkarahisar Merkez bölgesine teslim edilmektedir.');
+      setUyariMesaji('Sıcak ev lezzetlerimiz şu an sadece Afyonkarahisar Merkez bölgesine teslim edilmektedir.');
       return;
     }
     const kayitliMahalle = mahalle.trim() || 'Dumlupınar Mah.';
@@ -377,6 +379,13 @@ export const HaritaAdresSecici: React.FC = () => {
                     <span>Beni Afyon Merkez'e Götür</span>
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Form Hata/Uyarı Mesajı */}
+            {uyariMesaji && (
+              <div className="bg-rose-950/90 border border-rose-500/80 rounded-xl p-2.5 text-xs text-rose-200 font-medium">
+                {uyariMesaji}
               </div>
             )}
 

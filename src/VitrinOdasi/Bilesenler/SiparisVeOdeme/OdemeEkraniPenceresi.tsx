@@ -688,11 +688,20 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           )}
           sepet={aktifGruplar.flatMap((g) =>
             g.elemanlar.map((e: any) => ({
+              id: String(e.yemek_id || e.yemek?.id || e.id || ''),
+              mutfakId: g.mutfakId,
+              cokluMenuMu: Boolean(e.coklu_menu_mu),
               ad: e.yemek?.baslik || e.coklu_menu_baslik || e.baslik || 'Ev Yemeği',
               fiyat: Number(e.birim_fiyat || e.fiyat || 0),
               adet: Number(e.adet || 1),
             }))
           )}
+          teslimatTipi={gelAlMi ? 'gel_al' : 'teslimat'}
+          teslimatUcreti={
+            gelAlMi ? 0 : aktifGruplar.reduce((t, g) => t + (Number(g.teslimatUcreti) || 0), 0)
+          }
+          kuponKodu={kuponBilgisi?.gecerli ? kuponBilgisi.kod : undefined}
+          kuponIndirimTutari={kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0}
           musteri={{
             adSoyad: aktifKullanici ? aktifKullanici.ad_soyad : adSoyad.trim(),
             telefon: aktifKullanici ? aktifKullanici.telefon || '05000000000' : telefon.trim(),

@@ -23,6 +23,7 @@ export const OrtakSepetPenceresi: React.FC = () => {
   const [katilimciAd, setKatilimciAd] = useState<string>('');
   const [girilenKod, setGirilenKod] = useState<string>('');
   const [kodKopyalandi, setKodKopyalandi] = useState<boolean>(false);
+  const [hataMesaji, setHataMesaji] = useState<string | null>(null);
 
   if (!pencereAcik) return null;
 
@@ -36,8 +37,9 @@ export const OrtakSepetPenceresi: React.FC = () => {
 
   const sepetOlusturGonder = async (e: React.FormEvent) => {
     e.preventDefault();
+    setHataMesaji(null);
     if (!olusturanAd.trim()) {
-      alert('Lütfen adınızı giriniz');
+      setHataMesaji('Lütfen adınızı giriniz.');
       return;
     }
     await sepetOlustur(olusturanAd.trim());
@@ -45,13 +47,14 @@ export const OrtakSepetPenceresi: React.FC = () => {
 
   const sepeteKatilGonder = async (e: React.FormEvent) => {
     e.preventDefault();
+    setHataMesaji(null);
     if (!girilenKod.trim() || !katilimciAd.trim()) {
-      alert('Lütfen sepet kodunu ve adınızı giriniz');
+      setHataMesaji('Lütfen sepet kodunu ve adınızı giriniz.');
       return;
     }
     const basarili = await sepeteKatil(girilenKod.trim(), katilimciAd.trim());
     if (!basarili) {
-      alert('Ortak sepet bulunamadı veya kod geçersiz!');
+      setHataMesaji('Ortak sepet bulunamadı veya kod geçersiz!');
     }
   };
 
@@ -87,7 +90,7 @@ export const OrtakSepetPenceresi: React.FC = () => {
               <div className="grid grid-cols-2 gap-2 p-1 bg-[#2A102E] border border-[#521E5C] rounded-xl mb-4 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => setSekme('olustur')}
+                  onClick={() => { setSekme('olustur'); setHataMesaji(null); }}
                   className={`py-2 rounded-lg transition-all cursor-pointer ${
                     sekme === 'olustur'
                       ? 'bg-[#6D237A] text-white shadow-md'
@@ -98,7 +101,7 @@ export const OrtakSepetPenceresi: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSekme('katil')}
+                  onClick={() => { setSekme('katil'); setHataMesaji(null); }}
                   className={`py-2 rounded-lg transition-all cursor-pointer ${
                     sekme === 'katil'
                       ? 'bg-[#6D237A] text-white shadow-md'
@@ -108,6 +111,12 @@ export const OrtakSepetPenceresi: React.FC = () => {
                   Koda Göre Katıl
                 </button>
               </div>
+
+              {hataMesaji && (
+                <div className="mb-3 bg-rose-950/90 border border-rose-500/80 rounded-xl px-3 py-2 text-xs text-rose-200 font-medium">
+                  {hataMesaji}
+                </div>
+              )}
 
               {sekme === 'olustur' ? (
                 <form onSubmit={sepetOlusturGonder} className="space-y-3 text-xs">

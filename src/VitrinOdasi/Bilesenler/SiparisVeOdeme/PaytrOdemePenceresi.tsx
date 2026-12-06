@@ -10,7 +10,18 @@ import { PaytrDemoOdemeEkrani } from './PaytrDemoOdemeEkrani';
 
 interface PaytrOdemePenceresiOzellikleri {
   tutar: number;
-  sepet: Array<{ ad: string; fiyat: number; adet: number }>;
+  sepet: Array<{
+    id?: string;
+    mutfakId?: string;
+    cokluMenuMu?: boolean;
+    ad: string;
+    fiyat: number;
+    adet: number;
+  }>;
+  teslimatTipi?: 'gel_al' | 'teslimat';
+  teslimatUcreti?: number;
+  kuponKodu?: string;
+  kuponIndirimTutari?: number;
   musteri: { adSoyad: string; telefon: string; adres: string };
   onOdemeBasarili: (paytrOid: string) => void;
   onKapat: () => void;
@@ -19,6 +30,10 @@ interface PaytrOdemePenceresiOzellikleri {
 export const PaytrOdemePenceresi: React.FC<PaytrOdemePenceresiOzellikleri> = ({
   tutar,
   sepet,
+  teslimatTipi,
+  teslimatUcreti,
+  kuponKodu,
+  kuponIndirimTutari,
   musteri,
   onOdemeBasarili,
   onKapat,
@@ -36,7 +51,16 @@ export const PaytrOdemePenceresi: React.FC<PaytrOdemePenceresiOzellikleri> = ({
     setYukleniyor(true);
     setHataMesaji('');
 
-    paytrOturumBaslat({ tutar, sepet, musteri, ayarlar })
+    paytrOturumBaslat({
+      tutar,
+      sepet,
+      teslimatTipi,
+      teslimatUcreti,
+      kuponKodu,
+      kuponIndirimTutari,
+      musteri,
+      ayarlar,
+    })
       .then((yanit) => {
         if (iptal) return;
         if (!yanit.basarili || !yanit.merchantOid) {

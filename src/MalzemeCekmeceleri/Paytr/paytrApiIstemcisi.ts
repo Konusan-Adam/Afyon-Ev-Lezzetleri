@@ -2,7 +2,18 @@ import { PaytrCanliAyarlari } from './paytrAyarTipleri';
 
 export interface PaytrTokenIstekBilgisi {
   tutar: number;
-  sepet: Array<{ ad: string; fiyat: number; adet: number }>;
+  sepet: Array<{
+    id?: string;
+    mutfakId?: string;
+    cokluMenuMu?: boolean;
+    ad: string;
+    fiyat: number;
+    adet: number;
+  }>;
+  teslimatTipi?: 'gel_al' | 'teslimat';
+  teslimatUcreti?: number;
+  kuponKodu?: string;
+  kuponIndirimTutari?: number;
   musteri: {
     adSoyad: string;
     telefon: string;

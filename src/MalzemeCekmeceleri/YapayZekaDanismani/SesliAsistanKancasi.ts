@@ -76,7 +76,11 @@ export function useSesliAsistan() {
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert('Tarayıcınız sesle girişi desteklemiyor. Lütfen klavye ile yazınız.');
+      window.dispatchEvent(
+        new CustomEvent('afyon_vitrin_uyari', {
+          detail: { mesaj: 'Tarayıcınız sesle girişi desteklemiyor. Lütfen klavye ile yazınız.' },
+        })
+      );
       return;
     }
 

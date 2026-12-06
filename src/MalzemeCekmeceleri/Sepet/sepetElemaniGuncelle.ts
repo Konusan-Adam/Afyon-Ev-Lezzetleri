@@ -1,7 +1,7 @@
 import {
   belgeSil,
   belgeKaydet,
-  koleksiyonGetir,
+  koleksiyonSorgulaGetir,
 } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { SepetElemani } from '@/src/veritabani/VeriTipleri';
 
@@ -22,10 +22,13 @@ export async function veritabanindanMutfakSepetiniTemizle(
   musteriId: string,
   mutfakId: string
 ): Promise<boolean> {
-  const tumElemanlar = await koleksiyonGetir<SepetElemani & { id: string }>('sepet_elemanlari');
-  const silinecekler = tumElemanlar.filter(
-    (e) => e.musteri_id === musteriId && e.mutfak_id === mutfakId
+  const musteriElemanlari = await koleksiyonSorgulaGetir<SepetElemani & { id: string }>(
+    'sepet_elemanlari',
+    'musteri_id',
+    musteriId,
+    100
   );
+  const silinecekler = musteriElemanlari.filter((e) => e.mutfak_id === mutfakId);
 
   for (const eleman of silinecekler) {
     if (eleman.id) {

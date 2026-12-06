@@ -1,8 +1,17 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeGetir, belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeGetir, belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
-import { kullaniciBelgeIdOlustur, telefonStandartCekirdek } from './telefonYardimcisi';
+import {
+  kullaniciBelgeIdOlustur,
+  telefonOnluFormat,
+  telefonStandartCekirdek,
+} from './telefonYardimcisi';
+import {
+  kullaniciHassasAlanlariTemizle,
+  sunucudaParolaDogrula,
+  sunucudaParolaOzetle,
+} from './sifreGuvenlikIstemcisi';
 
 export const PERSONEL_HESABI_UYARISI =
   'Bu bilgiler bir personel hesabına aittir. Sipariş vermek için lütfen müşteri kaydı oluşturun.';
@@ -26,6 +35,7 @@ async function musteriKaydiniGetir(
   telefon: string
 ): Promise<{ musteri: GuvenlikliKullanici | null; personelVarMi: boolean }> {
   const standartTelefon = telefonStandartCekirdek(telefon);
+  const onluTelefon = telefonOnluFormat(telefon);
   const standartMusteriId = kullaniciBelgeIdOlustur(telefon, 'musteri');
 
   // 1. Öncelik: doğrudan <telefon>_musteri dokümanı (ör. 05551234567_musteri)
@@ -34,11 +44,14 @@ async function musteriKaydiniGetir(
     return { musteri: dogrudanKayit, personelVarMi: false };
   }
 
-  // 2. Fallback: eski formatlı müşteri kaydı veya personel rolü tespiti
-  const tumKullanicilar = await koleksiyonGetir<GuvenlikliKullanici>('kullanicilar');
-  const eslesenler = tumKullanicilar.filter(
-    (k) => telefonStandartCekirdek(k.telefon || '') === standartTelefon
+  // 2. Filtreli sorgu: eski formatlı müşteri kaydı veya personel rolü tespiti
+  const sorguDegerleri = Array.from(new Set([onluTelefon, standartTelefon, telefon.trim()].filter(Boolean)));
+  const sorguSonuclari = await Promise.all(
+    sorguDegerleri.map((deger) =>
+      koleksiyonSorgulaGetir<GuvenlikliKullanici>('kullanicilar', 'telefon', deger, 10)
+    )
   );
+  const eslesenler = sorguSonuclari.flat();
   const eskiMusteri = eslesenler.find((k) => k.rol === 'musteri') || null;
   const personelVarMi = eslesenler.some((k) => Boolean(k.rol && k.rol !== 'musteri'));
 
@@ -58,7 +71,6 @@ export async function musteriGirisKontrolEt(
     };
   }
 
-  const standartTelefon = telefonStandartCekirdek(telefon);
   const girilenSifre = sifre.trim();
   if (!girilenSifre) {
     return {
@@ -73,14 +85,29 @@ export async function musteriGirisKontrolEt(
       const { musteri, personelVarMi } = await musteriKaydiniGetir(telefon);
       if (musteri) {
         const kayitliSifre = musteri.sifre?.trim();
-        if (!kayitliSifre || kayitliSifre !== girilenSifre) {
+        if (!kayitliSifre) {
           return {
             basarili: false,
             sebep: 'hatali_bilgi',
             mesaj: 'Giriş başarısız. Telefon numaranızı veya şifrenizi kontrol ediniz.',
           };
         }
-        return { basarili: true, kullanici: musteri };
+
+        const dogrulamaSonucu = await sunucudaParolaDogrula(girilenSifre, kayitliSifre);
+        if (!dogrulamaSonucu.gecerli) {
+          return {
+            basarili: false,
+            sebep: 'hatali_bilgi',
+            mesaj: 'Giriş başarısız. Telefon numaranızı veya şifrenizi kontrol ediniz.',
+          };
+        }
+
+        const kimlikId = musteri.id || musteri.kimlik || kullaniciBelgeIdOlustur(telefon, 'musteri');
+        if (dogrulamaSonucu.yenidenOzetleGerekli && dogrulamaSonucu.yeniOzet) {
+          belgeKaydet('kullanicilar', kimlikId, { sifre: dogrulamaSonucu.yeniOzet }).catch(() => {});
+        }
+
+        return { basarili: true, kullanici: kullaniciHassasAlanlariTemizle(musteri) };
       }
 
       if (personelVarMi) {
@@ -176,12 +203,21 @@ export async function sifreSifirlaGuvenlikSorusuIle(
     try {
       const { musteri } = await musteriKaydiniGetir(telefon);
       if (musteri && musteri.guvenlik_cevabi?.trim()) {
-        if (musteri.guvenlik_cevabi.trim().toLowerCase() === girilenCevap) {
+        const cevapKontrol = await sunucudaParolaDogrula(
+          girilenCevap,
+          musteri.guvenlik_cevabi.trim(),
+          true
+        );
+        if (cevapKontrol.gecerli) {
+          const ozetler = await sunucudaParolaOzetle(
+            yeniSifreTemiz,
+            cevapKontrol.yenidenOzetleGerekli ? girilenCevap : undefined
+          );
           const kimlikId =
             musteri.id || musteri.kimlik || kullaniciBelgeIdOlustur(telefon, 'musteri');
           return await belgeKaydet('kullanicilar', kimlikId, {
-            ...musteri,
-            sifre: yeniSifreTemiz,
+            sifre: ozetler.sifreOzet,
+            ...(ozetler.guvenlikCevapOzet ? { guvenlik_cevabi: ozetler.guvenlikCevapOzet } : {}),
           });
         }
       }

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { SepetElemani, YemekTipi, MutfakTipi, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
-import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuCanliDinle, koleksiyonuFiltreliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { veritabaninaSepeteEkle, type SepetEkBilgileri } from '@/src/MalzemeCekmeceleri/Sepet/sepeteEkle';
 import {
   veritabanindaSepetAdetiGuncelle,
@@ -77,6 +77,18 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
       window.dispatchEvent(new CustomEvent('afyon_vitrin_uyari', { detail: { mesaj } }));
     }
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const dinleyici = (event: Event) => {
+      const mesaj = (event as CustomEvent<{ mesaj?: string }>).detail?.mesaj;
+      if (mesaj) {
+        setSepetUyarisi(mesaj);
+      }
+    };
+    window.addEventListener('afyon_vitrin_uyari', dinleyici);
+    return () => window.removeEventListener('afyon_vitrin_uyari', dinleyici);
+  }, []);
 
   useEffect(() => {
     if (!sepetUyarisi) return;
@@ -157,10 +169,16 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
       sepetiHaritalaVeGuncelle();
     });
 
-    abonelikCikarSepet = koleksiyonuCanliDinle<SepetElemani>('sepet_elemanlari', (tumElemanlar) => {
-      mevcutSepet = (tumElemanlar || []).filter((e) => e.musteri_id === musteriId);
-      sepetiHaritalaVeGuncelle();
-    });
+    abonelikCikarSepet = koleksiyonuFiltreliDinle<SepetElemani>(
+      'sepet_elemanlari',
+      'musteri_id',
+      musteriId,
+      (elemanlar) => {
+        mevcutSepet = elemanlar || [];
+        sepetiHaritalaVeGuncelle();
+      },
+      100
+    );
 
     return () => {
       abonelikCikarSepet();

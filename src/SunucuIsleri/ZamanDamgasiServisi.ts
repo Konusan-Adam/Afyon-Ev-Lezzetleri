@@ -35,11 +35,13 @@ function kanonikJsonSirala(deger: unknown): string {
   );
 }
 
+const GECICI_MUHUR_ANAHTARI = crypto.randomBytes(32).toString('hex');
+
 function sunucuMuhurAnahtariAl(): string {
   return (
     process.env.ZAMAN_DAMGASI_GIZLI_ANAHTARI?.trim() ||
     process.env.PAYTR_MERCHANT_SALT?.trim() ||
-    'afyon-ev-lezzetleri-hukuki-muhur-anahtari-2026'
+    GECICI_MUHUR_ANAHTARI
   );
 }
 

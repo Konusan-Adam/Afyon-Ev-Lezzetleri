@@ -218,7 +218,16 @@ export const MusteriPaneli: React.FC = () => {
       </main>
 
       {takipEdilecekSiparisKodu && (
-        <CanliSiparisTakipModali siparisKodu={takipEdilecekSiparisKodu} onKapat={() => setTakipEdilecekSiparisKodu(null)} />
+        <CanliSiparisTakipModali
+          siparisKodu={takipEdilecekSiparisKodu}
+          musteriKoordinat={(() => {
+            const adr = kayitliAdresler.find((a) => a.varsayilan_mi) || kayitliAdresler[0];
+            return adr && adr.enlem && adr.boylam
+              ? { enlem: Number(adr.enlem), boylam: Number(adr.boylam) }
+              : undefined;
+          })()}
+          onKapat={() => setTakipEdilecekSiparisKodu(null)}
+        />
       )}
       {qrGosterilecekSiparisKodu && (
         <MusteriQrKoduModali
