@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { X, Plus, Minus, Check, ShoppingBag, Sparkles, MessageSquare, Ban, AlertTriangle, Flame } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, ArrowLeft, ZoomIn, Plus, Minus, Check, ShoppingBag, Sparkles, MessageSquare, Ban, AlertTriangle, Flame } from 'lucide-react';
 import { Yemek, Mutfak } from '@/src/veritabani/VeriTipleri';
 import { yemekVaryasyonlariniGetir } from '@/src/MalzemeCekmeceleri/UrunSecenekleri/urunVaryasyonDeposu';
 import { SecenekOgesi, SecilenUrunKonfigurasyonu } from '@/src/MalzemeCekmeceleri/UrunSecenekleri/UrunSecenekleriTipleri';
@@ -7,6 +8,7 @@ import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukley
 import { belgeGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { mutfakMolaDurumuGetir, yemekStokDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
+import { TamEkranGorselModali } from '../TamEkranGorselModali';
 
 interface UrunOzellestirmePenceresiOzellikleri {
   yemek: Yemek;
@@ -24,6 +26,7 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
   const { mutfaklarListesi, sepetElemanlari } = sepetHafizasiKullan();
   const gruplar = useMemo(() => yemekVaryasyonlariniGetir(yemek), [yemek]);
   const [uzakMutfak, setUzakMutfak] = useState<Mutfak | null>(null);
+  const [tamEkranGorselAcik, setTamEkranGorselAcik] = useState<boolean>(false);
 
   useEffect(() => {
     if (yemek.mutfak_id) {
@@ -116,67 +119,107 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
 
   const gorselSrc = gorselUrlGuvenliYap(yemek.gorsel_url?.trim()) || '/marka_logosu.jpg';
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#1C0821] border border-[#521E5C] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-white">
-        <div className="relative">
-          <img
-            src={gorselSrc}
-            alt={yemek.baslik}
-            className="w-full h-44 object-cover bg-[#290F30]"
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/marka_logosu.jpg';
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1C0821] via-black/40 to-transparent" />
+  const icerik = (
+    <>
+      <div
+        onClick={onKapat}
+        className="fixed inset-0 z-[70] flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-[#1C0821] sm:bg-black/80 sm:backdrop-blur-sm animate-fadeIn"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="bg-[#1C0821] border-0 sm:border sm:border-[#521E5C] w-full h-[100dvh] sm:h-auto sm:max-w-lg rounded-none sm:rounded-3xl max-h-none sm:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-white"
+        >
+          <div className="relative h-60 sm:h-48 shrink-0 bg-[#290F30]">
+            <img
+              src={gorselSrc}
+              alt={yemek.baslik}
+              onClick={() => setTamEkranGorselAcik(true)}
+              className="w-full h-full object-cover cursor-zoom-in"
+              referrerPolicy="no-referrer"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/marka_logosu.jpg';
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1C0821] via-black/30 to-black/45 pointer-events-none" />
 
-          <button
-            type="button"
-            onClick={onKapat}
-            className="absolute top-3 right-3 w-8 h-8 bg-black/60 hover:bg-black/90 text-white rounded-full flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            {/* Mobil Geri Dön Butonu (Yemeksepeti Tarzı) */}
+            <button
+              type="button"
+              onClick={onKapat}
+              aria-label="Geri dön"
+              className="sm:hidden absolute top-3.5 left-3.5 w-10 h-10 bg-black/70 hover:bg-black/90 text-white rounded-full border border-white/20 flex items-center justify-center transition-colors cursor-pointer shadow-lg"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
 
-          <div className="absolute bottom-3 left-4 right-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#CFA353] text-[#130713]">
-                {yemek.kategori}
-              </span>
-              {stokBilgisi.sonKalanRozetMetni && (
-                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/60 text-amber-300 inline-flex items-center gap-1">
-                  <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-                  {stokBilgisi.sonKalanRozetMetni}
+            {/* Görsel Büyütme (Büyüteç) Butonu */}
+            <button
+              type="button"
+              onClick={() => setTamEkranGorselAcik(true)}
+              aria-label="Görseli tam ekran aç"
+              className="absolute top-3.5 right-3.5 sm:right-14 w-10 h-10 sm:w-8 sm:h-8 bg-black/70 hover:bg-black/90 text-white rounded-full border border-white/20 flex items-center justify-center transition-colors cursor-pointer shadow-lg"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+
+            {/* Masaüstü Kapatma Butonu */}
+            <button
+              type="button"
+              onClick={onKapat}
+              aria-label="Kapat"
+              className="hidden sm:flex absolute top-3.5 right-3.5 w-8 h-8 bg-black/65 hover:bg-black/90 text-white rounded-full border border-white/15 items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="absolute bottom-3 left-4 right-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#CFA353] text-[#130713]">
+                  {yemek.kategori}
                 </span>
+                {stokBilgisi.sonKalanRozetMetni && (
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/60 text-amber-300 inline-flex items-center gap-1">
+                    <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
+                    {stokBilgisi.sonKalanRozetMetni}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-baseline justify-between gap-3 mt-1">
+                <h2 className="text-xl sm:text-lg font-extrabold text-[#F5D28A] drop-shadow">
+                  {yemek.baslik}
+                </h2>
+                <span className="text-lg sm:text-base font-black text-amber-400 shrink-0 drop-shadow">
+                  {yemek.fiyat} ₺
+                </span>
+              </div>
+              {mutfakVitriniAc && yemek.mutfak_id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onKapat();
+                    mutfakVitriniAc(yemek.mutfak_id);
+                  }}
+                  className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-lg border border-amber-500/40 transition-all cursor-pointer shadow-sm"
+                >
+                  <span>🏪 Bu Mutfağın Vitrinine Git</span>
+                </button>
               )}
             </div>
-            <h2 className="text-lg font-bold text-[#F5D28A] mt-1 drop-shadow">
-              {yemek.baslik}
-            </h2>
-            <p className="text-xs text-gray-300 line-clamp-1">{yemek.aciklama}</p>
-            {mutfakVitriniAc && yemek.mutfak_id && (
-              <button
-                type="button"
-                onClick={() => {
-                  onKapat();
-                  mutfakVitriniAc(yemek.mutfak_id);
-                }}
-                className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300 hover:text-amber-200 bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-lg border border-amber-500/40 transition-all cursor-pointer shadow-sm"
-              >
-                <span>🏪 Bu Mutfağın Vitrinine Git</span>
-              </button>
-            )}
           </div>
-        </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {molaBilgisi.siparisEngelliMi && (
-            <div className="bg-amber-950/60 border border-amber-600/60 p-3 rounded-2xl flex items-center gap-3 text-amber-200 text-xs">
-              <Ban className="w-5 h-5 text-amber-400 shrink-0" />
-              <span>{molaBilgisi.uyariMetni}</span>
-            </div>
-          )}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {yemek.aciklama && (
+              <p className="text-xs sm:text-sm text-purple-200/85 leading-relaxed bg-[#240C2A] border border-[#3E1646] p-3.5 rounded-2xl">
+                {yemek.aciklama}
+              </p>
+            )}
+
+            {molaBilgisi.siparisEngelliMi && (
+              <div className="bg-amber-950/60 border border-amber-600/60 p-3 rounded-2xl flex items-center gap-3 text-amber-200 text-xs">
+                <Ban className="w-5 h-5 text-amber-400 shrink-0" />
+                <span>{molaBilgisi.uyariMetni}</span>
+              </div>
+            )}
 
           {stokBilgisi.minTutarUyariMetni && (
             <div className="bg-amber-950/50 border border-amber-700/50 p-3 rounded-2xl flex items-start gap-2.5 text-amber-200 text-xs">
@@ -283,7 +326,7 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
           </div>
         </div>
 
-        <div className="p-4 bg-[#140616] border-t border-[#3E1646] flex items-center justify-between gap-3">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#140616] border-t border-[#3E1646] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center bg-[#230C27] border border-[#521E5C] rounded-xl px-2 py-1.5">
             <button
               type="button"
@@ -335,5 +378,21 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
         </div>
       </div>
     </div>
+
+    <TamEkranGorselModali
+      acik={tamEkranGorselAcik}
+      gorseller={[
+        {
+          url: gorselSrc,
+          baslik: yemek.baslik,
+          altBilgi: `${yemek.fiyat} ₺ • ${yemek.kategori}`,
+        },
+      ]}
+      onKapat={() => setTamEkranGorselAcik(false)}
+    />
+    </>
   );
+
+  if (typeof document === 'undefined') return icerik;
+  return createPortal(icerik, document.body);
 };

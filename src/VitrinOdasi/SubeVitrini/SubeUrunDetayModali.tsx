@@ -1,10 +1,12 @@
-import React from 'react';
-import { X, ShoppingBag, Store, Flame, Check, Sparkles, Ban } from 'lucide-react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { X, ArrowLeft, ZoomIn, ShoppingBag, Store, Flame, Check, Sparkles, Ban } from 'lucide-react';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
+import { TamEkranGorselModali } from '../Bilesenler/TamEkranGorselModali';
 
 interface SubeUrunDetayModaliProps {
   urun: SubeUrunu | null;
@@ -19,8 +21,9 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
 }) => {
   const { sepeteEkle, yukleniyor } = sepetHafizasiKullan();
   const { teslimatTipiDegistir, gelAlSubesiniIdIleSec, gelAlSubeleri } = teslimatHafizasiKullan();
-  const [adet, setAdet] = React.useState<number>(1);
-  const [eklendi, setEklendi] = React.useState<boolean>(false);
+  const [adet, setAdet] = useState<number>(1);
+  const [eklendi, setEklendi] = useState<boolean>(false);
+  const [tamEkranGorselAcik, setTamEkranGorselAcik] = useState<boolean>(false);
   const anlikDakika = useCanliDakika();
 
   if (!urun) return null;
@@ -30,6 +33,7 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
   const subeKapaliMi = !subeDurumu.acikMi;
   const stokTukendi = urun.stok_adedi <= 0;
   const eklemeEngelli = stokTukendi || subeKapaliMi || yukleniyor;
+  const urunGorsel = urun.gorsel_url || 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=800&q=80';
 
   const adreseSepeteAt = async () => {
     if (eklemeEngelli) return;
@@ -57,38 +61,67 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
     }, 1200);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
-      <div className="w-full max-w-lg bg-[#180A1F] border border-purple-800/80 rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 flex flex-col max-h-[90vh]">
-        
-        {/* Üst Görsel ve Kapatma Butonu */}
-        <div className="relative h-64 w-full bg-purple-950 shrink-0">
-          <img
-            src={urun.gorsel_url || 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=800&q=80'}
-            alt={urun.ad}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#180A1F] via-transparent to-black/40" />
+  const icerik = (
+    <>
+      <div
+        onClick={onKapat}
+        className="fixed inset-0 z-[70] flex items-stretch sm:items-center justify-center bg-[#180A1F] sm:bg-black/80 sm:backdrop-blur-md p-0 sm:p-4 animate-in fade-in"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full h-[100dvh] sm:h-auto sm:max-w-lg bg-[#180A1F] border-0 sm:border sm:border-purple-800/80 rounded-none sm:rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 flex flex-col max-h-none sm:max-h-[90vh]"
+        >
+          {/* Üst Görsel ve Navigasyon Butonları */}
+          <div className="relative h-64 w-full bg-purple-950 shrink-0">
+            <img
+              src={urunGorsel}
+              alt={urun.ad}
+              onClick={() => setTamEkranGorselAcik(true)}
+              className="w-full h-full object-cover cursor-zoom-in"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#180A1F] via-transparent to-black/45 pointer-events-none" />
 
-          {/* Çatı Marka Rozeti */}
-          <div className="absolute top-4 left-4">
-            <span className="px-3 py-1 rounded-xl bg-black/80 backdrop-blur-md text-xs font-black text-amber-300 border border-amber-400/50 shadow-lg flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{urun.marka}</span>
-            </span>
+            {/* Mobil Geri Dön Butonu */}
+            <button
+              type="button"
+              onClick={onKapat}
+              aria-label="Geri dön"
+              className="sm:hidden absolute top-3.5 left-3.5 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer shadow-lg"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+
+            {/* Çatı Marka Rozeti */}
+            <div className="absolute top-4 left-16 sm:left-4">
+              <span className="px-3 py-1 rounded-xl bg-black/80 backdrop-blur-md text-xs font-black text-amber-300 border border-amber-400/50 shadow-lg flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>{urun.marka}</span>
+              </span>
+            </div>
+
+            {/* Büyüteç Butonu */}
+            <button
+              type="button"
+              onClick={() => setTamEkranGorselAcik(true)}
+              aria-label="Görseli tam ekran aç"
+              className="absolute top-3.5 sm:top-4 right-3.5 sm:right-16 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer shadow-lg"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+
+            {/* Masaüstü Kapatma Butonu */}
+            <button
+              type="button"
+              onClick={onKapat}
+              aria-label="Kapat"
+              className="hidden sm:flex absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white items-center justify-center border border-white/20 transition-colors cursor-pointer shadow-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onKapat}
-            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center border border-white/20 transition-colors cursor-pointer shadow-lg"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* İçerik Gövdesi */}
-        <div className="p-6 space-y-4 overflow-y-auto flex-1">
+          {/* İçerik Gövdesi */}
+          <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
           {subeKapaliMi && (
             <div className="bg-rose-950/70 border border-rose-500/60 p-3 rounded-2xl flex items-center gap-2.5 text-rose-200 text-xs font-semibold">
               <Ban className="w-4 h-4 text-rose-400 shrink-0" />
@@ -154,7 +187,7 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
         </div>
 
         {/* Alt Butonlar */}
-        <div className="p-4 bg-[#14061A] border-t border-purple-900/60 grid grid-cols-2 gap-3">
+        <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-[#14061A] border-t border-purple-900/60 grid grid-cols-2 gap-3 shrink-0">
           <button
             type="button"
             onClick={adreseSepeteAt}
@@ -184,5 +217,21 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
 
       </div>
     </div>
+
+    <TamEkranGorselModali
+      acik={tamEkranGorselAcik}
+      gorseller={[
+        {
+          url: urunGorsel,
+          baslik: urun.ad,
+          altBilgi: `${urun.fiyat} ₺ • ${urun.marka}`,
+        },
+      ]}
+      onKapat={() => setTamEkranGorselAcik(false)}
+    />
+    </>
   );
+
+  if (typeof document === 'undefined') return icerik;
+  return createPortal(icerik, document.body);
 };

@@ -66,6 +66,7 @@ export * from "./SiparisVeOdeme/ZamanSecimKarti";
 
 // Ürün Seçenekleri UI
 export * from "./UrunSecenekleri/UrunOzellestirmePenceresi";
+export * from "./TamEkranGorselModali";
 
 // Yapay Zeka Danışmanı UI
 export * from "./YapayZekaDanismani/HareketliLogoButonu";

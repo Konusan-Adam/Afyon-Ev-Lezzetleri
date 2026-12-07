@@ -61,7 +61,7 @@ export const AnaSayfaVitrini: React.FC = () => {
     sifirla,
   } = aramaVeFiltreKullan();
 
-  const { sepetPaneliAc, sepeteEkle, sepetUyarisi, sepetUyarisiTemizle } = sepetHafizasiKullan();
+  const { sepetPaneliAc, sepeteEkle, sepetUyarisi, sepetUyarisiTemizle, mutfaklarListesi } = sepetHafizasiKullan();
   const { goruntulenenPanel, panelDegistir } = kullaniciHafizasiKullan();
 
   // Şube Müdürü doğrudan kendi şubesinin vitrinini müşteri gözüyle açtığında tetiklenir
@@ -104,12 +104,20 @@ export const AnaSayfaVitrini: React.FC = () => {
       window.removeEventListener('afyon_sube_vitrini_ac', handler);
       window.removeEventListener('afyon_mutfak_vitrini_ac', mutfakHandler);
     };
-  }, [gelAlSubeleri, goruntulenenPanel, panelDegistir]);
+  }, [gelAlSubeleri, goruntulenenPanel, panelDegistir, mutfaklarListesi]);
 
   // Mutfak kimliğine göre mutfak nesnesini bulup vitrinini açar
   const mutfakAcById = async (mutfakId: string) => {
     sifirla();
     setSeciliYemekModal(null);
+    setSeciliSubeUrunModal(null);
+    const onbellektenBulunan = mutfaklarListesi.find(
+      (m) => m.id === mutfakId || m.kimlik === mutfakId
+    );
+    if (onbellektenBulunan) {
+      setSeciliMutfak(onbellektenBulunan);
+      return;
+    }
     try {
       const mutfaklar = await koleksiyonGetir<Mutfak>('mutfaklar');
       const bulunan = (mutfaklar || []).find((m) => m.id === mutfakId || m.kimlik === mutfakId);

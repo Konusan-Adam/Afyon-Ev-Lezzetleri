@@ -55,15 +55,19 @@ export const MobilYemekKarti: React.FC<YemekKartiOzellikleri> = ({ yemek, onSec 
     setTimeout(() => setEklendiAnimasyonu(false), 1200);
   };
 
-  const aksiyonBaslat = () => {
-    if (stokBilgisi.tukendiMi || molaBilgisi.siparisEngelliMi) return;
+  const kartDetayiniAc = () => {
     if (onSec) {
       onSec(yemek);
       return;
     }
+    setSeceneklerAcik(true);
+  };
+
+  const butonAksiyonu = () => {
+    if (eklemeEngelli) return;
     if (ozelSecenekleriVarMi) {
-      setSeceneklerAcik(true);
-    } else if (!stokSinirinaUlasildi) {
+      kartDetayiniAc();
+    } else {
       dogrudanSepeteEkle();
     }
   };
@@ -73,11 +77,11 @@ export const MobilYemekKarti: React.FC<YemekKartiOzellikleri> = ({ yemek, onSec 
   return (
     <>
       <article
-        onClick={aksiyonBaslat}
-        className={`bg-[#240E2A] rounded-2xl border transition-all duration-300 shadow-lg flex flex-col justify-between overflow-hidden h-full ${
+        onClick={kartDetayiniAc}
+        className={`bg-[#240E2A] rounded-2xl border transition-all duration-300 shadow-lg flex flex-col justify-between overflow-hidden h-full cursor-pointer group active:scale-[0.98] ${
           stokBilgisi.tukendiMi || molaBilgisi.siparisEngelliMi
-            ? 'opacity-70 border-rose-950/40 cursor-not-allowed'
-            : 'border-purple-900/40 hover:border-amber-500/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-950/60 cursor-pointer group active:scale-[0.98]'
+            ? 'opacity-75 border-rose-950/40'
+            : 'border-purple-900/40 hover:border-amber-500/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-950/60'
         }`}
       >
         <div className="relative w-full h-44 sm:h-48 overflow-hidden bg-purple-950/80">
@@ -147,7 +151,7 @@ export const MobilYemekKarti: React.FC<YemekKartiOzellikleri> = ({ yemek, onSec 
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                aksiyonBaslat();
+                butonAksiyonu();
               }}
               disabled={eklendiAnimasyonu || eklemeEngelli}
               className={`flex items-center gap-1.5 font-black px-4 py-2 rounded-xl text-xs shadow-md transition-all ${

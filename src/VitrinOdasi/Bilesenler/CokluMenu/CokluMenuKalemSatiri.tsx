@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, ZoomIn } from 'lucide-react';
 import { CokluMenuKalemiTipi } from '@/src/veritabani/VeriTipleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 
@@ -8,6 +8,7 @@ interface CokluMenuKalemSatiriProps {
   siraNumarasi: number;
   notDegeri: string;
   onNotDegistir: (kalemId: string, yeniNot: string) => void;
+  onGorselTiklandi?: () => void;
 }
 
 export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
@@ -15,6 +16,7 @@ export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
   siraNumarasi,
   notDegeri,
   onNotDegistir,
+  onGorselTiklandi,
 }) => {
   const guvenliGorsel = gorselUrlGuvenliYap(kalem.gorsel_url?.trim()) || '/marka_logosu.jpg';
   const [gorselHatali, setGorselHatali] = useState(!kalem.gorsel_url?.trim());
@@ -25,11 +27,18 @@ export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
     <div className="bg-[#240E2A] border border-purple-900/50 rounded-2xl p-3 space-y-2.5">
       <div className="flex items-start gap-3">
         {/* Sıralı Görsel */}
-        <div className="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-[#290F30] border border-purple-800/40">
+        <button
+          type="button"
+          onClick={onGorselTiklandi}
+          className={`relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-[#290F30] border border-purple-800/40 group/gorsel ${
+            onGorselTiklandi ? 'cursor-zoom-in' : 'cursor-default'
+          }`}
+          aria-label={`${kalem.ad} görselini tam ekran aç`}
+        >
           <img
             src={gorselHatali ? '/marka_logosu.jpg' : guvenliGorsel}
             alt={kalem.ad}
-            className={`w-full h-full ${gorselHatali ? 'object-contain p-1' : 'object-cover'}`}
+            className={`w-full h-full ${gorselHatali ? 'object-contain p-1' : 'object-cover'} transition-transform duration-300 group-hover/gorsel:scale-105`}
             loading="lazy"
             onError={() => {
               if (!gorselHatali) setGorselHatali(true);
@@ -38,7 +47,12 @@ export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
           <span className="absolute top-1 left-1 w-5 h-5 rounded-md bg-black/80 text-amber-300 text-[10px] font-black flex items-center justify-center border border-amber-500/40">
             {siraNumarasi}
           </span>
-        </div>
+          {onGorselTiklandi && (
+            <span className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-black/75 text-white flex items-center justify-center border border-white/25">
+              <ZoomIn className="w-3 h-3" />
+            </span>
+          )}
+        </button>
 
         {/* Yemek Bilgisi */}
         <div className="flex-1 min-w-0">

@@ -53,11 +53,11 @@ export const MutfakYemekKarti: React.FC<MutfakYemekKartiOzellikleri> = ({ yemek 
     setTimeout(() => setEklendiAnimasyonu(false), 1200);
   };
 
-  const kartVeyaButonTiklandi = () => {
-    if (stokBilgisi.tukendiMi || molaBilgisi.siparisEngelliMi) return;
+  const butonTiklandi = () => {
+    if (eklemeEngelli) return;
     if (ozelSecenekleriVarMi) {
       setSeceneklerAcik(true);
-    } else if (!stokSinirinaUlasildi) {
+    } else {
       dogrudanSepeteEkle();
     }
   };
@@ -67,11 +67,11 @@ export const MutfakYemekKarti: React.FC<MutfakYemekKartiOzellikleri> = ({ yemek 
   return (
     <>
       <article
-        onClick={kartVeyaButonTiklandi}
-        className={`bg-[#240E2A] rounded-2xl border transition-all duration-300 shadow-lg flex flex-col justify-between overflow-hidden h-full ${
+        onClick={() => setSeceneklerAcik(true)}
+        className={`bg-[#240E2A] rounded-2xl border transition-all duration-300 shadow-lg flex flex-col justify-between overflow-hidden h-full cursor-pointer group active:scale-[0.98] ${
           stokBilgisi.tukendiMi || molaBilgisi.siparisEngelliMi
-            ? 'opacity-70 border-rose-950/40 cursor-not-allowed'
-            : 'border-purple-900/40 hover:border-amber-500/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-950/60 cursor-pointer group active:scale-[0.98]'
+            ? 'opacity-75 border-rose-950/40'
+            : 'border-purple-900/40 hover:border-amber-500/50 hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-950/60'
         }`}
       >
         <div className="relative w-full h-44 sm:h-48 overflow-hidden bg-purple-950/80">
@@ -141,7 +141,7 @@ export const MutfakYemekKarti: React.FC<MutfakYemekKartiOzellikleri> = ({ yemek 
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                kartVeyaButonTiklandi();
+                butonTiklandi();
               }}
               disabled={eklendiAnimasyonu || eklemeEngelli}
               className={`flex items-center gap-1.5 font-black px-4 py-2 rounded-xl text-xs shadow-md transition-all ${
