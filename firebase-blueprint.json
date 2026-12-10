@@ -637,6 +637,52 @@
         "durum": { "type": "string", "maxLength": 50 }
       },
       "required": ["id"]
+    },
+    "CanliTrafik": {
+      "title": "CanliTrafik",
+      "description": "Vitrin ziyaretçi ve bot canlı trafik oturum kaydı",
+      "type": "object",
+      "properties": {
+        "oturumId": { "type": "string", "maxLength": 128 },
+        "kaynak": { "type": "string", "maxLength": 30 },
+        "tur": { "type": "string", "maxLength": 30 },
+        "durum": { "type": "string", "maxLength": 20 },
+        "cihaz": { "type": "string", "maxLength": 30 },
+        "tarayici": { "type": "string", "maxLength": 60 },
+        "isletimSistemi": { "type": "string", "maxLength": 60 },
+        "ekran": { "type": "string", "maxLength": 40 },
+        "dil": { "type": "string", "maxLength": 30 },
+        "sonSayfa": { "type": "string", "maxLength": 250 },
+        "gezilenSayfalar": { "type": "array", "description": "Son gezilen sayfalar (en fazla 10)" },
+        "geldigiYer": { "type": "string", "maxLength": 350 },
+        "kullaniciEtiketi": { "type": "string", "maxLength": 150 },
+        "userAgent": { "type": "string", "maxLength": 350 },
+        "ilkGirisMs": { "type": "number" },
+        "sonGorulmeMs": { "type": "number" },
+        "cikisMs": { "type": "number" },
+        "sayfaSayisi": { "type": "number" },
+        "istekSayisi": { "type": "number" },
+        "olay": { "type": "string", "maxLength": 20 }
+      },
+      "required": [
+        "oturumId",
+        "kaynak",
+        "tur",
+        "durum",
+        "cihaz",
+        "tarayici",
+        "isletimSistemi",
+        "ekran",
+        "dil",
+        "sonSayfa",
+        "gezilenSayfalar",
+        "geldigiYer",
+        "userAgent",
+        "ilkGirisMs",
+        "sonGorulmeMs",
+        "sayfaSayisi",
+        "istekSayisi"
+      ]
     }
   },
   "firestore": {
@@ -779,6 +825,10 @@
     "/kacirilan_siparisler/{kayitId}": {
       "schema": "KacirilanSiparis",
       "description": "Test aşaması uyarısı nedeniyle tamamlanamayan kaçırılan sipariş girişimleri"
+    },
+    "/canli_trafik/{oturumId}": {
+      "schema": "CanliTrafik",
+      "description": "Vitrin ve panellerin anlık ziyaretçi ve bot trafik oturumları"
     }
   }
 }

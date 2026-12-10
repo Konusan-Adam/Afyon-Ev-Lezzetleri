@@ -1,70 +1,7 @@
 import { useEffect } from 'react';
+import { aktifSayfaYoluAl, trafikBildirimiGonder } from './Trafik/canliTrafikGonderici';
 
-type TrafikOlayi = 'giris' | 'nabiz' | 'sayfa' | 'cikis';
-
-const VARSAYILAN_TRAFIK_URL =
-  'https://ais-pre-ixp2vkhfb35yhfpjwym6ig-546261314622.europe-west2.run.app/api/trafik/bildir';
-const OTURUM_DEPOLAMA_ANAHTARI = 'afyon_canli_trafik_oturum_id';
-const NABIZ_ARALIGI_MS = 25000;
-
-let yedekOturumId: string | null = null;
-
-function hedefTrafikAdresiAl(): string {
-  const ortamUrl = (import.meta as any)?.env?.VITE_TRAFIK_BILDIR_URL;
-  return typeof ortamUrl === 'string' && ortamUrl.trim() ? ortamUrl.trim() : VARSAYILAN_TRAFIK_URL;
-}
-
-function oturumKimligiAl(): string {
-  if (yedekOturumId) return yedekOturumId;
-  try {
-    const kayitli = sessionStorage.getItem(OTURUM_DEPOLAMA_ANAHTARI);
-    if (kayitli) {
-      yedekOturumId = kayitli;
-      return kayitli;
-    }
-    const yeniId =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `ot_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    sessionStorage.setItem(OTURUM_DEPOLAMA_ANAHTARI, yeniId);
-    yedekOturumId = yeniId;
-    return yeniId;
-  } catch {
-    yedekOturumId = `ot_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    return yedekOturumId;
-  }
-}
-
-function aktifSayfaYoluAl(): string {
-  if (typeof window === 'undefined') return '/';
-  return `${window.location.pathname || '/'}${window.location.hash || ''}`;
-}
-
-export function trafikSinyaliGonder(olay: TrafikOlayi, cikisMi: boolean = false): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const hedefUrl = hedefTrafikAdresiAl();
-    const govde = JSON.stringify({
-      oturumId: oturumKimligiAl(),
-      olay,
-      sayfa: aktifSayfaYoluAl(),
-      geldigiYer: (typeof document !== 'undefined' && document.referrer) || 'Doğrudan',
-    });
-
-    if (cikisMi && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      const veri = new Blob([govde], { type: 'text/plain;charset=UTF-8' });
-      const gonderildi = navigator.sendBeacon(hedefUrl, veri);
-      if (gonderildi) return;
-    }
-
-    void fetch(hedefUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: govde,
-      keepalive: cikisMi,
-    }).catch(() => {});
-  } catch {}
-}
+const NABIZ_ARALIGI_MS = 60_000;
 
 export function useCanliTrafikBildirici(): void {
   useEffect(() => {
@@ -73,13 +10,13 @@ export function useCanliTrafikBildirici(): void {
     let sonSayfa = aktifSayfaYoluAl();
     let cikisBildirildi = false;
 
-    trafikSinyaliGonder('giris');
+    trafikBildirimiGonder('giris');
 
     const sayfaDegisiminiKontrolEt = () => {
       const guncelSayfa = aktifSayfaYoluAl();
       if (guncelSayfa !== sonSayfa) {
         sonSayfa = guncelSayfa;
-        trafikSinyaliGonder('sayfa');
+        trafikBildirimiGonder('sayfa');
       }
     };
 
@@ -98,11 +35,15 @@ export function useCanliTrafikBildirici(): void {
     const cikisiBildir = () => {
       if (cikisBildirildi) return;
       cikisBildirildi = true;
-      trafikSinyaliGonder('cikis', true);
+      trafikBildirimiGonder('cikis', true);
     };
 
     const sayfayaDonus = () => {
       cikisBildirildi = false;
+    };
+
+    const oturumDegisimiBildir = () => {
+      trafikBildirimiGonder('nabiz');
     };
 
     window.addEventListener('popstate', sayfaDegisiminiKontrolEt);
@@ -110,10 +51,11 @@ export function useCanliTrafikBildirici(): void {
     window.addEventListener('pagehide', cikisiBildir);
     window.addEventListener('beforeunload', cikisiBildir);
     window.addEventListener('pageshow', sayfayaDonus);
+    window.addEventListener('afyon_oturum_degisti', oturumDegisimiBildir);
 
     const nabizZamanlayicisi = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        trafikSinyaliGonder('nabiz');
+        trafikBildirimiGonder('nabiz');
       }
     }, NABIZ_ARALIGI_MS);
 
@@ -126,6 +68,7 @@ export function useCanliTrafikBildirici(): void {
       window.removeEventListener('pagehide', cikisiBildir);
       window.removeEventListener('beforeunload', cikisiBildir);
       window.removeEventListener('pageshow', sayfayaDonus);
+      window.removeEventListener('afyon_oturum_degisti', oturumDegisimiBildir);
     };
   }, []);
 }

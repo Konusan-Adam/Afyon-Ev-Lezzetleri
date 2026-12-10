@@ -116,6 +116,42 @@ service cloud.firestore {
         (!('uyari_metni' in data) || (data.uyari_metni is string && data.uyari_metni.size() <= 500));
     }
 
+    function isValidCanliTrafik(data, oturumId) {
+      return data.keys().hasAll([
+          'oturumId', 'kaynak', 'tur', 'durum', 'cihaz', 'tarayici',
+          'isletimSistemi', 'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar',
+          'geldigiYer', 'userAgent', 'ilkGirisMs', 'sonGorulmeMs',
+          'sayfaSayisi', 'istekSayisi'
+        ]) &&
+        data.keys().hasOnly([
+          'oturumId', 'kaynak', 'tur', 'durum', 'cihaz', 'tarayici',
+          'isletimSistemi', 'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar',
+          'geldigiYer', 'kullaniciEtiketi', 'userAgent', 'ilkGirisMs',
+          'sonGorulmeMs', 'cikisMs', 'sayfaSayisi', 'istekSayisi', 'olay'
+        ]) &&
+        data.oturumId == oturumId &&
+        data.kaynak == 'vitrin' &&
+        data.tur in ['musteri', 'bot', 'supheli_bot'] &&
+        data.durum in ['aktif', 'cikti'] &&
+        data.cihaz in ['Mobil', 'Tablet', 'Masaüstü', 'Bot'] &&
+        data.tarayici is string && data.tarayici.size() > 0 && data.tarayici.size() <= 60 &&
+        data.isletimSistemi is string && data.isletimSistemi.size() > 0 && data.isletimSistemi.size() <= 60 &&
+        data.ekran is string && data.ekran.size() > 0 && data.ekran.size() <= 40 &&
+        data.dil is string && data.dil.size() > 0 && data.dil.size() <= 30 &&
+        data.sonSayfa is string && data.sonSayfa.size() > 0 && data.sonSayfa.size() <= 250 &&
+        data.gezilenSayfalar is list && data.gezilenSayfalar.size() <= 10 &&
+        (data.gezilenSayfalar.size() == 0 || data.gezilenSayfalar[0] is string) &&
+        data.geldigiYer is string && data.geldigiYer.size() > 0 && data.geldigiYer.size() <= 350 &&
+        data.userAgent is string && data.userAgent.size() <= 350 &&
+        data.ilkGirisMs is number && data.ilkGirisMs > 0 &&
+        data.sonGorulmeMs is number && data.sonGorulmeMs > 0 &&
+        data.sayfaSayisi is number && data.sayfaSayisi >= 0 &&
+        data.istekSayisi is number && data.istekSayisi >= 1 &&
+        (!('kullaniciEtiketi' in data) || (data.kullaniciEtiketi is string && data.kullaniciEtiketi.size() <= 150)) &&
+        (!('cikisMs' in data) || (data.cikisMs is number && data.cikisMs > 0)) &&
+        (!('olay' in data) || (data.olay in ['giris', 'sayfa', 'nabiz', 'cikis']));
+    }
+
     // 2. Bağlantı Sağlık Kontrolü
     match /test/{docId} {
       allow read: if true;
@@ -399,6 +435,23 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['durum']) &&
         incoming().durum in ['yeni', 'incelendi', 'donus_yapildi'];
       allow delete: if isValidId(kayitId);
+    }
+
+    // 12. Canlı Ziyaretçi ve Bot Trafik İzleme
+    match /canli_trafik/{oturumId} {
+      allow read: if true;
+      allow create: if isValidId(oturumId) && isValidCanliTrafik(incoming(), oturumId);
+      allow update: if isValidId(oturumId) &&
+        isValidCanliTrafik(incoming(), oturumId) &&
+        incoming().oturumId == existing().oturumId &&
+        incoming().kaynak == existing().kaynak &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'tur', 'durum', 'cihaz', 'tarayici', 'isletimSistemi',
+          'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar', 'geldigiYer',
+          'kullaniciEtiketi', 'userAgent', 'ilkGirisMs', 'sonGorulmeMs',
+          'cikisMs', 'sayfaSayisi', 'istekSayisi', 'olay'
+        ]);
+      allow delete: if isAdmin();
     }
   }
 }
