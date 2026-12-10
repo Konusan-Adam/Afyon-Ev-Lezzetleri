@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { KuryeCanliKonumBilgisi } from '@/src/MalzemeCekmeceleri/CanliTakip/CanliTakipTipleri';
-import { koleksiyonuCanliDinle, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { gercekMesafeMetreHesapla, tahminiSureDakikaHesapla } from '@/src/MalzemeCekmeceleri/CanliTakip/mesafeVeSureHesaplayici';
 
 const VARSAYILAN_MUSTERI_KOORDINATI = { enlem: 38.7585, boylam: 30.5445 };
@@ -49,9 +50,7 @@ export function useCanliKuryeTakip(
   });
 
   useEffect(() => {
-    if (!siparisKodu) return;
-
-    let canliDinleyiciyiDurdur = () => {};
+    if (!siparisKodu || !canliFirebaseAktifMi()) return;
 
     const konumuGuncelle = (veriler: any[]) => {
       const hedef = kayitliMusteriKoordinatiOku(musteriKoordinat);
@@ -104,19 +103,13 @@ export function useCanliKuryeTakip(
       });
     };
 
-    canliDinleyiciyiDurdur = koleksiyonuCanliDinle<any>('kurye_konumlari', (guncelVeriler) => {
-      konumuGuncelle(guncelVeriler);
-    });
-
-    koleksiyonGetir<any>('kurye_konumlari').then((veriler) => {
-      if (veriler && veriler.length > 0) {
-        konumuGuncelle(veriler);
-      }
-    });
-
-    return () => {
-      canliDinleyiciyiDurdur();
-    };
+    return ortakKoleksiyonDinle<any>(
+      'kurye_konumlari',
+      (guncelVeriler) => {
+        konumuGuncelle(guncelVeriler);
+      },
+      50
+    );
   }, [siparisKodu, musteriKoordinat?.enlem, musteriKoordinat?.boylam]);
 
   return { bilgi, adim: bilgi.adim_indeksi };

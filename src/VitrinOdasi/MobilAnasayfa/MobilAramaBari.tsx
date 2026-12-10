@@ -29,7 +29,20 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
 }) => {
   const [odaklandi, setOdaklandi] = useState<boolean>(false);
   const [seciliCokluMenu, setSeciliCokluMenu] = useState<CokluMenuTipi | null>(null);
+  const [mobilGorunurMu, setMobilGorunurMu] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : true
+  );
   const konteynerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sorgu = window.matchMedia('(max-width: 1023px)');
+    const guncelle = () => setMobilGorunurMu(sorgu.matches);
+    guncelle();
+    sorgu.addEventListener('change', guncelle);
+    return () => sorgu.removeEventListener('change', guncelle);
+  }, []);
+
   const {
     sonuclar,
     mutfakSonuclar,
@@ -39,7 +52,7 @@ export const MobilAramaBari: React.FC<MobilAramaBariOzellikleri> = ({
     cokluMenuSonuclar,
     yukleniyor,
     hata,
-  } = yemekArama(aramaMetni);
+  } = yemekArama(aramaMetni, mobilGorunurMu);
 
   useEffect(() => {
     function disinaTiklandi(event: MouseEvent) {

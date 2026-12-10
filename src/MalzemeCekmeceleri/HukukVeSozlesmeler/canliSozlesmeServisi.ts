@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
-import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
+import { canliFirebaseAktifMi, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { HukukiSozlesme } from './tipler';
 
 export type SozlesmeEkrani = 'musteri_kayit' | 'musteri_siparis' | 'tumu';
@@ -38,17 +37,17 @@ function merkeziDinleyiciyiBaslat() {
   if (dinleyiciKapat) return;
   if (!canliFirebaseAktifMi()) {
     ilkYuklemeTamamlandi = true;
-    canliHata = 'Firebase bağlantısı yapılandırılmamış.';
+    canliHata = 'Veritabanı bağlantısı yapılandırılmamış.';
     return;
   }
 
-  const kolRef = collection(firebaseVeritabani, 'sozlesmeler');
-  dinleyiciKapat = onSnapshot(
-    kolRef,
-    (snap) => {
+  dinleyiciKapat = koleksiyonuCanliDinle<Record<string, unknown> & { id?: string }>(
+    'sozlesmeler',
+    (belgeler) => {
       const yeniHarita: Record<string, HukukiSozlesme> = {};
-      snap.docs.forEach((belge) => {
-        const s = belgeyiNormalizeEt(belge.id, belge.data() as Record<string, unknown>);
+      belgeler.forEach((belge, sira) => {
+        const kimlik = String(belge.id || belge.tur || `sozlesme_${sira}`);
+        const s = belgeyiNormalizeEt(kimlik, belge);
         yeniHarita[s.tur] = s;
       });
       canliHarita = yeniHarita;
@@ -56,12 +55,7 @@ function merkeziDinleyiciyiBaslat() {
       canliHata = null;
       abonelereBildir();
     },
-    (err) => {
-      console.warn('Firestore sozlesmeler canlı dinleme hatası:', err);
-      ilkYuklemeTamamlandi = true;
-      canliHata = 'Sözleşmeler yüklenirken bağlantı hatası oluştu.';
-      abonelereBildir();
-    }
+    50
   );
 }
 

@@ -1,5 +1,5 @@
 import { KuryeAyarlari } from '@/src/veritabani/VeriTipleri';
-import { belgeGetir, belgeKaydet, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeCanliDinle, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 
 export const GENEL_AYARLAR_ID = 'genel_ayarlar';
@@ -48,14 +48,8 @@ export function kuryeAyarAboneligiEkle(cb: (ayar: KuryeAyarlari) => void): () =>
       });
     }
     if (canliFirebaseAktifMi()) {
-      belgeGetir<KuryeAyarlari>('genel_ayarlar', GENEL_AYARLAR_ID)
-        .then((fbAyar) => {
-          if (fbAyar) tumAboneleriGuncelle({ ...VARSAYILAN_KURYE_AYARLARI, ...fbAyar });
-        })
-        .catch(() => {});
-      ortakDinlemeDurdur = koleksiyonuCanliDinle<KuryeAyarlari>('genel_ayarlar', (guncel) => {
-        const bul = guncel.find((a) => a.id === GENEL_AYARLAR_ID);
-        if (bul) tumAboneleriGuncelle({ ...VARSAYILAN_KURYE_AYARLARI, ...bul });
+      ortakDinlemeDurdur = belgeCanliDinle<KuryeAyarlari>('genel_ayarlar', GENEL_AYARLAR_ID, (fbAyar) => {
+        if (fbAyar) tumAboneleriGuncelle({ ...VARSAYILAN_KURYE_AYARLARI, ...fbAyar });
       });
     }
   }

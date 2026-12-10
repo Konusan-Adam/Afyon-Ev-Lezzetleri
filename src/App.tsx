@@ -10,8 +10,11 @@ import { OnSiparisSaglayici } from './OrtakHavuz/OnSiparisHafizasi';
 import { OturumZamanlayicisiServisi } from './OrtakHavuz/OturumZamanlayicisiServisi';
 import { AnaSayfaVitrini } from './VitrinOdasi/AnaSayfaVitrini';
 import { CanliSistemUyariBandi } from './VitrinOdasi/ReklamVeDuyuru/CanliSistemUyariBandi';
+import { useCanliTrafikBildirici } from './MalzemeCekmeceleri/canliTrafikBildirici';
 
 export default function App() {
+  useCanliTrafikBildirici();
+
   return (
     <TemaSaglayici>
       <AramaVeFiltreSaglayici>

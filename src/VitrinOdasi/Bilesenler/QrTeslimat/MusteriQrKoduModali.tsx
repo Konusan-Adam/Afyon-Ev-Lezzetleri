@@ -10,7 +10,12 @@ import { X, QrCode, ShieldCheck, KeyRound } from 'lucide-react';
 import { GuvenliQrCizici } from '@/src/VitrinOdasi/Bilesenler/QrTeslimat/GuvenliQrCizici';
 import { MusteriTeslimatBasariKarti } from '@/src/VitrinOdasi/Bilesenler/QrTeslimat/MusteriTeslimatBasariKarti';
 import { useQrTeslimat } from '@/src/MalzemeCekmeceleri/useQrTeslimat';
-import { koleksiyonGetir, koleksiyonuCanliDinle, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import {
+  belgeCanliDinle,
+  koleksiyonuFiltreliDinle,
+  koleksiyonSorgulaGetir,
+  canliFirebaseAktifMi,
+} from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 interface MusteriQrKoduModaliProps {
   siparisKodu: string;
@@ -27,45 +32,49 @@ export const MusteriQrKoduModali: React.FC<MusteriQrKoduModaliProps> = ({
   const [teslimEdildiMi, setTeslimEdildiMi] = useState<boolean>(false);
 
   useEffect(() => {
-    // 1. İlk açılışta verilen PIN varsa kullan
     if (gelenPinKodu) {
       setCanliPin(gelenPinKodu);
     }
 
-    // 2. Canlı Firestore sipariş dinleyicisi (mutfak + şube)
-    let abonelikDurdur: (() => void) | null = null;
-    let subeAbonelikDurdur: (() => void) | null = null;
+    if (!siparisKodu) return;
 
-    const siparisleriIncele = (siparisler: any[]) => {
-      const hedefSiparis = (siparisler || []).find(
-        (s) => s.siparisKodu === siparisKodu || s.siparis_kodu === siparisKodu || s.id === siparisKodu
-      );
+    const siparisiIncele = (hedefSiparis: any) => {
+      if (!hedefSiparis) return;
+      const pin = hedefSiparis.pinKodu || hedefSiparis.pin_kodu || hedefSiparis.teslimat_kodu;
+      if (pin) setCanliPin(String(pin));
 
-      if (hedefSiparis) {
-        const pin = hedefSiparis.pinKodu || hedefSiparis.pin_kodu || hedefSiparis.teslimat_kodu;
-        if (pin) setCanliPin(String(pin));
+      const tamamlandi =
+        hedefSiparis.asama === 'teslim_edildi' ||
+        hedefSiparis.durum === 'teslim_edildi' ||
+        Boolean(hedefSiparis.teslimTarihi);
 
-        const tamamlandi =
-          hedefSiparis.asama === 'teslim_edildi' ||
-          hedefSiparis.durum === 'teslim_edildi' ||
-          Boolean(hedefSiparis.teslimTarihi);
-
-        if (tamamlandi) {
-          setTeslimEdildiMi(true);
-        }
+      if (tamamlandi) {
+        setTeslimEdildiMi(true);
       }
     };
 
-    if (canliFirebaseAktifMi()) {
-      abonelikDurdur = koleksiyonuCanliDinle<any>('siparisler', siparisleriIncele);
-      subeAbonelikDurdur = koleksiyonuCanliDinle<any>('sube_siparisleri', siparisleriIncele);
-    } else {
-      koleksiyonGetir<any>('siparisler').then(siparisleriIncele);
+    const siparisListesiIncele = (liste: any[]) => {
+      const hedef = (liste || []).find(
+        (s) => s.siparisKodu === siparisKodu || s.siparis_kodu === siparisKodu || s.id === siparisKodu
+      );
+      if (hedef) siparisiIncele(hedef);
+    };
+
+    if (!canliFirebaseAktifMi()) {
+      koleksiyonSorgulaGetir<any>('siparisler', 'siparis_kodu', siparisKodu, 5).then(siparisListesiIncele);
+      return;
     }
 
+    const durdur1 = koleksiyonuFiltreliDinle<any>('siparisler', 'siparis_kodu', siparisKodu, siparisListesiIncele, 5);
+    const durdur2 = belgeCanliDinle<any>('siparisler', siparisKodu, siparisiIncele);
+    const durdur3 = koleksiyonuFiltreliDinle<any>('sube_siparisleri', 'siparis_kodu', siparisKodu, siparisListesiIncele, 5);
+    const durdur4 = belgeCanliDinle<any>('sube_siparisleri', siparisKodu, siparisiIncele);
+
     return () => {
-      if (abonelikDurdur) abonelikDurdur();
-      if (subeAbonelikDurdur) subeAbonelikDurdur();
+      durdur1();
+      durdur2();
+      durdur3();
+      durdur4();
     };
   }, [siparisKodu, gelenPinKodu]);
 

@@ -5,7 +5,8 @@ import {
   firestoreDegerlendirmeDonustur,
 } from '@/src/MalzemeCekmeceleri/Degerlendirme/degerlendirmeDeposu';
 import { SiparisDegerlendirmesi } from '@/src/MalzemeCekmeceleri/Degerlendirme/DegerlendirmeTipleri';
-import { canliFirebaseAktifMi, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { canliFirebaseAktifMi, koleksiyonuFiltreliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { tarihSaatFormatla } from '@/src/MalzemeCekmeceleri/Ortak/tarihFormatlayici';
 
 interface MutfakYorumListesiOzellikleri {
@@ -23,18 +24,20 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
 
     if (!canliFirebaseAktifMi()) return;
 
-    const abonelikCik = koleksiyonuCanliDinle<any>('degerlendirmeler', (veriler) => {
+    const listeyiIsle = (veriler: any[]) => {
       const canliListe = (veriler || [])
         .map(firestoreDegerlendirmeDonustur)
         .filter((d) => (!d.mutfak_id || d.mutfak_id === mutfakId || mutfakId === 'tumu') && d.onayli_mi !== false)
         .sort((a, b) => (b.tarih || '').localeCompare(a.tarih || ''));
 
       setYorumlar(canliListe);
-    });
-
-    return () => {
-      abonelikCik();
     };
+
+    if (mutfakId && mutfakId !== 'tumu') {
+      return koleksiyonuFiltreliDinle<any>('degerlendirmeler', 'mutfak_id', mutfakId, listeyiIsle, 20);
+    }
+
+    return ortakKoleksiyonDinle<any>('degerlendirmeler', listeyiIsle, 20);
   }, [mutfakId]);
 
   if (yorumlar.length === 0) {

@@ -1,6 +1,9 @@
 import { doc, runTransaction } from 'firebase/firestore';
 import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { phpApiModuAktifMi } from '@/src/veritabani/VeritabaniModu';
+import { phpSubeStokDus, phpSubeStokIade } from '@/src/veritabani/PhpApiYazmaServisi';
+import { anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi, SubeUrunu } from '@/src/veritabani/SubeTipleri';
@@ -39,12 +42,17 @@ export async function subeSiparisiMiBelirle(
   elemanlar: TestSiparisElemani[]
 ): Promise<boolean> {
   if (mutfakId.startsWith('sube')) return true;
+  const onbellekSubeler = anlikOrtakKoleksiyonVerisiAl<GelAlSubesi>('gel_al_subeleri');
+  if (onbellekSubeler?.some((s) => s.id === mutfakId || s.kimlik === mutfakId)) return true;
+
   const sube = await belgeGetir<GelAlSubesi>('gel_al_subeleri', mutfakId);
   if (sube) return true;
 
+  const onbellekStoklar = anlikOrtakKoleksiyonVerisiAl<SubeUrunu>('sube_stoklari');
   for (const el of elemanlar) {
     const urunId = el.yemek_id || el.id;
     if (urunId) {
+      if (onbellekStoklar?.some((u) => u.id === urunId)) return true;
       const stokUrun = await belgeGetir<SubeUrunu>('sube_stoklari', urunId);
       if (stokUrun) return true;
     }
@@ -54,12 +62,17 @@ export async function subeSiparisiMiBelirle(
 
 export async function subeAdiniCoz(subeId: string, verilenAd?: string): Promise<string> {
   if (verilenAd && verilenAd.trim()) return verilenAd.trim();
+  const onbellekSubeler = anlikOrtakKoleksiyonVerisiAl<GelAlSubesi>('gel_al_subeleri');
+  const onbellekEslesen = onbellekSubeler?.find((s) => s.id === subeId || s.kimlik === subeId);
+  const onbellekAd = onbellekEslesen?.ad || (onbellekEslesen as any)?.sube_adi || (onbellekEslesen as any)?.isim;
+  if (onbellekAd && String(onbellekAd).trim()) return String(onbellekAd).trim();
+
   const dogrudan = await belgeGetir<GelAlSubesi>('gel_al_subeleri', subeId);
   if (dogrudan) {
     const ad = dogrudan.ad || (dogrudan as any).sube_adi || (dogrudan as any).isim;
     if (ad && String(ad).trim()) return String(ad).trim();
   }
-  const tumSubeler = await koleksiyonGetir<GelAlSubesi>('gel_al_subeleri');
+  const tumSubeler = await koleksiyonGetir<GelAlSubesi>('gel_al_subeleri', 100);
   const eslesen = (tumSubeler || []).find((s) => s.id === subeId || s.kimlik === subeId);
   const cozulmus = eslesen?.ad || (eslesen as any)?.sube_adi || (eslesen as any)?.isim;
   return cozulmus && String(cozulmus).trim() ? String(cozulmus).trim() : 'Afyon Ev Lezzetleri Şubesi';
@@ -73,6 +86,15 @@ export async function subeStoklariniAtomikDus(elemanlar: TestSiparisElemani[]): 
     talepHaritasi.set(urunId, (talepHaritasi.get(urunId) || 0) + Math.max(1, Number(eleman.adet) || 1));
   }
   if (talepHaritasi.size === 0) return;
+
+  if (phpApiModuAktifMi()) {
+    const kalemler = Array.from(talepHaritasi.entries()).map(([urunId, adet]) => ({
+      urunId,
+      adet,
+    }));
+    await phpSubeStokDus(kalemler);
+    return;
+  }
 
   try {
     await runTransaction(firebaseVeritabani, async (islem) => {
@@ -122,6 +144,15 @@ export async function subeStoklariniGeriYukle(elemanlar: TestSiparisElemani[]): 
     iadeHaritasi.set(urunId, (iadeHaritasi.get(urunId) || 0) + Math.max(1, Number(eleman.adet) || 1));
   }
   if (iadeHaritasi.size === 0) return;
+
+  if (phpApiModuAktifMi()) {
+    const kalemler = Array.from(iadeHaritasi.entries()).map(([urunId, adet]) => ({
+      urunId,
+      adet,
+    }));
+    await phpSubeStokIade(kalemler);
+    return;
+  }
 
   try {
     await runTransaction(firebaseVeritabani, async (islem) => {

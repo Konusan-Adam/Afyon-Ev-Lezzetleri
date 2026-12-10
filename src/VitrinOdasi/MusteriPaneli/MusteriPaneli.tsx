@@ -17,6 +17,7 @@ import { MusteriSiparisKarti, type IptalTetiklemeBilgisi } from './MusteriSipari
 import { AdreslerimSekmesi } from './AdreslerimSekmesi';
 import { FavorilerimSekmesi } from './FavorilerimSekmesi';
 import { MutfakIptalBildirimModal } from './MutfakIptalBildirimModal';
+import { canliDegerlendirmeleriCek } from '@/src/MalzemeCekmeceleri/Degerlendirme/degerlendirmeDeposu';
 
 export const MusteriPaneli: React.FC = () => {
   const { aktifKullanici, panelDegistir, cikisYap } = kullaniciHafizasiKullan();
@@ -59,6 +60,15 @@ export const MusteriPaneli: React.FC = () => {
     aktifKullanici?.kimlik,
     aktifKullanici?.telefon || sonMisafirTelefon
   );
+
+  const [degerlendirmelerSenkronEdildi, setDegerlendirmelerSenkronEdildi] = useState(false);
+
+  useEffect(() => {
+    if (aktifSekme === 'gecmis_siparisler' && !degerlendirmelerSenkronEdildi) {
+      setDegerlendirmelerSenkronEdildi(true);
+      void canliDegerlendirmeleriCek();
+    }
+  }, [aktifSekme, degerlendirmelerSenkronEdildi]);
 
   const [mutfakIptalBildirimi, setMutfakIptalBildirimi] = useState<{ siparisKodu: string; aciklama?: string } | null>(null);
 

@@ -10,9 +10,26 @@ import {
   query,
   where,
   limit,
+  documentId,
 } from 'firebase/firestore';
 import { firebaseVeritabani, canliFirebaseAktifMi } from './FirebaseIstemcisi';
 import { firestoreHatasiniYonet, IslemTipi } from './FirebaseHataYoneticisi';
+import { phpApiModuAktifMi } from './VeritabaniModu';
+import {
+  phpBelgeGetir,
+  phpKoleksiyonBelgeIdleriyleGetir,
+  phpKoleksiyonCokluSorgulaGetir,
+  phpKoleksiyonGetir,
+  phpKoleksiyonSorgulaGetir,
+} from './PhpApiOkumaServisi';
+import { phpBelgeEkle, phpBelgeKaydet, phpBelgeSil } from './PhpApiYazmaServisi';
+import {
+  phpBelgeCanliDinle,
+  phpKoleksiyonBelgeIdleriyleDinle,
+  phpKoleksiyonCokluFiltreliDinle,
+  phpKoleksiyonuCanliDinle,
+  phpKoleksiyonuFiltreliDinle,
+} from './PhpApiCanliDinlemeServisi';
 export { canliFirebaseAktifMi };
 
 function yetkiHatasiMi(hata: unknown): boolean {
@@ -34,10 +51,13 @@ function tanimsizAlanlariTemizle(obj: any): any {
   return sonuc;
 }
 
-export async function koleksiyonGetir<T>(koleksiyonAdi: string): Promise<T[]> {
+export async function koleksiyonGetir<T>(koleksiyonAdi: string, maks: number = 300): Promise<T[]> {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonGetir<T>(koleksiyonAdi, maks);
+  }
   try {
-    const kolRef = collection(firebaseVeritabani, koleksiyonAdi);
-    const snap = await getDocs(kolRef);
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), limit(maks));
+    const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
   } catch (hata) {
     if (yetkiHatasiMi(hata)) {
@@ -54,6 +74,9 @@ export async function koleksiyonSorgulaGetir<T>(
   deger: string | number | boolean,
   maks: number = 50
 ): Promise<T[]> {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonSorgulaGetir<T>(koleksiyonAdi, alan, deger, maks);
+  }
   try {
     const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, '==', deger), limit(maks));
     const snap = await getDocs(q);
@@ -67,14 +90,65 @@ export async function koleksiyonSorgulaGetir<T>(
   }
 }
 
+export async function koleksiyonCokluSorgulaGetir<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  degerler: Array<string | number | boolean>,
+  maks: number = 50
+): Promise<T[]> {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonCokluSorgulaGetir<T>(koleksiyonAdi, alan, degerler, maks);
+  }
+  const temiz = degerler.slice(0, 10);
+  if (temiz.length === 0) return [];
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, 'in', temiz), limit(maks));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+  } catch (hata) {
+    if (yetkiHatasiMi(hata)) {
+      firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+    }
+    console.warn(`Firebase ${koleksiyonAdi} çoklu sorgu hatası:`, hata);
+    return [];
+  }
+}
+
+export async function koleksiyonBelgeIdleriyleGetir<T>(
+  koleksiyonAdi: string,
+  belgeIdleri: string[],
+  maks: number = 10
+): Promise<T[]> {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonBelgeIdleriyleGetir<T>(koleksiyonAdi, belgeIdleri, maks);
+  }
+  const temiz = belgeIdleri.filter(Boolean).slice(0, 10);
+  if (temiz.length === 0) return [];
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(documentId(), 'in', temiz), limit(maks));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+  } catch (hata) {
+    if (yetkiHatasiMi(hata)) {
+      firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+    }
+    console.warn(`Firebase ${koleksiyonAdi} kimlik sorgu hatası:`, hata);
+    return [];
+  }
+}
+
 export function koleksiyonuCanliDinle<T>(
   koleksiyonAdi: string,
-  geriCagirim: (veriler: T[]) => void
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 300
 ): () => void {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonuCanliDinle<T>(koleksiyonAdi, geriCagirim, maks);
+  }
   try {
-    const kolRef = collection(firebaseVeritabani, koleksiyonAdi);
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), limit(maks));
     return onSnapshot(
-      kolRef,
+      q,
       (snap) => {
         const veriler = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
         geriCagirim(veriler);
@@ -99,6 +173,9 @@ export function koleksiyonuFiltreliDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 50
 ): () => void {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonuFiltreliDinle<T>(koleksiyonAdi, alan, deger, geriCagirim, maks);
+  }
   try {
     const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, '==', deger), limit(maks));
     return onSnapshot(
@@ -120,11 +197,79 @@ export function koleksiyonuFiltreliDinle<T>(
   }
 }
 
+export function koleksiyonCokluFiltreliDinle<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  degerler: Array<string | number | boolean>,
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 50
+): () => void {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonCokluFiltreliDinle<T>(koleksiyonAdi, alan, degerler, geriCagirim, maks);
+  }
+  const temiz = degerler.slice(0, 10);
+  if (temiz.length === 0) return () => {};
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(alan, 'in', temiz), limit(maks));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const veriler = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+        geriCagirim(veriler);
+      },
+      (hata) => {
+        if (yetkiHatasiMi(hata)) {
+          firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+        }
+        console.warn(`Firebase ${koleksiyonAdi} çoklu dinleme hatası:`, hata);
+      }
+    );
+  } catch (hata) {
+    console.warn(`Firebase ${koleksiyonAdi} çoklu dinleme başlatma hatası:`, hata);
+    return () => {};
+  }
+}
+
+export function koleksiyonBelgeIdleriyleDinle<T>(
+  koleksiyonAdi: string,
+  belgeIdleri: string[],
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 10
+): () => void {
+  if (phpApiModuAktifMi()) {
+    return phpKoleksiyonBelgeIdleriyleDinle<T>(koleksiyonAdi, belgeIdleri, geriCagirim, maks);
+  }
+  const temiz = belgeIdleri.filter(Boolean).slice(0, 10);
+  if (temiz.length === 0) return () => {};
+  try {
+    const q = query(collection(firebaseVeritabani, koleksiyonAdi), where(documentId(), 'in', temiz), limit(maks));
+    return onSnapshot(
+      q,
+      (snap) => {
+        const veriler = snap.docs.map((d) => ({ id: d.id, ...d.data() } as T));
+        geriCagirim(veriler);
+      },
+      (hata) => {
+        if (yetkiHatasiMi(hata)) {
+          firestoreHatasiniYonet(hata, IslemTipi.LIST, koleksiyonAdi);
+        }
+        console.warn(`Firebase ${koleksiyonAdi} kimlik dinleme hatası:`, hata);
+      }
+    );
+  } catch (hata) {
+    console.warn(`Firebase ${koleksiyonAdi} kimlik dinleme başlatma hatası:`, hata);
+    return () => {};
+  }
+}
+
 export function belgeCanliDinle<T>(
   koleksiyonAdi: string,
   belgeId: string,
   geriCagirim: (veri: T | null) => void
 ): () => void {
+  if (phpApiModuAktifMi()) {
+    return phpBelgeCanliDinle<T>(koleksiyonAdi, belgeId, geriCagirim);
+  }
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
     return onSnapshot(
@@ -145,6 +290,9 @@ export function belgeCanliDinle<T>(
 
 export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: any): Promise<boolean> {
   const temizVeri = tanimsizAlanlariTemizle(veri);
+  if (phpApiModuAktifMi()) {
+    return phpBelgeKaydet(koleksiyonAdi, belgeId, temizVeri);
+  }
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
     await setDoc(docRef, temizVeri, { merge: true });
@@ -159,6 +307,9 @@ export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: 
 }
 
 export async function belgeGetir<T>(koleksiyonAdi: string, belgeId: string): Promise<T | null> {
+  if (phpApiModuAktifMi()) {
+    return phpBelgeGetir<T>(koleksiyonAdi, belgeId);
+  }
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
     const docSnap = await getDoc(docRef);
@@ -176,6 +327,9 @@ export async function belgeGetir<T>(koleksiyonAdi: string, belgeId: string): Pro
 }
 
 export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<boolean> {
+  if (phpApiModuAktifMi()) {
+    return phpBelgeSil(koleksiyonAdi, belgeId);
+  }
   try {
     const docRef = doc(firebaseVeritabani, koleksiyonAdi, belgeId);
     await deleteDoc(docRef);
@@ -191,6 +345,9 @@ export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<
 
 export async function belgeEkle(koleksiyonAdi: string, veri: any): Promise<string | null> {
   const temizVeri = tanimsizAlanlariTemizle(veri);
+  if (phpApiModuAktifMi()) {
+    return phpBelgeEkle(koleksiyonAdi, temizVeri);
+  }
   try {
     const kolRef = collection(firebaseVeritabani, koleksiyonAdi);
     const docRef = await addDoc(kolRef, temizVeri);

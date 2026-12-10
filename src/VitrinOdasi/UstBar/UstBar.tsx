@@ -40,7 +40,19 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
 }) => {
   const [odaklandi, setOdaklandi] = useState<boolean>(false);
   const [seciliCokluMenu, setSeciliCokluMenu] = useState<CokluMenuTipi | null>(null);
+  const [masaustuGorunurMu, setMasaustuGorunurMu] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
   const aramaKutusuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sorgu = window.matchMedia('(min-width: 1024px)');
+    const guncelle = () => setMasaustuGorunurMu(sorgu.matches);
+    guncelle();
+    sorgu.addEventListener('change', guncelle);
+    return () => sorgu.removeEventListener('change', guncelle);
+  }, []);
 
   const { seciliAdres, adresSecimPenceresiAc } = teslimatHafizasiKullan();
   const { tema, temaDegistir } = temaHafizasiKullan();
@@ -55,7 +67,7 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
     cokluMenuSonuclar,
     yukleniyor,
     hata,
-  } = yemekArama(aramaMetni);
+  } = yemekArama(aramaMetni, masaustuGorunurMu);
 
   const gorunenSepetSayisi = sepetSayisi !== undefined ? sepetSayisi : toplamUrunSayisi;
   const acikMi = tema === 'acik';

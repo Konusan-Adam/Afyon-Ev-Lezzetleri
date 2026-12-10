@@ -1,10 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ReklamAyarlari } from '@/src/veritabani/GercekVeriYardimcisi';
-import {
-  koleksiyonuCanliDinle,
-  koleksiyonGetir,
-} from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 
 const VARSAYILAN_REKLAM_VERILERI: ReklamAyarlari = {
   tepeBantAktif: true,
@@ -144,22 +141,13 @@ export function useCanliReklamAyarlari() {
       return;
     }
 
-    const abonelikDurdur = koleksiyonuCanliDinle<any>('reklam_ayarlari', (list) => {
-      veriyiIsleVeAyarla(list);
-    });
-
-    koleksiyonGetir<any>('reklam_ayarlari')
-      .then((list) => {
+    return ortakKoleksiyonDinle<any>(
+      'reklam_ayarlari',
+      (list) => {
         veriyiIsleVeAyarla(list);
-      })
-      .catch(() => {
-        if (aktif) setYukleniyor(false);
-      });
-
-    return () => {
-      aktif = false;
-      abonelikDurdur();
-    };
+      },
+      20
+    );
   }, []);
 
   return {

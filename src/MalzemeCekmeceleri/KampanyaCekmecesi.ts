@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { AnaAfisOgesi } from '@/src/veritabani/GercekVeriYardimcisi';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonGetir, koleksiyonuCanliDinle, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { ortakKoleksiyonDinle, anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 
 export const VARSAYILAN_MOBIL_KAMPANYALAR: AnaAfisOgesi[] = [
   {
@@ -13,7 +14,7 @@ export const VARSAYILAN_MOBIL_KAMPANYALAR: AnaAfisOgesi[] = [
     butonMetni: 'Hemen Keşfet!',
     butonHedefi: 'kesfet',
     aktif: true,
-    aktif_mi: true
+    aktif_mi: true,
   },
   {
     id: 'kamp-2',
@@ -24,7 +25,7 @@ export const VARSAYILAN_MOBIL_KAMPANYALAR: AnaAfisOgesi[] = [
     butonMetni: 'Hemen Keşfet!',
     butonHedefi: 'kesfet',
     aktif: true,
-    aktif_mi: true
+    aktif_mi: true,
   },
   {
     id: 'kamp-3',
@@ -35,40 +36,32 @@ export const VARSAYILAN_MOBIL_KAMPANYALAR: AnaAfisOgesi[] = [
     butonMetni: 'Hemen Keşfet!',
     butonHedefi: 'kesfet',
     aktif: true,
-    aktif_mi: true
-  }
+    aktif_mi: true,
+  },
 ];
 
 export const useKampanyalar = () => {
-  const [kampanyalar, setKampanyalar] = useState<AnaAfisOgesi[]>(VARSAYILAN_MOBIL_KAMPANYALAR);
-  const [yukleniyor, setYukleniyor] = useState(true);
+  const baslangic = anlikOrtakKoleksiyonVerisiAl<AnaAfisOgesi>('kampanyalar');
+  const [kampanyalar, setKampanyalar] = useState<AnaAfisOgesi[]>(() =>
+    baslangic ? baslangic.filter((k) => k.aktif_mi !== false && k.aktif !== false) : VARSAYILAN_MOBIL_KAMPANYALAR
+  );
+  const [yukleniyor, setYukleniyor] = useState(canliFirebaseAktifMi() && baslangic === null);
 
   useEffect(() => {
-    let dinlemeDurdur = () => {};
+    if (!canliFirebaseAktifMi()) {
+      setKampanyalar([]);
+      setYukleniyor(false);
+      return;
+    }
 
-    const veriGetir = async () => {
-      setYukleniyor(true);
-      try {
-        if (canliFirebaseAktifMi()) {
-          const fb = await koleksiyonGetir<AnaAfisOgesi>('kampanyalar');
-          setKampanyalar((fb || []).filter((k) => k.aktif_mi !== false && k.aktif !== false));
-
-          dinlemeDurdur = koleksiyonuCanliDinle<AnaAfisOgesi>('kampanyalar', (guncelFb) => {
-            setKampanyalar((guncelFb || []).filter((k) => k.aktif_mi !== false && k.aktif !== false));
-          });
-        } else {
-          setKampanyalar([]);
-        }
-      } catch (err) {
-        console.warn("Kampanya getirme hatası:", err);
-        setKampanyalar([]);
-      } finally {
+    return ortakKoleksiyonDinle<AnaAfisOgesi>(
+      'kampanyalar',
+      (guncelFb) => {
+        setKampanyalar((guncelFb || []).filter((k) => k.aktif_mi !== false && k.aktif !== false));
         setYukleniyor(false);
-      }
-    };
-
-    veriGetir();
-    return () => dinlemeDurdur();
+      },
+      50
+    );
   }, []);
 
   const kampanyalariKaydet = async (yeniListe: AnaAfisOgesi[]): Promise<boolean> => {
@@ -78,7 +71,7 @@ export const useKampanyalar = () => {
       }
       return true;
     } catch (e) {
-      console.error("Kampanya kaydetme hatası:", e);
+      console.error('Kampanya kaydetme hatası:', e);
       return false;
     }
   };

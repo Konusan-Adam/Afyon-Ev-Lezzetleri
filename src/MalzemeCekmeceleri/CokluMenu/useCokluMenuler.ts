@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { CokluMenuTipi, MutfakTipi } from '@/src/veritabani/VeriTipleri';
-import { canliFirebaseAktifMi, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { mutfakAboneligiEkle } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakAbonelikServisi';
 import { onayliMutfakMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakFiltrelemeYardimcisi';
 
@@ -34,10 +35,14 @@ export function useCokluMenuler(hedefMutfakId?: string) {
       setMutfaklar(liste || []);
     });
 
-    const menuCik = koleksiyonuCanliDinle<CokluMenuTipi>('coklu_menuler', (veriler) => {
-      setHamMenuler(veriler || []);
-      setYukleniyor(false);
-    });
+    const menuCik = ortakKoleksiyonDinle<CokluMenuTipi>(
+      'coklu_menuler',
+      (veriler) => {
+        setHamMenuler(veriler || []);
+        setYukleniyor(false);
+      },
+      200
+    );
 
     return () => {
       mutfakCik();

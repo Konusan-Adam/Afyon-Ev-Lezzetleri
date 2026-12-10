@@ -1,6 +1,4 @@
-import { doc, onSnapshot } from 'firebase/firestore';
-import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
+import { belgeCanliDinle, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import {
   OdemeSecenekleriAyari,
   VARSAYILAN_ODEME_SECENEKLERI,
@@ -25,22 +23,13 @@ function canliDinlemeyiBaslat() {
     return;
   }
 
-  const belgeYolu = 'genel_ayarlar/odeme_secenekleri';
-  const docRef = doc(firebaseVeritabani, 'genel_ayarlar', 'odeme_secenekleri');
-  abonelikDurdur = onSnapshot(
-    docRef,
-    (snap) => {
-      onbellekSecenekler = snap.exists()
-        ? { ...VARSAYILAN_ODEME_SECENEKLERI, ...(snap.data() as Partial<OdemeSecenekleriAyari>) }
+  abonelikDurdur = belgeCanliDinle<Partial<OdemeSecenekleriAyari>>(
+    'genel_ayarlar',
+    'odeme_secenekleri',
+    (veri) => {
+      onbellekSecenekler = veri
+        ? { ...VARSAYILAN_ODEME_SECENEKLERI, ...veri }
         : VARSAYILAN_ODEME_SECENEKLERI;
-      yuklemeDurumu = false;
-      tumAbonelereBildir();
-    },
-    (hata) => {
-      const mesaj = hata instanceof Error ? hata.message : String(hata);
-      if (mesaj.includes('permission') || mesaj.includes('insufficient')) {
-        firestoreHatasiniYonet(hata, IslemTipi.GET, belgeYolu);
-      }
       yuklemeDurumu = false;
       tumAbonelereBildir();
     }

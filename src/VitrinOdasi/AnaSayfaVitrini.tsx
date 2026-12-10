@@ -25,6 +25,7 @@ import { OnSiparisSecici } from './Bilesenler/OnSiparisVePorsiyon/OnSiparisSecic
 import { Yemek, Mutfak } from '@/src/veritabani/VeriTipleri';
 import { UrunOzellestirmePenceresi } from './Bilesenler/UrunSecenekleri/UrunOzellestirmePenceresi';
 import { koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { PwaKurulumKarti } from './PwaKurulumKarti';
 import { LezzetDanismaniVitrini } from './Bilesenler/YapayZekaDanismani/LezzetDanismaniVitrini';
 import { MutfaklarModali } from './Bilesenler/MutfaklarModali';
@@ -118,8 +119,14 @@ export const AnaSayfaVitrini: React.FC = () => {
       setSeciliMutfak(onbellektenBulunan);
       return;
     }
+    const ortakOnbellek = anlikOrtakKoleksiyonVerisiAl<Mutfak>('mutfaklar');
+    const ortakBulunan = ortakOnbellek?.find((m) => m.id === mutfakId || m.kimlik === mutfakId);
+    if (ortakBulunan) {
+      setSeciliMutfak(ortakBulunan);
+      return;
+    }
     try {
-      const mutfaklar = await koleksiyonGetir<Mutfak>('mutfaklar');
+      const mutfaklar = await koleksiyonGetir<Mutfak>('mutfaklar', 300);
       const bulunan = (mutfaklar || []).find((m) => m.id === mutfakId || m.kimlik === mutfakId);
       if (bulunan) {
         setSeciliMutfak(bulunan);

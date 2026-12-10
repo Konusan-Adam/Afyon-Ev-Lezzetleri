@@ -1,0 +1,160 @@
+import { phpDegisiklikDinle } from './PhpApiOlayVeriyolu';
+import {
+  phpBelgeGetir,
+  phpKoleksiyonBelgeIdleriyleGetir,
+  phpKoleksiyonCokluSorgulaGetir,
+  phpKoleksiyonGetir,
+  phpKoleksiyonSorgulaGetir,
+} from './PhpApiOkumaServisi';
+
+const HIZLI_KOLEKSIYONLAR = new Set([
+  'siparisler',
+  'sube_siparisleri',
+  'kurye_konumlari',
+  'ortak_sepetler',
+  'ortak_sepet_elemanlari',
+  'ortak_sepet_katilimcilari',
+  'sepet_elemanlari',
+]);
+
+const ORTA_KOLEKSIYONLAR = new Set([
+  'sube_stoklari',
+  'mutfaklar',
+  'yemekler',
+  'mutfak_afisleri',
+  'degerlendirmeler',
+]);
+
+function yenilemeSuresiAl(koleksiyonAdi: string): number {
+  if (HIZLI_KOLEKSIYONLAR.has(koleksiyonAdi)) return 6_000;
+  if (ORTA_KOLEKSIYONLAR.has(koleksiyonAdi)) return 20_000;
+  return 45_000;
+}
+
+function akilliDinleyiciBaslat<T>(
+  koleksiyonAdi: string,
+  cekici: () => Promise<T>,
+  geriCagirim: (veri: T) => void
+): () => void {
+  let kapandi = false;
+  let sonOzet: string | null = null;
+  let devamEden = false;
+
+  const calistir = async (zorlaBildir = false) => {
+    if (kapandi || devamEden) return;
+    devamEden = true;
+    try {
+      const veri = await cekici();
+      if (kapandi) return;
+      const yeniOzet = JSON.stringify(veri);
+      if (zorlaBildir || yeniOzet !== sonOzet) {
+        sonOzet = yeniOzet;
+        geriCagirim(veri);
+      }
+    } catch {
+      // Bağlantı kesintisinde mevcut veri korunur
+    } finally {
+      devamEden = false;
+    }
+  };
+
+  void calistir(true);
+
+  const sureMs = yenilemeSuresiAl(koleksiyonAdi);
+  const zamanlayici = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    void calistir(false);
+  }, sureMs);
+
+  const gorunurlukDinle = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      void calistir(false);
+    }
+  };
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', gorunurlukDinle);
+  }
+
+  const olayCikis = phpDegisiklikDinle(koleksiyonAdi, () => {
+    void calistir(false);
+  });
+
+  return () => {
+    kapandi = true;
+    clearInterval(zamanlayici);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', gorunurlukDinle);
+    }
+    olayCikis();
+  };
+}
+
+export function phpKoleksiyonuCanliDinle<T>(
+  koleksiyonAdi: string,
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 300
+): () => void {
+  return akilliDinleyiciBaslat(
+    koleksiyonAdi,
+    () => phpKoleksiyonGetir<T>(koleksiyonAdi, maks),
+    geriCagirim
+  );
+}
+
+export function phpKoleksiyonuFiltreliDinle<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  deger: string | number | boolean,
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 50
+): () => void {
+  return akilliDinleyiciBaslat(
+    koleksiyonAdi,
+    () => phpKoleksiyonSorgulaGetir<T>(koleksiyonAdi, alan, deger, maks),
+    geriCagirim
+  );
+}
+
+export function phpKoleksiyonCokluFiltreliDinle<T>(
+  koleksiyonAdi: string,
+  alan: string,
+  degerler: Array<string | number | boolean>,
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 50
+): () => void {
+  const temiz = degerler.slice(0, 10);
+  if (temiz.length === 0) return () => {};
+  return akilliDinleyiciBaslat(
+    koleksiyonAdi,
+    () => phpKoleksiyonCokluSorgulaGetir<T>(koleksiyonAdi, alan, temiz, maks),
+    geriCagirim
+  );
+}
+
+export function phpKoleksiyonBelgeIdleriyleDinle<T>(
+  koleksiyonAdi: string,
+  belgeIdleri: string[],
+  geriCagirim: (veriler: T[]) => void,
+  maks: number = 10
+): () => void {
+  const temiz = belgeIdleri.filter(Boolean).slice(0, 10);
+  if (temiz.length === 0) return () => {};
+  return akilliDinleyiciBaslat(
+    koleksiyonAdi,
+    () => phpKoleksiyonBelgeIdleriyleGetir<T>(koleksiyonAdi, temiz, maks),
+    geriCagirim
+  );
+}
+
+export function phpBelgeCanliDinle<T>(
+  koleksiyonAdi: string,
+  belgeId: string,
+  geriCagirim: (veri: T | null) => void
+): () => void {
+  return akilliDinleyiciBaslat(
+    koleksiyonAdi,
+    () => phpBelgeGetir<T>(koleksiyonAdi, belgeId),
+    geriCagirim
+  );
+}

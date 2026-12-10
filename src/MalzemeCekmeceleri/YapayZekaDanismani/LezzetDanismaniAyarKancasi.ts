@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { LezzetDanismaniAyarlari, VARSAYILAN_DANISMAN_AYARLARI } from './LezzetDanismaniTipleri';
-import { belgeGetir, belgeKaydet, koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { belgeCanliDinle, belgeKaydet, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 const YEREL_HAFIZA_ANAHTARI = 'afyon_lezzet_danismani_ayarlari';
 
@@ -23,12 +23,12 @@ export function useLezzetDanismaniAyarlari() {
   const [yukleniyor, setYukleniyor] = useState<boolean>(true);
 
   useEffect(() => {
-    let aktif = true;
+    if (!canliFirebaseAktifMi()) {
+      setYukleniyor(false);
+      return;
+    }
 
-    // Canlı Firestore dinleyicisi veya belge getirme
-    const dinleyiciDurdur = koleksiyonuCanliDinle<any>('genel_ayarlar', (belgeler) => {
-      if (!aktif) return;
-      const danismanBelgesi = belgeler.find((b) => b.id === 'lezzet_danismani');
+    return belgeCanliDinle<any>('genel_ayarlar', 'lezzet_danismani', (danismanBelgesi) => {
       if (danismanBelgesi) {
         const yeniAyar: LezzetDanismaniAyarlari = {
           aktifMi: danismanBelgesi.aktifMi ?? true,
@@ -36,15 +36,12 @@ export function useLezzetDanismaniAyarlari() {
           baloncukMetni: danismanBelgesi.baloncukMetni || VARSAYILAN_DANISMAN_AYARLARI.baloncukMetni,
         };
         setAyarlar(yeniAyar);
-        localStorage.setItem(YEREL_HAFIZA_ANAHTARI, JSON.stringify(yeniAyar));
+        try {
+          localStorage.setItem(YEREL_HAFIZA_ANAHTARI, JSON.stringify(yeniAyar));
+        } catch {}
       }
       setYukleniyor(false);
     });
-
-    return () => {
-      aktif = false;
-      dinleyiciDurdur();
-    };
   }, []);
 
   const ayarlariGuncelle = async (yeniAyarlar: Partial<LezzetDanismaniAyarlari>) => {

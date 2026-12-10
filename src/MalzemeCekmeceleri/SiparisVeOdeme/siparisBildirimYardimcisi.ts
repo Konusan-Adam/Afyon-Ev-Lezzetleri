@@ -1,5 +1,6 @@
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 
 export interface SiparisBildirimVerisi {
@@ -23,12 +24,17 @@ interface MutfakOzetBelgesi {
 
 export async function mutfakAdiniCoz(mutfakId: string): Promise<string> {
   if (!canliFirebaseAktifMi() || !mutfakId) return 'Ev Mutfağı';
+  const onbellek = anlikOrtakKoleksiyonVerisiAl<MutfakOzetBelgesi>('mutfaklar');
+  const onbellekEslesen = onbellek?.find((m) => m.id === mutfakId || m.kimlik === mutfakId);
+  if (onbellekEslesen) {
+    return onbellekEslesen.isletme_adi || onbellekEslesen.ad || 'Ev Mutfağı';
+  }
   try {
     const mutfak = await belgeGetir<MutfakOzetBelgesi>('mutfaklar', mutfakId);
     if (mutfak) {
       return mutfak.isletme_adi || mutfak.ad || 'Ev Mutfağı';
     }
-    const tumMutfaklar = await koleksiyonGetir<MutfakOzetBelgesi>('mutfaklar');
+    const tumMutfaklar = await koleksiyonGetir<MutfakOzetBelgesi>('mutfaklar', 300);
     const eslesen = (tumMutfaklar || []).find((m) => m.id === mutfakId || m.kimlik === mutfakId);
     return eslesen?.isletme_adi || eslesen?.ad || 'Ev Mutfağı';
   } catch {

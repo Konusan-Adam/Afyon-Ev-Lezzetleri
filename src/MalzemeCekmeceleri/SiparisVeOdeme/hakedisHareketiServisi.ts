@@ -1,6 +1,5 @@
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { firebaseVeritabani, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 
 export interface HakedisHareketVerisi {
   siparisId: string;
@@ -35,15 +34,16 @@ export async function hakedisHareketiYazVeyaGuncelle(veri: HakedisHareketVerisi)
   };
 
   try {
-    const sorgu = query(
-      collection(firebaseVeritabani, 'hakedis_hareketleri'),
-      where('siparis_id', '==', veri.siparisId)
+    const mevcutlar = await koleksiyonSorgulaGetir<{ id: string }>(
+      'hakedis_hareketleri',
+      'siparis_id',
+      veri.siparisId,
+      20
     );
-    const snap = await getDocs(sorgu);
 
-    if (!snap.empty) {
+    if (mevcutlar.length > 0) {
       await Promise.all(
-        snap.docs.map((belge) =>
+        mevcutlar.map((belge) =>
           belgeKaydet('hakedis_hareketleri', belge.id, {
             id: belge.id,
             ...hakedisYuk,

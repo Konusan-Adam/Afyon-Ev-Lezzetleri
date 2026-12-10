@@ -80,12 +80,6 @@ export async function canliDegerlendirmeleriCek(): Promise<SiparisDegerlendirmes
   return yerelDegerlendirmeler;
 }
 
-if (typeof window !== 'undefined') {
-  setTimeout(() => {
-    void canliDegerlendirmeleriCek();
-  }, 1000);
-}
-
 export function degerlendirmeleriGetir(): SiparisDegerlendirmesi[] {
   if (yerelDegerlendirmeler.length === 0) {
     yerelDegerlendirmeler = yerelHafizadanYukle();

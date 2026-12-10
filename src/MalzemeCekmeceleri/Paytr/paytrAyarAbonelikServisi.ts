@@ -1,6 +1,4 @@
-import { doc, onSnapshot } from 'firebase/firestore';
-import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
+import { belgeCanliDinle, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { PaytrCanliAyarlari, VARSAYILAN_PAYTR_AYARLARI } from './paytrAyarTipleri';
 
 type PaytrAyarDinleyici = (ayar: PaytrCanliAyarlari, yukleniyor: boolean) => void;
@@ -22,24 +20,13 @@ function canliDinlemeyiBaslat() {
     return;
   }
 
-  const belgeYolu = 'genel_ayarlar/paytr_ayarlari';
-  const docRef = doc(firebaseVeritabani, 'genel_ayarlar', 'paytr_ayarlari');
-  abonelikDurdur = onSnapshot(
-    docRef,
-    (snap) => {
-      if (snap.exists()) {
-        onbellekAyar = { ...VARSAYILAN_PAYTR_AYARLARI, ...(snap.data() as Partial<PaytrCanliAyarlari>) };
-      } else {
-        onbellekAyar = VARSAYILAN_PAYTR_AYARLARI;
-      }
-      yuklemeDurumu = false;
-      tumAbonelereBildir();
-    },
-    (hata) => {
-      const mesaj = hata instanceof Error ? hata.message : String(hata);
-      if (mesaj.includes('permission') || mesaj.includes('insufficient')) {
-        firestoreHatasiniYonet(hata, IslemTipi.GET, belgeYolu);
-      }
+  abonelikDurdur = belgeCanliDinle<Partial<PaytrCanliAyarlari>>(
+    'genel_ayarlar',
+    'paytr_ayarlari',
+    (veri) => {
+      onbellekAyar = veri
+        ? { ...VARSAYILAN_PAYTR_AYARLARI, ...veri }
+        : VARSAYILAN_PAYTR_AYARLARI;
       yuklemeDurumu = false;
       tumAbonelereBildir();
     }

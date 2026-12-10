@@ -1,7 +1,5 @@
 import { useState, useEffect } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { firebaseVeritabani, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
+import { belgeCanliDinle, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import {
   FooterAyar,
   VARSAYILAN_FOOTER_AYARI,
@@ -18,34 +16,16 @@ export const useCanliFooterAyarlari = () => {
       return;
     }
 
-    try {
-      const belgeRef = doc(firebaseVeritabani, 'genel_ayarlar', 'footer_ayarlari');
-      const abonelikDurdur = onSnapshot(
-        belgeRef,
-        (snap) => {
-          if (snap.exists()) {
-            const veri = snap.data() as Partial<FooterAyar>;
-            setFooterAyari(footerAyariniBirlestir(veri));
-          } else {
-            setFooterAyari(VARSAYILAN_FOOTER_AYARI);
-          }
-          setYukleniyor(false);
-        },
-        (hata) => {
-          const mesaj = hata instanceof Error ? hata.message : String(hata);
-          if (mesaj.includes('permission') || mesaj.includes('insufficient')) {
-            firestoreHatasiniYonet(hata, IslemTipi.GET, 'genel_ayarlar/footer_ayarlari');
-          }
-          console.warn('Footer ayarları canlı dinleme hatası:', hata);
-          setYukleniyor(false);
-        }
-      );
+    const abonelikDurdur = belgeCanliDinle<Partial<FooterAyar>>(
+      'genel_ayarlar',
+      'footer_ayarlari',
+      (veri) => {
+        setFooterAyari(veri ? footerAyariniBirlestir(veri) : VARSAYILAN_FOOTER_AYARI);
+        setYukleniyor(false);
+      }
+    );
 
-      return () => abonelikDurdur();
-    } catch (hata) {
-      console.warn('Footer ayarları dinleyici başlatma hatası:', hata);
-      setYukleniyor(false);
-    }
+    return () => abonelikDurdur();
   }, []);
 
   return { footerAyari, yukleniyor };

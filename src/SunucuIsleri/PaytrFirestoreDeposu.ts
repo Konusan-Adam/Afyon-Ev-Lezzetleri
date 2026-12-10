@@ -1,29 +1,37 @@
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { PaytrOturumKaydi } from './PaytrDurumDeposu';
 import { sunucuFirestoreAl } from './SunucuFirestore';
+import { phpApiModuAktifMi } from '../veritabani/VeritabaniModu';
+import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
+import { phpBelgeGetir } from '../veritabani/PhpApiOkumaServisi';
 
 const KOLEKSIYON_ADI = 'paytr_oturumlari';
 
 export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boolean> {
+  const temizKayit: Record<string, unknown> = {
+    merchantOid: kayit.merchantOid,
+    durum: kayit.durum,
+    tutarKurus: kayit.tutarKurus,
+    demoMod: kayit.demoMod,
+    guncellemeZamani: kayit.guncellemeZamani,
+  };
+  if (kayit.hataMesaji) {
+    temizKayit.hataMesaji = kayit.hataMesaji;
+  }
+  if (kayit.iadeDurumu) {
+    temizKayit.iadeDurumu = kayit.iadeDurumu;
+    temizKayit.iadeTutariKurus = kayit.iadeTutariKurus || 0;
+    temizKayit.iadeReferans = kayit.iadeReferans || '';
+    temizKayit.iadeMesaji = kayit.iadeMesaji || '';
+  }
+
+  if (phpApiModuAktifMi()) {
+    return phpBelgeKaydet(KOLEKSIYON_ADI, kayit.merchantOid, temizKayit);
+  }
+
   const db = sunucuFirestoreAl();
   if (!db) return false;
   try {
-    const temizKayit: Record<string, unknown> = {
-      merchantOid: kayit.merchantOid,
-      durum: kayit.durum,
-      tutarKurus: kayit.tutarKurus,
-      demoMod: kayit.demoMod,
-      guncellemeZamani: kayit.guncellemeZamani,
-    };
-    if (kayit.hataMesaji) {
-      temizKayit.hataMesaji = kayit.hataMesaji;
-    }
-    if (kayit.iadeDurumu) {
-      temizKayit.iadeDurumu = kayit.iadeDurumu;
-      temizKayit.iadeTutariKurus = kayit.iadeTutariKurus || 0;
-      temizKayit.iadeReferans = kayit.iadeReferans || '';
-      temizKayit.iadeMesaji = kayit.iadeMesaji || '';
-    }
     await setDoc(doc(db, KOLEKSIYON_ADI, kayit.merchantOid), temizKayit, { merge: true });
     return true;
   } catch (hata) {
@@ -33,6 +41,10 @@ export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boo
 }
 
 export async function paytrFirestoreGetir(merchantOid: string): Promise<PaytrOturumKaydi | null> {
+  if (phpApiModuAktifMi()) {
+    return phpBelgeGetir<PaytrOturumKaydi>(KOLEKSIYON_ADI, merchantOid);
+  }
+
   const db = sunucuFirestoreAl();
   if (!db) return null;
   try {

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { SepetElemani, YemekTipi, MutfakTipi, GelAlSubesi } from '@/src/veritabani/VeriTipleri';
-import { koleksiyonuCanliDinle, koleksiyonuFiltreliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonuFiltreliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { veritabaninaSepeteEkle, type SepetEkBilgileri } from '@/src/MalzemeCekmeceleri/Sepet/sepeteEkle';
 import {
   veritabanindaSepetAdetiGuncelle,
@@ -71,6 +72,32 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
   const [sepetUyarisi, setSepetUyarisi] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState<boolean>(true);
 
+  const mevcutSepetRef = useRef<SepetElemani[]>([]);
+  const mevcutYemeklerRef = useRef<YemekTipi[]>([]);
+  const mevcutMutfaklarRef = useRef<MutfakTipi[]>([]);
+  const mevcutSubeUrunleriRef = useRef<SubeUrunu[]>([]);
+  const mevcutSubelerRef = useRef<GelAlSubesi[]>([]);
+
+  const sepetiHaritalaVeGuncelle = useCallback(() => {
+    const haritalanmis = sepetElemanlariniZenginlestir(
+      mevcutSepetRef.current,
+      mevcutYemeklerRef.current,
+      mevcutMutfaklarRef.current,
+      mevcutSubeUrunleriRef.current,
+      mevcutSubelerRef.current
+    );
+
+    setSepetElemanlari(haritalanmis);
+    setYukleniyor(false);
+    try {
+      if (haritalanmis.length > 0) {
+        localStorage.setItem('afyon_yerel_sepet_v1', JSON.stringify(haritalanmis));
+      } else {
+        localStorage.removeItem('afyon_yerel_sepet_v1');
+      }
+    } catch {}
+  }, []);
+
   const uyariGoster = (mesaj: string) => {
     setSepetUyarisi(mesaj);
     if (typeof window !== 'undefined') {
@@ -112,69 +139,62 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [aktifKullanici?.kimlik]);
 
   useEffect(() => {
-    setYukleniyor(true);
-    let abonelikCikarSepet = () => {};
-    let abonelikCikarYemek = () => {};
-    let abonelikCikarMutfak = () => {};
-    let abonelikCikarSubeUrun = () => {};
-    let abonelikCikarSube = () => {};
+    const abonelikCikarYemek = ortakKoleksiyonDinle<YemekTipi>(
+      'yemekler',
+      (yListesi) => {
+        mevcutYemeklerRef.current = yListesi || [];
+        setYemeklerState(mevcutYemeklerRef.current);
+        sepetiHaritalaVeGuncelle();
+      },
+      300
+    );
 
-    let mevcutSepet: SepetElemani[] = [];
-    let mevcutYemekler: YemekTipi[] = [];
-    let mevcutMutfaklar: MutfakTipi[] = [];
-    let mevcutSubeUrunleri: SubeUrunu[] = [];
-    let mevcutSubeler: GelAlSubesi[] = [];
+    const abonelikCikarMutfak = ortakKoleksiyonDinle<MutfakTipi>(
+      'mutfaklar',
+      (mListesi) => {
+        mevcutMutfaklarRef.current = mListesi || [];
+        setMutfaklarState(mevcutMutfaklarRef.current);
+        sepetiHaritalaVeGuncelle();
+      },
+      300
+    );
 
-    const sepetiHaritalaVeGuncelle = () => {
-      const haritalanmis = sepetElemanlariniZenginlestir(
-        mevcutSepet,
-        mevcutYemekler,
-        mevcutMutfaklar,
-        mevcutSubeUrunleri,
-        mevcutSubeler
-      );
+    const abonelikCikarSubeUrun = ortakKoleksiyonDinle<SubeUrunu>(
+      'sube_stoklari',
+      (uListesi) => {
+        mevcutSubeUrunleriRef.current = uListesi || [];
+        setSubeUrunleriState(mevcutSubeUrunleriRef.current);
+        sepetiHaritalaVeGuncelle();
+      },
+      300
+    );
 
-      setSepetElemanlari(haritalanmis);
-      setYukleniyor(false);
-      try {
-        if (haritalanmis.length > 0) {
-          localStorage.setItem('afyon_yerel_sepet_v1', JSON.stringify(haritalanmis));
-        } else {
-          localStorage.removeItem('afyon_yerel_sepet_v1');
-        }
-      } catch {}
+    const abonelikCikarSube = ortakKoleksiyonDinle<GelAlSubesi>(
+      'gel_al_subeleri',
+      (sListesi) => {
+        mevcutSubelerRef.current = sListesi || [];
+        setSubelerState(mevcutSubelerRef.current);
+        sepetiHaritalaVeGuncelle();
+      },
+      100
+    );
+
+    return () => {
+      abonelikCikarYemek();
+      abonelikCikarMutfak();
+      abonelikCikarSubeUrun();
+      abonelikCikarSube();
     };
+  }, [sepetiHaritalaVeGuncelle]);
 
-    abonelikCikarYemek = koleksiyonuCanliDinle<YemekTipi>('yemekler', (yListesi) => {
-      mevcutYemekler = yListesi || [];
-      setYemeklerState(mevcutYemekler);
-      sepetiHaritalaVeGuncelle();
-    });
-
-    abonelikCikarMutfak = koleksiyonuCanliDinle<MutfakTipi>('mutfaklar', (mListesi) => {
-      mevcutMutfaklar = mListesi || [];
-      setMutfaklarState(mevcutMutfaklar);
-      sepetiHaritalaVeGuncelle();
-    });
-
-    abonelikCikarSubeUrun = koleksiyonuCanliDinle<SubeUrunu>('sube_stoklari', (uListesi) => {
-      mevcutSubeUrunleri = uListesi || [];
-      setSubeUrunleriState(mevcutSubeUrunleri);
-      sepetiHaritalaVeGuncelle();
-    });
-
-    abonelikCikarSube = koleksiyonuCanliDinle<GelAlSubesi>('gel_al_subeleri', (sListesi) => {
-      mevcutSubeler = sListesi || [];
-      setSubelerState(mevcutSubeler);
-      sepetiHaritalaVeGuncelle();
-    });
-
-    abonelikCikarSepet = koleksiyonuFiltreliDinle<SepetElemani>(
+  useEffect(() => {
+    setYukleniyor(true);
+    const abonelikCikarSepet = koleksiyonuFiltreliDinle<SepetElemani>(
       'sepet_elemanlari',
       'musteri_id',
       musteriId,
       (elemanlar) => {
-        mevcutSepet = elemanlar || [];
+        mevcutSepetRef.current = elemanlar || [];
         sepetiHaritalaVeGuncelle();
       },
       100
@@ -182,12 +202,8 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
 
     return () => {
       abonelikCikarSepet();
-      abonelikCikarYemek();
-      abonelikCikarMutfak();
-      abonelikCikarSubeUrun();
-      abonelikCikarSube();
     };
-  }, [musteriId]);
+  }, [musteriId, sepetiHaritalaVeGuncelle]);
 
   const sepeteEkle = async (
     mutfakId: string,
