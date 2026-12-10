@@ -1,22 +1,22 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { cihazVeBotBilgisiTopla } from './cihazVeBotAnalizi';
+import {
+  EtkilesimTipi,
+  aktifSayfaYoluAl,
+  oturumDurumuAl,
+  oturumDurumuSakla,
+  oturumaEtkilesimIsle,
+} from './oturumDurumDeposu';
 
 export type TrafikOlayi = 'giris' | 'sayfa' | 'nabiz' | 'cikis';
 
 const VARSAYILAN_TRAFIK_URL =
   'https://ais-pre-ixp2vkhfb35yhfpjwym6ig-546261314622.europe-west2.run.app/api/trafik/bildir';
-const OTURUM_DEPOLAMA_ANAHTARI = 'afyon_canli_trafik_durum_v2';
+const TOPLU_YAZIM_ARALIGI_MS = 6500;
 
-interface OturumDurumu {
-  oturumId: string;
-  ilkGirisMs: number;
-  gezilenSayfalar: string[];
-  sayfaSayisi: number;
-  istekSayisi: number;
-}
-
-let bellekOturumu: OturumDurumu | null = null;
+let kuyrukZamanlayici: number | null = null;
+let bekleyenEtkilesimVar = false;
 
 function hedefTrafikAdresiAl(): string {
   const ortamUrl = (import.meta as unknown as { env?: Record<string, string | undefined> })?.env
@@ -24,87 +24,30 @@ function hedefTrafikAdresiAl(): string {
   return typeof ortamUrl === 'string' && ortamUrl.trim() ? ortamUrl.trim() : VARSAYILAN_TRAFIK_URL;
 }
 
-export function aktifSayfaYoluAl(): string {
-  if (typeof window === 'undefined') return '/';
-  const yol = `${window.location.pathname || '/'}${window.location.search || ''}${window.location.hash || ''}`;
-  return (yol || '/').slice(0, 250);
-}
-
-function yeniOturumIdUret(): string {
-  const rastgele = Math.random().toString(36).slice(2, 8).replace(/[^a-zA-Z0-9_-]/g, 'x');
-  return `vit_${Date.now()}_${rastgele}`;
-}
-
-function oturumDurumuAl(): OturumDurumu {
-  if (bellekOturumu) return bellekOturumu;
-  const baslangicSayfasi = aktifSayfaYoluAl();
-  try {
-    const kayitli = sessionStorage.getItem(OTURUM_DEPOLAMA_ANAHTARI);
-    if (kayitli) {
-      const cozulmus = JSON.parse(kayitli) as Partial<OturumDurumu>;
-      if (
-        typeof cozulmus.oturumId === 'string' &&
-        /^vit_[a-zA-Z0-9_-]{4,120}$/.test(cozulmus.oturumId)
-      ) {
-        bellekOturumu = {
-          oturumId: cozulmus.oturumId,
-          ilkGirisMs: Number(cozulmus.ilkGirisMs) || Date.now(),
-          gezilenSayfalar: Array.isArray(cozulmus.gezilenSayfalar)
-            ? cozulmus.gezilenSayfalar.slice(-10)
-            : [baslangicSayfasi],
-          sayfaSayisi: Math.max(0, Number(cozulmus.sayfaSayisi) || 0),
-          istekSayisi: Math.max(0, Number(cozulmus.istekSayisi) || 0),
-        };
-        return bellekOturumu;
-      }
-    }
-  } catch {
-    // sessionStorage kapalıysa bellek oturumu kullanılır
-  }
-
-  bellekOturumu = {
-    oturumId: yeniOturumIdUret(),
-    ilkGirisMs: Date.now(),
-    gezilenSayfalar: [baslangicSayfasi],
-    sayfaSayisi: 0,
-    istekSayisi: 0,
-  };
-  return bellekOturumu;
-}
-
-function oturumDurumuSakla(durum: OturumDurumu): void {
-  bellekOturumu = durum;
-  try {
-    sessionStorage.setItem(OTURUM_DEPOLAMA_ANAHTARI, JSON.stringify(durum));
-  } catch {
-    // Sessiz geç
-  }
-}
-
 function tanimsizlariSil(nesne: Record<string, unknown>): Record<string, unknown> {
   const temiz: Record<string, unknown> = {};
   for (const [anahtar, deger] of Object.entries(nesne)) {
-    if (deger !== undefined) {
-      temiz[anahtar] = deger;
-    }
+    if (deger !== undefined) temiz[anahtar] = deger;
   }
   return temiz;
 }
 
-export function trafikBildirimiGonder(olay: TrafikOlayi, cikisMi: boolean = false): void {
-  if (typeof window === 'undefined') return;
+function zamanlayiciyiTemizle(): void {
+  if (kuyrukZamanlayici !== null && typeof window !== 'undefined') {
+    window.clearTimeout(kuyrukZamanlayici);
+    kuyrukZamanlayici = null;
+  }
+}
 
+function topluPaketiGonder(olay: TrafikOlayi, cikisMi: boolean): void {
+  if (typeof window === 'undefined') return;
   try {
-    const oturum = oturumDurumuAl();
+    zamanlayiciyiTemizle();
+    bekleyenEtkilesimVar = false;
+
     const simdi = Date.now();
     const sonSayfa = aktifSayfaYoluAl();
-
-    if (olay === 'giris' || olay === 'sayfa') {
-      oturum.sayfaSayisi = oturum.sayfaSayisi + 1;
-      if (oturum.gezilenSayfalar[oturum.gezilenSayfalar.length - 1] !== sonSayfa) {
-        oturum.gezilenSayfalar = [...oturum.gezilenSayfalar, sonSayfa].slice(-10);
-      }
-    }
+    const oturum = oturumDurumuAl();
     oturum.istekSayisi = oturum.istekSayisi + 1;
     oturumDurumuSakla(oturum);
 
@@ -126,11 +69,14 @@ export function trafikBildirimiGonder(olay: TrafikOlayi, cikisMi: boolean = fals
       geldigiYer,
       kullaniciEtiketi: cihazBilgisi.kullaniciEtiketi,
       userAgent: cihazBilgisi.userAgent,
+      sonEtkilesim: oturum.sonEtkilesim,
+      sonEtkilesimler: oturum.sonEtkilesimler.slice(-25),
+      tiklamaSayisi: oturum.tiklamaSayisi,
+      sayfaSayisi: oturum.sayfaSayisi,
+      istekSayisi: oturum.istekSayisi,
       ilkGirisMs: oturum.ilkGirisMs,
       sonGorulmeMs: simdi,
       cikisMs: olay === 'cikis' ? simdi : undefined,
-      sayfaSayisi: oturum.sayfaSayisi,
-      istekSayisi: oturum.istekSayisi,
       olay,
     });
 
@@ -139,7 +85,7 @@ export function trafikBildirimiGonder(olay: TrafikOlayi, cikisMi: boolean = fals
         merge: true,
       }).catch(() => {});
     } catch {
-      // Firestore hata veya kota durumunda vitrin akışını bozmaz
+      // Hata veya kota durumunda vitrin çalışmaya devam eder
     }
 
     const hedefUrl = hedefTrafikAdresiAl();
@@ -157,6 +103,32 @@ export function trafikBildirimiGonder(olay: TrafikOlayi, cikisMi: boolean = fals
       keepalive: cikisMi,
     }).catch(() => {});
   } catch {
-    // Takip kancası vitrini asla etkilemez
+    // Takip katmanı vitrini asla etkilemez
   }
+}
+
+export function etkilesimKuyrugaEkle(tip: EtkilesimTipi, ozet: string): void {
+  if (typeof window === 'undefined') return;
+  oturumaEtkilesimIsle(tip, ozet);
+  bekleyenEtkilesimVar = true;
+
+  if (kuyrukZamanlayici === null) {
+    kuyrukZamanlayici = window.setTimeout(() => {
+      kuyrukZamanlayici = null;
+      if (bekleyenEtkilesimVar) {
+        topluPaketiGonder('nabiz', false);
+      }
+    }, TOPLU_YAZIM_ARALIGI_MS);
+  }
+}
+
+export function trafikBildirimiGonder(olay: TrafikOlayi, cikisMi: boolean = false): void {
+  if (olay === 'giris') {
+    oturumaEtkilesimIsle('giris', `Giriş: ${aktifSayfaYoluAl()}`);
+  } else if (olay === 'sayfa') {
+    oturumaEtkilesimIsle('sayfa', `Sayfa: ${aktifSayfaYoluAl()}`);
+  } else if (olay === 'cikis') {
+    oturumaEtkilesimIsle('cikis', `Çıkış: ${aktifSayfaYoluAl()}`);
+  }
+  topluPaketiGonder(olay, cikisMi);
 }

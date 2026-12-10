@@ -121,13 +121,14 @@ service cloud.firestore {
           'oturumId', 'kaynak', 'tur', 'durum', 'cihaz', 'tarayici',
           'isletimSistemi', 'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar',
           'geldigiYer', 'userAgent', 'ilkGirisMs', 'sonGorulmeMs',
-          'sayfaSayisi', 'istekSayisi'
+          'sayfaSayisi', 'tiklamaSayisi', 'istekSayisi'
         ]) &&
         data.keys().hasOnly([
           'oturumId', 'kaynak', 'tur', 'durum', 'cihaz', 'tarayici',
           'isletimSistemi', 'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar',
           'geldigiYer', 'kullaniciEtiketi', 'userAgent', 'ilkGirisMs',
-          'sonGorulmeMs', 'cikisMs', 'sayfaSayisi', 'istekSayisi', 'olay'
+          'sonGorulmeMs', 'cikisMs', 'sayfaSayisi', 'tiklamaSayisi',
+          'istekSayisi', 'sonEtkilesim', 'sonEtkilesimler', 'olay'
         ]) &&
         data.oturumId == oturumId &&
         data.kaynak == 'vitrin' &&
@@ -146,9 +147,16 @@ service cloud.firestore {
         data.ilkGirisMs is number && data.ilkGirisMs > 0 &&
         data.sonGorulmeMs is number && data.sonGorulmeMs > 0 &&
         data.sayfaSayisi is number && data.sayfaSayisi >= 0 &&
+        data.tiklamaSayisi is number && data.tiklamaSayisi >= 0 &&
         data.istekSayisi is number && data.istekSayisi >= 1 &&
         (!('kullaniciEtiketi' in data) || (data.kullaniciEtiketi is string && data.kullaniciEtiketi.size() <= 150)) &&
         (!('cikisMs' in data) || (data.cikisMs is number && data.cikisMs > 0)) &&
+        (!('sonEtkilesim' in data) || (data.sonEtkilesim is string && data.sonEtkilesim.size() <= 250)) &&
+        (!('sonEtkilesimler' in data) || (
+          data.sonEtkilesimler is list &&
+          data.sonEtkilesimler.size() <= 25 &&
+          (data.sonEtkilesimler.size() == 0 || data.sonEtkilesimler[0] is string)
+        )) &&
         (!('olay' in data) || (data.olay in ['giris', 'sayfa', 'nabiz', 'cikis']));
     }
 
@@ -449,7 +457,8 @@ service cloud.firestore {
           'tur', 'durum', 'cihaz', 'tarayici', 'isletimSistemi',
           'ekran', 'dil', 'sonSayfa', 'gezilenSayfalar', 'geldigiYer',
           'kullaniciEtiketi', 'userAgent', 'ilkGirisMs', 'sonGorulmeMs',
-          'cikisMs', 'sayfaSayisi', 'istekSayisi', 'olay'
+          'cikisMs', 'sayfaSayisi', 'tiklamaSayisi', 'istekSayisi',
+          'sonEtkilesim', 'sonEtkilesimler', 'olay'
         ]);
       allow delete: if isAdmin();
     }

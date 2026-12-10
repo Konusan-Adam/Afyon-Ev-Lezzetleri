@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
-import { aktifSayfaYoluAl, trafikBildirimiGonder } from './Trafik/canliTrafikGonderici';
+import { aktifSayfaYoluAl } from './Trafik/oturumDurumDeposu';
+import { etkilesimKuyrugaEkle, trafikBildirimiGonder } from './Trafik/canliTrafikGonderici';
+import { aramaTeriminiCoz, tiklamaHedefiniCoz } from './Trafik/etkilesimYakalamaci';
 
 const NABIZ_ARALIGI_MS = 60_000;
+const ARAMA_BEKLEME_MS = 900;
 
 export function useCanliTrafikBildirici(): void {
   useEffect(() => {
@@ -9,6 +12,8 @@ export function useCanliTrafikBildirici(): void {
 
     let sonSayfa = aktifSayfaYoluAl();
     let cikisBildirildi = false;
+    let aramaZamanlayici: number | null = null;
+    let sonAramaOzet = '';
 
     trafikBildirimiGonder('giris');
 
@@ -32,6 +37,37 @@ export function useCanliTrafikBildirici(): void {
       sayfaDegisiminiKontrolEt();
     };
 
+    const tiklamayiYakala = (olay: MouseEvent) => {
+      const bulunan = tiklamaHedefiniCoz(olay.target);
+      if (bulunan) {
+        etkilesimKuyrugaEkle(bulunan.tip, bulunan.ozet);
+      }
+    };
+
+    const aramayiKuyrugaAl = (hedef: EventTarget | null, hemenMi: boolean = false) => {
+      const aramaOzet = aramaTeriminiCoz(hedef);
+      if (!aramaOzet || aramaOzet === sonAramaOzet) return;
+      if (aramaZamanlayici !== null) {
+        window.clearTimeout(aramaZamanlayici);
+        aramaZamanlayici = null;
+      }
+      if (hemenMi) {
+        sonAramaOzet = aramaOzet;
+        etkilesimKuyrugaEkle('arama', aramaOzet);
+        return;
+      }
+      aramaZamanlayici = window.setTimeout(() => {
+        aramaZamanlayici = null;
+        sonAramaOzet = aramaOzet;
+        etkilesimKuyrugaEkle('arama', aramaOzet);
+      }, ARAMA_BEKLEME_MS);
+    };
+
+    const aramaGirdisiYakala = (olay: Event) => aramayiKuyrugaAl(olay.target, false);
+    const aramaEnterYakala = (olay: KeyboardEvent) => {
+      if (olay.key === 'Enter') aramayiKuyrugaAl(olay.target, true);
+    };
+
     const cikisiBildir = () => {
       if (cikisBildirildi) return;
       cikisBildirildi = true;
@@ -42,10 +78,11 @@ export function useCanliTrafikBildirici(): void {
       cikisBildirildi = false;
     };
 
-    const oturumDegisimiBildir = () => {
-      trafikBildirimiGonder('nabiz');
-    };
+    const oturumDegisimiBildir = () => trafikBildirimiGonder('nabiz');
 
+    document.addEventListener('click', tiklamayiYakala, true);
+    document.addEventListener('input', aramaGirdisiYakala, true);
+    document.addEventListener('keydown', aramaEnterYakala, true);
     window.addEventListener('popstate', sayfaDegisiminiKontrolEt);
     window.addEventListener('hashchange', sayfaDegisiminiKontrolEt);
     window.addEventListener('pagehide', cikisiBildir);
@@ -60,9 +97,13 @@ export function useCanliTrafikBildirici(): void {
     }, NABIZ_ARALIGI_MS);
 
     return () => {
+      if (aramaZamanlayici !== null) window.clearTimeout(aramaZamanlayici);
       window.clearInterval(nabizZamanlayicisi);
       window.history.pushState = orijinalPushState;
       window.history.replaceState = orijinalReplaceState;
+      document.removeEventListener('click', tiklamayiYakala, true);
+      document.removeEventListener('input', aramaGirdisiYakala, true);
+      document.removeEventListener('keydown', aramaEnterYakala, true);
       window.removeEventListener('popstate', sayfaDegisiminiKontrolEt);
       window.removeEventListener('hashchange', sayfaDegisiminiKontrolEt);
       window.removeEventListener('pagehide', cikisiBildir);

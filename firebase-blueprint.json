@@ -661,7 +661,10 @@
         "sonGorulmeMs": { "type": "number" },
         "cikisMs": { "type": "number" },
         "sayfaSayisi": { "type": "number" },
+        "tiklamaSayisi": { "type": "number" },
         "istekSayisi": { "type": "number" },
+        "sonEtkilesim": { "type": "string", "maxLength": 250 },
+        "sonEtkilesimler": { "type": "array", "description": "Son 25 etkileşim kaydı" },
         "olay": { "type": "string", "maxLength": 20 }
       },
       "required": [
@@ -681,6 +684,7 @@
         "ilkGirisMs",
         "sonGorulmeMs",
         "sayfaSayisi",
+        "tiklamaSayisi",
         "istekSayisi"
       ]
     }
