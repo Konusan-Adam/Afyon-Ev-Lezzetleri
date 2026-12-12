@@ -1,28 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  getFirestore,
+  collection,
+  getDocs,
+  query,
+  limit,
+  startAfter,
+  type Query,
+  type QuerySnapshot,
+  type QueryDocumentSnapshot,
+  type DocumentData,
+} from 'firebase/firestore';
 
 interface FirestoreConfig {
   projectId: string;
   apiKey: string;
+  authDomain?: string;
+  appId?: string;
   firestoreDatabaseId: string;
-}
-
-interface FirestoreValue {
-  stringValue?: string;
-  integerValue?: string;
-  doubleValue?: number | string;
-  booleanValue?: boolean;
-  nullValue?: null;
-  timestampValue?: string;
-  referenceValue?: string;
-  geoPointValue?: { latitude?: number; longitude?: number };
-  arrayValue?: { values?: FirestoreValue[] };
-  mapValue?: { fields?: Record<string, FirestoreValue> };
-}
-
-interface FirestoreBelge {
-  name: string;
-  fields?: Record<string, FirestoreValue>;
 }
 
 const TUM_KOLEKSIYONLAR = [
@@ -69,77 +66,84 @@ function argumanDegeriAl(ad: string): string | undefined {
   return bulunan ? bulunan.slice(onek.length).trim() : undefined;
 }
 
-function firestoreDegeriniCoz(deger: FirestoreValue): unknown {
-  if ('stringValue' in deger) return deger.stringValue ?? '';
-  if ('booleanValue' in deger) return Boolean(deger.booleanValue);
-  if ('nullValue' in deger) return null;
-  if ('integerValue' in deger) return Number(deger.integerValue ?? 0);
-  if ('doubleValue' in deger) return Number(deger.doubleValue ?? 0);
-  if ('timestampValue' in deger) return deger.timestampValue ?? '';
-  if ('referenceValue' in deger) return deger.referenceValue ?? '';
-  if ('geoPointValue' in deger) {
-    return {
-      latitude: Number(deger.geoPointValue?.latitude ?? 0),
-      longitude: Number(deger.geoPointValue?.longitude ?? 0),
-    };
-  }
-  if ('arrayValue' in deger) {
-    const elemanlar = deger.arrayValue?.values ?? [];
-    return elemanlar.map(firestoreDegeriniCoz);
-  }
-  if ('mapValue' in deger) {
-    const alanlar = deger.mapValue?.fields ?? {};
-    return firestoreAlanlariniCoz(alanlar);
-  }
-  return null;
-}
+function firestoreDegerNormalizeEt(deger: unknown): unknown {
+  if (deger === null || deger === undefined) return null;
+  if (typeof deger !== 'object') return deger;
 
-function firestoreAlanlariniCoz(
-  alanlar: Record<string, FirestoreValue> = {}
-): Record<string, unknown> {
+  const nesne = deger as Record<string, unknown>;
+
+  if (typeof (nesne as { toDate?: () => Date }).toDate === 'function') {
+    return (nesne as { toDate: () => Date }).toDate().toISOString();
+  }
+
+  if (
+    'seconds' in nesne &&
+    'nanoseconds' in nesne &&
+    typeof nesne.seconds === 'number' &&
+    typeof nesne.nanoseconds === 'number'
+  ) {
+    return new Date(nesne.seconds * 1000).toISOString();
+  }
+
+  if (
+    'latitude' in nesne &&
+    'longitude' in nesne &&
+    typeof nesne.latitude === 'number' &&
+    typeof nesne.longitude === 'number'
+  ) {
+    return { latitude: nesne.latitude, longitude: nesne.longitude };
+  }
+
+  if ('path' in nesne && 'firestore' in nesne && typeof nesne.path === 'string') {
+    return nesne.path;
+  }
+
+  if (Array.isArray(deger)) {
+    return deger.map(firestoreDegerNormalizeEt);
+  }
+
   const sonuc: Record<string, unknown> = {};
-  for (const [anahtar, deger] of Object.entries(alanlar)) {
-    sonuc[anahtar] = firestoreDegeriniCoz(deger);
+  for (const [anahtar, altDeger] of Object.entries(nesne)) {
+    if (altDeger !== undefined) {
+      sonuc[anahtar] = firestoreDegerNormalizeEt(altDeger);
+    }
   }
   return sonuc;
 }
 
 async function firestoreKoleksiyonuCek(
-  config: FirestoreConfig,
+  db: ReturnType<typeof getFirestore>,
   koleksiyon: string
 ): Promise<Array<Record<string, unknown>>> {
-  const temelUrl = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${config.firestoreDatabaseId}/documents/${encodeURIComponent(koleksiyon)}`;
   const belgeler: Array<Record<string, unknown>> = [];
-  let sonrakiSayfa = '';
+  const sayfaBoyutu = 300;
+  let sonBelge: QueryDocumentSnapshot<DocumentData> | null = null;
 
-  do {
-    const parametreler = new URLSearchParams({ pageSize: '300' });
-    if (config.apiKey) parametreler.set('key', config.apiKey);
-    if (sonrakiSayfa) parametreler.set('pageToken', sonrakiSayfa);
+  try {
+    while (true) {
+      const sorgu: Query<DocumentData> = sonBelge
+        ? query(collection(db, koleksiyon), startAfter(sonBelge), limit(sayfaBoyutu))
+        : query(collection(db, koleksiyon), limit(sayfaBoyutu));
 
-    const yanit = await fetch(`${temelUrl}?${parametreler.toString()}`);
-    if (yanit.status === 429) {
+      const snap: QuerySnapshot<DocumentData> = await getDocs(sorgu);
+      if (snap.empty) break;
+
+      for (const d of snap.docs) {
+        const cozulmus = firestoreDegerNormalizeEt(d.data()) as Record<string, unknown>;
+        belgeler.push({ ...cozulmus, id: cozulmus.id || d.id });
+      }
+
+      if (snap.docs.length < sayfaBoyutu) break;
+      sonBelge = snap.docs[snap.docs.length - 1];
+    }
+  } catch (hata: unknown) {
+    const kod = (hata as { code?: string })?.code || '';
+    const mesaj = hata instanceof Error ? hata.message : String(hata);
+    if (kod === 'resource-exhausted' || mesaj.includes('Quota exceeded') || mesaj.includes('429')) {
       throw new Error('FIRESTORE_KOTA_DOLU');
     }
-    if (!yanit.ok) {
-      const metin = await yanit.text();
-      throw new Error(`Firestore HTTP ${yanit.status}: ${metin}`);
-    }
-
-    const veri = (await yanit.json()) as {
-      documents?: FirestoreBelge[];
-      nextPageToken?: string;
-    };
-
-    for (const doc of veri.documents ?? []) {
-      const parcalar = doc.name.split('/');
-      const belgeId = parcalar[parcalar.length - 1];
-      const cozulmus = firestoreAlanlariniCoz(doc.fields);
-      belgeler.push({ ...cozulmus, id: cozulmus.id || belgeId });
-    }
-
-    sonrakiSayfa = veri.nextPageToken || '';
-  } while (sonrakiSayfa);
+    throw new Error(`Firestore ${kod || 'HATA'}: ${mesaj}`);
+  }
 
   return belgeler;
 }
@@ -187,6 +191,9 @@ async function calistir() {
   const configYolu = path.resolve(process.cwd(), 'firebase-applet-config.json');
   const config = JSON.parse(fs.readFileSync(configYolu, 'utf8')) as FirestoreConfig;
 
+  const uygulama = getApps().length > 0 ? getApp() : initializeApp(config);
+  const db = getFirestore(uygulama, config.firestoreDatabaseId);
+
   const apiUrl =
     argumanDegeriAl('api') ||
     process.env.PHP_API_URL ||
@@ -214,7 +221,7 @@ async function calistir() {
 
   for (const koleksiyon of hedefKoleksiyonlar) {
     try {
-      const belgeler = await firestoreKoleksiyonuCek(config, koleksiyon);
+      const belgeler = await firestoreKoleksiyonuCek(db, koleksiyon);
       if (belgeler.length === 0) {
         console.log(`- ${koleksiyon}: 0 kayıt (atlandı)`);
         continue;
@@ -232,7 +239,7 @@ async function calistir() {
       const mesaj = hata instanceof Error ? hata.message : String(hata);
       if (mesaj.includes('FIRESTORE_KOTA_DOLU')) {
         console.error(
-          '\n[DURDURULDU] Firestore günlük okuma kotası henüz doludur (HTTP 429). Kota sıfırlandığında aynı komutu yeniden çalıştırın.'
+          '\n[DURDURULDU] Firestore günlük okuma kotası henüz doludur (429). Kota sıfırlandığında aynı komutu yeniden çalıştırın.'
         );
         process.exit(2);
       }
@@ -241,6 +248,7 @@ async function calistir() {
   }
 
   console.log(`\nTamamlandı! Toplam ${genelToplam} belge MariaDB veritabanına aktarıldı.`);
+  process.exit(0);
 }
 
 calistir().catch((hata) => {

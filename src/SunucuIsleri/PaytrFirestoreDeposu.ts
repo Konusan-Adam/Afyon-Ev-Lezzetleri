@@ -1,7 +1,7 @@
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { PaytrOturumKaydi } from './PaytrDurumDeposu';
 import { sunucuFirestoreAl } from './SunucuFirestore';
-import { phpApiModuAktifMi } from '../veritabani/VeritabaniModu';
+import { koleksiyonIcinPhpApiKullan } from '../veritabani/VeritabaniModu';
 import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
 import { phpBelgeGetir } from '../veritabani/PhpApiOkumaServisi';
 
@@ -25,7 +25,7 @@ export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boo
     temizKayit.iadeMesaji = kayit.iadeMesaji || '';
   }
 
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(KOLEKSIYON_ADI)) {
     return phpBelgeKaydet(KOLEKSIYON_ADI, kayit.merchantOid, temizKayit);
   }
 
@@ -41,7 +41,7 @@ export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boo
 }
 
 export async function paytrFirestoreGetir(merchantOid: string): Promise<PaytrOturumKaydi | null> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(KOLEKSIYON_ADI)) {
     return phpBelgeGetir<PaytrOturumKaydi>(KOLEKSIYON_ADI, merchantOid);
   }
 

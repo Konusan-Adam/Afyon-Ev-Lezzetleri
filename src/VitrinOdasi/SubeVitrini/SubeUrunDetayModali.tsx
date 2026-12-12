@@ -7,6 +7,9 @@ import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
 import { TamEkranGorselModali } from '../Bilesenler/TamEkranGorselModali';
+import { UrunAlerjenVeBesinRozetleri, AlerjenBesinSekmeTipi } from '../Bilesenler/UrunSecenekleri/UrunAlerjenVeBesinRozetleri';
+import { AlerjenVeBesinDetayCekmecesi } from '../Bilesenler/UrunSecenekleri/AlerjenVeBesinDetayCekmecesi';
+import { Yemek } from '@/src/veritabani/VeriTipleri';
 
 interface SubeUrunDetayModaliProps {
   urun: SubeUrunu | null;
@@ -24,6 +27,7 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
   const [adet, setAdet] = useState<number>(1);
   const [eklendi, setEklendi] = useState<boolean>(false);
   const [tamEkranGorselAcik, setTamEkranGorselAcik] = useState<boolean>(false);
+  const [aktifAlerjenBesinSekme, setAktifAlerjenBesinSekme] = useState<AlerjenBesinSekmeTipi | null>(null);
   const anlikDakika = useCanliDakika();
 
   if (!urun) return null;
@@ -141,6 +145,43 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
               <div className="text-[11px] text-gray-400">({urun.fiyat} ₺ / adet)</div>
             </div>
           </div>
+
+          {/* Şık Alerjen, Kalori ve Anne Tarifi Rozetleri */}
+          {(() => {
+            const urunYemek: Yemek = {
+              id: urun.id,
+              mutfak_id: urun.sube_id,
+              baslik: urun.ad,
+              aciklama: urun.aciklama || '',
+              fiyat: urun.fiyat,
+              kategori: urun.kategori,
+              gorsel_url: urunGorsel,
+              puan: 5,
+              alerjenler: urun.alerjenler,
+              kalori_bilgisi: urun.kalori_bilgisi,
+              tarif: urun.tarif,
+              malzemeler: urun.malzemeler,
+            };
+            return (
+              <>
+                <UrunAlerjenVeBesinRozetleri
+                  yemek={urunYemek}
+                  aktifSekme={aktifAlerjenBesinSekme}
+                  onRozetSecildi={(sekme) =>
+                    setAktifAlerjenBesinSekme((onceki) => (onceki === sekme ? null : sekme))
+                  }
+                />
+                {aktifAlerjenBesinSekme && (
+                  <AlerjenVeBesinDetayCekmecesi
+                    yemek={urunYemek}
+                    aktifSekme={aktifAlerjenBesinSekme}
+                    onSekmeDegistir={setAktifAlerjenBesinSekme}
+                    onKapat={() => setAktifAlerjenBesinSekme(null)}
+                  />
+                )}
+              </>
+            );
+          })()}
 
           <p className="text-xs text-purple-200/80 leading-relaxed bg-[#230D2C] p-3.5 rounded-2xl border border-purple-900/50">
             {urun.aciklama || 'Afyonkarahisar’ın geleneksel ev mutfağından günlük taze hazırlanan özel lezzet.'}

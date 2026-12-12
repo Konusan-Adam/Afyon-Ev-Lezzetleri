@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore';
 import { sunucuFirestoreAl } from './SunucuFirestore';
 import { paytrOturumDurumAl } from './PaytrDurumDeposu';
-import { phpApiModuAktifMi } from '../veritabani/VeritabaniModu';
+import { koleksiyonIcinPhpApiKullan } from '../veritabani/VeritabaniModu';
 import { phpBelgeGetir, phpKoleksiyonSorgulaGetir } from '../veritabani/PhpApiOkumaServisi';
 
 export interface SunucuSepetKalemi {
@@ -35,7 +35,7 @@ async function sunucuBelgeOku(
   koleksiyon: string,
   belgeId: string
 ): Promise<Record<string, unknown> | null> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyon)) {
     return phpBelgeGetir<Record<string, unknown>>(koleksiyon, belgeId);
   }
   if (!db) return null;
@@ -52,7 +52,6 @@ async function veritabanindanBirimFiyatBul(
   kalem: SunucuSepetKalemi
 ): Promise<number | null> {
   if (!kalem.id || !GECERLI_BELGE_ID.test(kalem.id)) return null;
-  if (!phpApiModuAktifMi() && !db) return null;
 
   const koleksiyonSirasi = kalem.cokluMenuMu
     ? ['coklu_menuler', 'yemekler', 'sube_stoklari']
@@ -84,7 +83,7 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
     return { gecerli: false, dogrulanmisTutarKurus: 0, hata: 'Geçerli sepet kalemleri bulunamadı.' };
   }
 
-  const db = phpApiModuAktifMi() ? null : sunucuFirestoreAl();
+  const db = sunucuFirestoreAl();
   let urunToplami = 0;
 
   for (const kalem of sepet) {
@@ -124,7 +123,7 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
     return { gecerli: false, dogrulanmisTutarKurus: 0, hata: 'Geçersiz kupon indirimi.' };
   }
 
-  if (temizKupon && (phpApiModuAktifMi() || db)) {
+  if (temizKupon) {
     try {
       const k = await sunucuBelgeOku(db, 'genel_ayarlar', 'kupon_ayari');
       if (k) {
@@ -212,11 +211,7 @@ export async function sunucuIadeYetkisiDogrula(girdi: {
     return { yetkiliMi: false, hata: 'Ödemesi onaylanmış oturum bulunamadı.' };
   }
 
-  const phpAktif = phpApiModuAktifMi();
-  const db = phpAktif ? null : sunucuFirestoreAl();
-  if (!phpAktif && !db) {
-    return { yetkiliMi: false, hata: 'İade yetkisi doğrulanamadı.' };
-  }
+  const db = sunucuFirestoreAl();
 
   const adayBelgeler: Array<Record<string, unknown>> = [];
 
@@ -226,7 +221,7 @@ export async function sunucuIadeYetkisiDogrula(girdi: {
   }
 
   if (adayBelgeler.length === 0) {
-    if (phpAktif) {
+    if (koleksiyonIcinPhpApiKullan('siparisler')) {
       const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
         'siparisler',
         'paytrOid',
@@ -242,7 +237,7 @@ export async function sunucuIadeYetkisiDogrula(girdi: {
   }
 
   if (adayBelgeler.length === 0) {
-    if (phpAktif) {
+    if (koleksiyonIcinPhpApiKullan('sube_siparisleri')) {
       const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
         'sube_siparisleri',
         'paytr_oid',

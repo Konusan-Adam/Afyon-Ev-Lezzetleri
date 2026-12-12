@@ -2,7 +2,7 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { phpApiModuAktifMi } from './VeritabaniModu';
+import { hibritModuAktifMi, phpApiModuAktifMi } from './VeritabaniModu';
 import { phpSaglikKontrolu } from './PhpApiIstekYardimcisi';
 
 const firebaseUygulamasi = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -12,12 +12,12 @@ export const firebaseVeritabani = db;
 export const auth = getAuth(firebaseUygulamasi);
 
 export const canliFirebaseAktifMi = (): boolean => {
-  if (phpApiModuAktifMi()) return true;
+  if (phpApiModuAktifMi() || hibritModuAktifMi()) return true;
   return Boolean(firebaseConfig.projectId && firebaseConfig.apiKey);
 };
 
 async function baglantiTestiYap() {
-  if (phpApiModuAktifMi()) {
+  if (phpApiModuAktifMi() || hibritModuAktifMi()) {
     await phpSaglikKontrolu();
     return;
   }

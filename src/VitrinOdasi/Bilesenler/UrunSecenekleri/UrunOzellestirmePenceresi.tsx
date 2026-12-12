@@ -9,6 +9,8 @@ import { belgeGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { mutfakMolaDurumuGetir, yemekStokDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
 import { TamEkranGorselModali } from '../TamEkranGorselModali';
+import { UrunAlerjenVeBesinRozetleri, AlerjenBesinSekmeTipi } from './UrunAlerjenVeBesinRozetleri';
+import { AlerjenVeBesinDetayCekmecesi } from './AlerjenVeBesinDetayCekmecesi';
 
 interface UrunOzellestirmePenceresiOzellikleri {
   yemek: Yemek;
@@ -27,6 +29,11 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
   const gruplar = useMemo(() => yemekVaryasyonlariniGetir(yemek), [yemek]);
   const [uzakMutfak, setUzakMutfak] = useState<Mutfak | null>(null);
   const [tamEkranGorselAcik, setTamEkranGorselAcik] = useState<boolean>(false);
+  const [aktifAlerjenBesinSekme, setAktifAlerjenBesinSekme] = useState<AlerjenBesinSekmeTipi | null>(null);
+
+  useEffect(() => {
+    setAktifAlerjenBesinSekme(null);
+  }, [yemek.id]);
 
   useEffect(() => {
     if (yemek.mutfak_id) {
@@ -208,6 +215,25 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Şık Alerjen, Kalori ve Anne Tarifi Rozetleri */}
+            <UrunAlerjenVeBesinRozetleri
+              yemek={yemek}
+              aktifSekme={aktifAlerjenBesinSekme}
+              onRozetSecildi={(sekme) =>
+                setAktifAlerjenBesinSekme((onceki) => (onceki === sekme ? null : sekme))
+              }
+            />
+
+            {/* Rozet Tıklandığında Açılan Şık Bilgi Çekmecesi / Kartı */}
+            {aktifAlerjenBesinSekme && (
+              <AlerjenVeBesinDetayCekmecesi
+                yemek={yemek}
+                aktifSekme={aktifAlerjenBesinSekme}
+                onSekmeDegistir={setAktifAlerjenBesinSekme}
+                onKapat={() => setAktifAlerjenBesinSekme(null)}
+              />
+            )}
+
             {yemek.aciklama && (
               <p className="text-xs sm:text-sm text-purple-200/85 leading-relaxed bg-[#240C2A] border border-[#3E1646] p-3.5 rounded-2xl">
                 {yemek.aciklama}

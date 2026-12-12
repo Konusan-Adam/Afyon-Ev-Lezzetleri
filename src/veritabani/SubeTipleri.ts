@@ -18,6 +18,16 @@ export interface SubeUrunu {
   alis_fiyati?: number;
   gunluk_gelen_adet?: number;
   satilan_adet?: number;
+  alerjenler?: string[];
+  kalori_bilgisi?: {
+    kalori: number;
+    protein?: number;
+    karbonhidrat?: number;
+    yag?: number;
+    porsiyon_bilgisi?: string;
+  };
+  tarif?: string;
+  malzemeler?: string[];
 }
 
 export interface TedarikciHakedis {

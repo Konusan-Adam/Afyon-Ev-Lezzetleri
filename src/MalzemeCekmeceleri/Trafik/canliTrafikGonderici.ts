@@ -1,5 +1,6 @@
 import { doc, setDoc } from 'firebase/firestore';
 import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
+import { koleksiyonIcinPhpApiKullan } from '@/src/veritabani/VeritabaniModu';
 import { cihazVeBotBilgisiTopla } from './cihazVeBotAnalizi';
 import {
   EtkilesimTipi,
@@ -80,12 +81,14 @@ function topluPaketiGonder(olay: TrafikOlayi, cikisMi: boolean): void {
       olay,
     });
 
-    try {
-      void setDoc(doc(firebaseVeritabani, 'canli_trafik', oturum.oturumId), yuk, {
-        merge: true,
-      }).catch(() => {});
-    } catch {
-      // Hata veya kota durumunda vitrin çalışmaya devam eder
+    if (!koleksiyonIcinPhpApiKullan('canli_trafik')) {
+      try {
+        void setDoc(doc(firebaseVeritabani, 'canli_trafik', oturum.oturumId), yuk, {
+          merge: true,
+        }).catch(() => {});
+      } catch {
+        // Hata veya kota durumunda vitrin çalışmaya devam eder
+      }
     }
 
     const hedefUrl = hedefTrafikAdresiAl();

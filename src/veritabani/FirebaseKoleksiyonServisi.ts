@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseVeritabani, canliFirebaseAktifMi } from './FirebaseIstemcisi';
 import { firestoreHatasiniYonet, IslemTipi } from './FirebaseHataYoneticisi';
-import { phpApiModuAktifMi } from './VeritabaniModu';
+import { koleksiyonIcinPhpApiKullan } from './VeritabaniModu';
 import {
   phpBelgeGetir,
   phpKoleksiyonBelgeIdleriyleGetir,
@@ -52,7 +52,7 @@ function tanimsizAlanlariTemizle(obj: any): any {
 }
 
 export async function koleksiyonGetir<T>(koleksiyonAdi: string, maks: number = 300): Promise<T[]> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonGetir<T>(koleksiyonAdi, maks);
   }
   try {
@@ -74,7 +74,7 @@ export async function koleksiyonSorgulaGetir<T>(
   deger: string | number | boolean,
   maks: number = 50
 ): Promise<T[]> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonSorgulaGetir<T>(koleksiyonAdi, alan, deger, maks);
   }
   try {
@@ -96,7 +96,7 @@ export async function koleksiyonCokluSorgulaGetir<T>(
   degerler: Array<string | number | boolean>,
   maks: number = 50
 ): Promise<T[]> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonCokluSorgulaGetir<T>(koleksiyonAdi, alan, degerler, maks);
   }
   const temiz = degerler.slice(0, 10);
@@ -119,7 +119,7 @@ export async function koleksiyonBelgeIdleriyleGetir<T>(
   belgeIdleri: string[],
   maks: number = 10
 ): Promise<T[]> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonBelgeIdleriyleGetir<T>(koleksiyonAdi, belgeIdleri, maks);
   }
   const temiz = belgeIdleri.filter(Boolean).slice(0, 10);
@@ -142,7 +142,7 @@ export function koleksiyonuCanliDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 300
 ): () => void {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonuCanliDinle<T>(koleksiyonAdi, geriCagirim, maks);
   }
   try {
@@ -173,7 +173,7 @@ export function koleksiyonuFiltreliDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 50
 ): () => void {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonuFiltreliDinle<T>(koleksiyonAdi, alan, deger, geriCagirim, maks);
   }
   try {
@@ -204,7 +204,7 @@ export function koleksiyonCokluFiltreliDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 50
 ): () => void {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonCokluFiltreliDinle<T>(koleksiyonAdi, alan, degerler, geriCagirim, maks);
   }
   const temiz = degerler.slice(0, 10);
@@ -236,7 +236,7 @@ export function koleksiyonBelgeIdleriyleDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 10
 ): () => void {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpKoleksiyonBelgeIdleriyleDinle<T>(koleksiyonAdi, belgeIdleri, geriCagirim, maks);
   }
   const temiz = belgeIdleri.filter(Boolean).slice(0, 10);
@@ -267,7 +267,7 @@ export function belgeCanliDinle<T>(
   belgeId: string,
   geriCagirim: (veri: T | null) => void
 ): () => void {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpBelgeCanliDinle<T>(koleksiyonAdi, belgeId, geriCagirim);
   }
   try {
@@ -290,7 +290,7 @@ export function belgeCanliDinle<T>(
 
 export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: any): Promise<boolean> {
   const temizVeri = tanimsizAlanlariTemizle(veri);
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpBelgeKaydet(koleksiyonAdi, belgeId, temizVeri);
   }
   try {
@@ -307,7 +307,7 @@ export async function belgeKaydet(koleksiyonAdi: string, belgeId: string, veri: 
 }
 
 export async function belgeGetir<T>(koleksiyonAdi: string, belgeId: string): Promise<T | null> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpBelgeGetir<T>(koleksiyonAdi, belgeId);
   }
   try {
@@ -327,7 +327,7 @@ export async function belgeGetir<T>(koleksiyonAdi: string, belgeId: string): Pro
 }
 
 export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<boolean> {
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpBelgeSil(koleksiyonAdi, belgeId);
   }
   try {
@@ -345,7 +345,7 @@ export async function belgeSil(koleksiyonAdi: string, belgeId: string): Promise<
 
 export async function belgeEkle(koleksiyonAdi: string, veri: any): Promise<string | null> {
   const temizVeri = tanimsizAlanlariTemizle(veri);
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan(koleksiyonAdi)) {
     return phpBelgeEkle(koleksiyonAdi, temizVeri);
   }
   try {

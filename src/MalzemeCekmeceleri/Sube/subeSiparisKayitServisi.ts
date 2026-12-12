@@ -1,7 +1,7 @@
 import { doc, runTransaction } from 'firebase/firestore';
 import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { phpApiModuAktifMi } from '@/src/veritabani/VeritabaniModu';
+import { koleksiyonIcinPhpApiKullan } from '@/src/veritabani/VeritabaniModu';
 import { phpSubeStokDus, phpSubeStokIade } from '@/src/veritabani/PhpApiYazmaServisi';
 import { anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
 import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
@@ -87,7 +87,7 @@ export async function subeStoklariniAtomikDus(elemanlar: TestSiparisElemani[]): 
   }
   if (talepHaritasi.size === 0) return;
 
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan('sube_stoklari')) {
     const kalemler = Array.from(talepHaritasi.entries()).map(([urunId, adet]) => ({
       urunId,
       adet,
@@ -145,7 +145,7 @@ export async function subeStoklariniGeriYukle(elemanlar: TestSiparisElemani[]): 
   }
   if (iadeHaritasi.size === 0) return;
 
-  if (phpApiModuAktifMi()) {
+  if (koleksiyonIcinPhpApiKullan('sube_stoklari')) {
     const kalemler = Array.from(iadeHaritasi.entries()).map(([urunId, adet]) => ({
       urunId,
       adet,
