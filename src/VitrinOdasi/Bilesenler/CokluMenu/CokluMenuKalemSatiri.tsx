@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { MessageSquarePlus, ZoomIn } from 'lucide-react';
 import { CokluMenuKalemiTipi } from '@/src/veritabani/VeriTipleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
+import { CokluMenuKalemBesinRozetleri } from './CokluMenuKalemBesinRozetleri';
 
 interface CokluMenuKalemSatiriProps {
   kalem: CokluMenuKalemiTipi;
+  mutfakId?: string;
   siraNumarasi: number;
   notDegeri: string;
   onNotDegistir: (kalemId: string, yeniNot: string) => void;
@@ -13,6 +15,7 @@ interface CokluMenuKalemSatiriProps {
 
 export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
   kalem,
+  mutfakId,
   siraNumarasi,
   notDegeri,
   onNotDegistir,
@@ -73,6 +76,9 @@ export const CokluMenuKalemSatiri: React.FC<CokluMenuKalemSatiriProps> = ({
           )}
         </div>
       </div>
+
+      {/* Kalori, Alerjen ve Anne Tarifi Rozetleri */}
+      <CokluMenuKalemBesinRozetleri kalem={kalem} mutfakId={mutfakId} />
 
       {/* İsteğe Bağlı Müşteri Notu */}
       {notIzniVar && (

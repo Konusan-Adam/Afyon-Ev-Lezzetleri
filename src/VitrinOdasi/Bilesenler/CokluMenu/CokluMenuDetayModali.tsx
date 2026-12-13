@@ -192,6 +192,7 @@ export const CokluMenuDetayModali: React.FC<CokluMenuDetayModaliProps> = ({ menu
               <CokluMenuKalemSatiri
                 key={kalem.id}
                 kalem={kalem}
+                mutfakId={menu.mutfak_id}
                 siraNumarasi={idx + 1}
                 notDegeri={kalemNotlari[kalem.id] || ''}
                 onNotDegistir={notDegistir}

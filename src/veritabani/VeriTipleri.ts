@@ -288,6 +288,16 @@ export interface CokluMenuKalemiTipi {
   not_izinli_mi?: boolean;
   varsayilan_secili?: boolean;
   zorunlu_mu?: boolean;
+  alerjenler?: string[];
+  kalori_bilgisi?: {
+    kalori: number;
+    protein?: number;
+    karbonhidrat?: number;
+    yag?: number;
+    porsiyon_bilgisi?: string;
+  };
+  tarif?: string;
+  malzemeler?: string[];
 }
 
 export interface CokluMenuTipi {
