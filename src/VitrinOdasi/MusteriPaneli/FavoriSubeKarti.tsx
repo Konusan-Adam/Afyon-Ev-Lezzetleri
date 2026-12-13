@@ -24,6 +24,7 @@ export const FavoriSubeKarti: React.FC<FavoriSubeKartiProps> = ({
           <img
             src={sube.gorsel || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&q=80'}
             alt={sube.ad}
+            loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
           />
         </div>

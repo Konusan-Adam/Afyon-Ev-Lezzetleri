@@ -74,6 +74,7 @@ export const KategoriDaireselKarti: React.FC<KategoriDaireselKartiOzellikleri> =
         <img
           src={kategori.resimUrl}
           alt={kategori.baslik}
+          loading="lazy"
           className={`w-14 h-14 object-contain transition-all duration-300 pointer-events-none drop-shadow-md ${
             secili || vurgulu
               ? 'scale-110 drop-shadow-[0_4px_14px_rgba(251,191,36,0.6)]'

@@ -103,6 +103,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                           <img
                             src={sube.gorsel || '/marka_logosu.jpg'}
                             alt={sube.ad}
+                            loading="lazy"
                             className="w-10 h-10 object-cover rounded-lg bg-[#290F30] shrink-0"
                           />
                           <div className="min-w-0">
@@ -157,6 +158,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                           <img
                             src={urun.gorsel_url || '/marka_logosu.jpg'}
                             alt={urun.ad}
+                            loading="lazy"
                             className="w-10 h-10 object-cover rounded-lg ring-1 ring-amber-500/40 shrink-0"
                           />
                           <div className="min-w-0">
@@ -195,6 +197,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                         <img
                           src="/marka_logosu.jpg"
                           alt={mutfak.ad || mutfak.mutfak_adi}
+                          loading="lazy"
                           className="w-10 h-10 object-cover rounded-lg bg-[#290F30]"
                         />
                         <div>
@@ -264,6 +267,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                         <img
                           src={menu.kapak_gorselleri?.[0] || '/marka_logosu.jpg'}
                           alt={menu.baslik}
+                          loading="lazy"
                           className="w-10 h-10 object-cover rounded-lg ring-1 ring-amber-500/40 shrink-0"
                         />
                         <div className="min-w-0">
@@ -300,6 +304,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                         <img
                           src={yemek.gorsel_url || '/marka_logosu.jpg'}
                           alt={yemek.baslik}
+                          loading="lazy"
                           className="w-10 h-10 object-cover rounded-lg ring-1 ring-[#521E5C] group-hover:ring-[#DDAF53] transition-all"
                         />
                         <div>

@@ -22,6 +22,7 @@ export const FavoriMutfakKarti: React.FC<FavoriMutfakKartiProps> = ({
           <img
             src="/marka_logosu.jpg"
             alt={mutfak.ad}
+            loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
           />
         </div>

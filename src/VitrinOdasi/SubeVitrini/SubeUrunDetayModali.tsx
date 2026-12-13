@@ -80,6 +80,7 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
             <img
               src={urunGorsel}
               alt={urun.ad}
+              loading="lazy"
               onClick={() => setTamEkranGorselAcik(true)}
               className="w-full h-full object-cover cursor-zoom-in"
             />

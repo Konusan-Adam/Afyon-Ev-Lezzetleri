@@ -22,20 +22,20 @@ export const UrunAlerjenVeBesinRozetleri: React.FC<UrunAlerjenVeBesinRozetleriPr
   const tarifVarMi = Boolean(cozulmus.tarif || (cozulmus.malzemeler && cozulmus.malzemeler.length > 0));
 
   return (
-    <div className="w-full flex items-center gap-2 flex-wrap py-1">
+    <div className="w-full flex items-center gap-1.5 sm:gap-2 flex-wrap py-1">
       {/* 1. Kalori Rozeti */}
       {kaloriDegeri > 0 && (
         <button
           type="button"
           onClick={() => onRozetSecildi('kalori')}
           title="Besin değerleri ve kalori tablosunu görüntüle"
-          className={`group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer shadow-sm active:scale-95 ${
+          className={`group inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer shadow-sm active:scale-95 ${
             aktifSekme === 'kalori'
               ? 'bg-amber-500 text-black border border-amber-300 ring-2 ring-amber-400/30'
               : 'bg-amber-950/70 hover:bg-amber-900/80 text-amber-300 border border-amber-500/50 hover:border-amber-400'
           }`}
         >
-          <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 group-hover:animate-pulse" />
+          <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0 group-hover:animate-pulse" />
           <span>{kaloriDegeri} kcal</span>
         </button>
       )}
@@ -45,7 +45,7 @@ export const UrunAlerjenVeBesinRozetleri: React.FC<UrunAlerjenVeBesinRozetleriPr
         type="button"
         onClick={() => onRozetSecildi('alerjen')}
         title="Yasal 14 alerjen uyarısı ve içerik tablosunu görüntüle"
-        className={`group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer shadow-sm active:scale-95 ${
+        className={`group inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer shadow-sm active:scale-95 ${
           aktifSekme === 'alerjen'
             ? 'bg-rose-500 text-white border border-rose-300 ring-2 ring-rose-400/30'
             : alerjenSayisi > 0
@@ -55,25 +55,25 @@ export const UrunAlerjenVeBesinRozetleri: React.FC<UrunAlerjenVeBesinRozetleriPr
       >
         <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
         <span>
-          {alerjenSayisi > 0 ? `${alerjenSayisi} Alerjen Uyarısı` : 'Alerjen Bilgisi'}
+          {alerjenSayisi > 0 ? `${alerjenSayisi} Alerjen` : 'Alerjen'}
         </span>
       </button>
 
-      {/* 3. Anne Tarifi & Malzemeler Rozeti */}
+      {/* 3. Anne Tarifi Rozeti */}
       {tarifVarMi && (
         <button
           type="button"
           onClick={() => onRozetSecildi('tarif')}
           title="Ev hanımının geleneksel pişirme hikayesi ve malzemeleri"
-          className={`group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer shadow-sm active:scale-95 ${
+          className={`group inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap transition-all cursor-pointer shadow-sm active:scale-95 ${
             aktifSekme === 'tarif'
               ? 'bg-[#8F3CA5] text-white border border-purple-300 ring-2 ring-purple-400/30'
               : 'bg-[#2E0F36] hover:bg-[#43144F] text-purple-200 hover:text-amber-300 border border-purple-500/50 hover:border-amber-400/60'
           }`}
         >
           <ChefHat className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span>Anne Tarifi & Malzemeler</span>
-          <Sparkles className="w-3 h-3 text-amber-400/80" />
+          <span>Anne Tarifi</span>
+          <Sparkles className="w-3 h-3 text-amber-400/80 shrink-0" />
         </button>
       )}
     </div>

@@ -1,6 +1,6 @@
 {
   "name": "Afyon Ev Lezzetleri",
-  "description": "Afyonkarahisar Ev Lezzetleri - Geleneksel Bükme, Mantı, Keşkek ve Ekmek Kadayıfı",
+  "description": "Afyon Ev Lezzetleri - Afyonkarahisar Ev Yemekleri, Bükme, Katmer ve Tatlı Siparişi",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

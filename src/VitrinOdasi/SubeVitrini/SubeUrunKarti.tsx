@@ -69,6 +69,7 @@ export const SubeUrunKarti: React.FC<SubeUrunKartiProps> = ({
         <img
           src={urun.gorsel_url || 'https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=600&q=80'}
           alt={urun.ad}
+          loading="lazy"
           className={`w-full h-full object-cover transition-transform duration-300 ${
             subeKapaliMi || stokTukendi ? 'grayscale-[30%]' : 'group-hover:scale-105'
           }`}

@@ -84,6 +84,7 @@ export const KareReklamKutusu: React.FC<KareReklamKutusuProps> = ({ aksiyonTikla
         <img
           src={gorselUrl}
           alt={simdikiOge.baslik}
+          loading="lazy"
           className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />

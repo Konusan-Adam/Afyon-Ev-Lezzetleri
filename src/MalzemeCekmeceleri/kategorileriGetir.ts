@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
+import { onbellektenVeriAl, onbellegeVeriYaz } from '@/src/MalzemeCekmeceleri/sistemOnbellekServisi';
 
 export interface AltKategori {
   id: string;
@@ -67,9 +68,12 @@ function tekilAltKategorileriAyarla(liste: AltKategori[]): AltKategori[] {
 }
 
 export const kategorileriGetir = () => {
-  const [kategoriler, setKategoriler] = useState<Kategori[]>([]);
-  const [altKategoriler, setAltKategoriler] = useState<AltKategori[]>([]);
-  const [yukleniyor, setYukleniyor] = useState<boolean>(true);
+  const onbellekKat = onbellektenVeriAl<Kategori>('kategoriler');
+  const onbellekAlt = onbellektenVeriAl<AltKategori>('alt_kategoriler');
+
+  const [kategoriler, setKategoriler] = useState<Kategori[]>(onbellekKat ? tekilKategorileriAyarla(onbellekKat) : []);
+  const [altKategoriler, setAltKategoriler] = useState<AltKategori[]>(onbellekAlt ? tekilAltKategorileriAyarla(onbellekAlt) : []);
+  const [yukleniyor, setYukleniyor] = useState<boolean>(!onbellekKat || onbellekKat.length === 0);
 
   const verileriYenile = useCallback(async () => {
     if (canliFirebaseAktifMi()) {
@@ -78,8 +82,16 @@ export const kategorileriGetir = () => {
           koleksiyonGetir<Kategori>('kategoriler', 100),
           koleksiyonGetir<AltKategori>('alt_kategoriler', 200),
         ]);
-        if (fbKat.length > 0) setKategoriler(tekilKategorileriAyarla(fbKat));
-        if (fbAlt.length > 0) setAltKategoriler(tekilAltKategorileriAyarla(fbAlt));
+        if (fbKat.length > 0) {
+          const islenmisKat = tekilKategorileriAyarla(fbKat);
+          setKategoriler(islenmisKat);
+          onbellegeVeriYaz('kategoriler', islenmisKat);
+        }
+        if (fbAlt.length > 0) {
+          const islenmisAlt = tekilAltKategorileriAyarla(fbAlt);
+          setAltKategoriler(islenmisAlt);
+          onbellegeVeriYaz('alt_kategoriler', islenmisAlt);
+        }
       } catch (hata) {
         console.warn('Firebase kategori okuma hatası:', hata);
       }
@@ -88,6 +100,10 @@ export const kategorileriGetir = () => {
   }, []);
 
   useEffect(() => {
+    if (onbellekKat && onbellekKat.length > 0) {
+      setYukleniyor(false);
+    }
+
     if (!canliFirebaseAktifMi()) {
       setYukleniyor(false);
       return;
@@ -97,7 +113,9 @@ export const kategorileriGetir = () => {
       'kategoriler',
       (fbKat) => {
         if (fbKat && fbKat.length > 0) {
-          setKategoriler(tekilKategorileriAyarla(fbKat));
+          const islenmis = tekilKategorileriAyarla(fbKat);
+          setKategoriler(islenmis);
+          onbellegeVeriYaz('kategoriler', islenmis);
         }
         setYukleniyor(false);
       },
@@ -108,7 +126,9 @@ export const kategorileriGetir = () => {
       'alt_kategoriler',
       (fbAlt) => {
         if (fbAlt && fbAlt.length > 0) {
-          setAltKategoriler(tekilAltKategorileriAyarla(fbAlt));
+          const islenmis = tekilAltKategorileriAyarla(fbAlt);
+          setAltKategoriler(islenmis);
+          onbellegeVeriYaz('alt_kategoriler', islenmis);
         }
         setYukleniyor(false);
       },

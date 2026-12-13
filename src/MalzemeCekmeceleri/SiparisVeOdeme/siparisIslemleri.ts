@@ -17,6 +17,7 @@ import {
 import { mutfakAdiniCoz, siparisPatronBildirimiGonder } from './siparisBildirimYardimcisi';
 import { sunucuZamanDamgasiAl } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/zamanDamgasiIstemcisi';
 import { isimMaskele, telefonMaskele, mahalleAyikla } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/MetinMaskeleyici';
+import { tumOnbellegiTemizle } from '@/src/MalzemeCekmeceleri/sistemOnbellekServisi';
 
 export interface YeniSiparisGirdisi {
   musteriId: string;
@@ -228,6 +229,7 @@ export async function veritabaninaSiparisOlustur(
 
   // 2. Veritabanı kaydı onaylandıktan sonra yerel depo, kupon ve canlı bildirimleri işle
   yerelSiparisKaydet(yeniSiparisKaydi);
+  tumOnbellegiTemizle();
 
   if (girdi.kuponKodu) {
     await kuponuKullanildiOlarakIsaretle(girdi.kuponKodu, girdi.musteriTelefon);

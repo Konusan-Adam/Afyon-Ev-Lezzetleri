@@ -19,9 +19,38 @@ function gorselSihirliBaytGecerliMi(tampon: Buffer): boolean {
   return jpeg || png || gif || webp;
 }
 
+function turkceMetinDosyaAdiYap(baslik?: string, klasor: string = 'yemekler'): string {
+  const simdi = Math.floor(Date.now() / 1000);
+  const metin = (baslik || '').trim();
+  if (!metin) return `afyon-${klasor}-${simdi}.webp`;
+
+  const harfHaritasi: Record<string, string> = {
+    'ç': 'c', 'Ç': 'c',
+    'ğ': 'g', 'Ğ': 'g',
+    'ı': 'i', 'I': 'i', 'İ': 'i', 'i': 'i',
+    'ö': 'o', 'Ö': 'o',
+    'ş': 's', 'Ş': 's',
+    'ü': 'u', 'Ü': 'u',
+  };
+
+  let donusmus = '';
+  for (let i = 0; i < metin.length; i++) {
+    const k = metin[i];
+    donusmus += harfHaritasi[k] !== undefined ? harfHaritasi[k] : k;
+  }
+
+  const slug = donusmus
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+  return `afyon-${slug || klasor}-${simdi}.webp`;
+}
+
 // Görsel Yükleme için Güvenli Sunucu Köprüsü
 router.post('/gorsel-yukle', async (req, res) => {
-  const { resimBase64, dosyaAdi, klasor = 'yemekler' } = req.body || {};
+  const { resimBase64, dosyaAdi, baslik, klasor = 'yemekler' } = req.body || {};
 
   if (!resimBase64 || typeof resimBase64 !== 'string') {
     return res.status(400).json({ basarili: false, hata: 'Resim verisi eksik veya geçersiz.' });
@@ -43,11 +72,11 @@ router.post('/gorsel-yukle', async (req, res) => {
       return res.status(400).json({ basarili: false, hata: 'Sadece geçerli JPEG, PNG, WebP veya GIF görseller yüklenebilir.' });
     }
 
-    const varsayilanAd = `afyon_${temizKlasor}_${Date.now()}.webp`;
-    const temizDosyaAdi =
-      typeof dosyaAdi === 'string' && dosyaAdi.trim() && GECERLI_DOSYA_ADI.test(dosyaAdi.trim())
-        ? dosyaAdi.trim().slice(0, 120)
-        : varsayilanAd;
+    const temizDosyaAdi = baslik && typeof baslik === 'string' && baslik.trim()
+      ? turkceMetinDosyaAdiYap(baslik, temizKlasor)
+      : typeof dosyaAdi === 'string' && dosyaAdi.trim() && GECERLI_DOSYA_ADI.test(dosyaAdi.trim())
+      ? dosyaAdi.trim().slice(0, 120)
+      : turkceMetinDosyaAdiYap(undefined, temizKlasor);
 
     const form = new FormData();
     form.append('dosya', resimTampon, {

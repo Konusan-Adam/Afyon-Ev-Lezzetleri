@@ -112,6 +112,7 @@ export const MobilKesfetPenceresi: React.FC<MobilKesfetPenceresiOzellikleri> = (
                 <img
                   src={kat.resimUrl}
                   alt={kat.baslik}
+                  loading="lazy"
                   className="w-10 h-10 object-contain drop-shadow-sm group-hover:scale-105 transition-transform"
                   referrerPolicy="no-referrer"
                 />

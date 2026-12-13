@@ -16,7 +16,7 @@ export const MesajBaloncugu: React.FC<MesajBaloncuguProps> = ({ mesaj, onSecim }
       <div className={`flex gap-2 max-w-[88%] ${kullaniciMi ? 'flex-row-reverse' : 'flex-row'}`}>
         {!kullaniciMi && (
           <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-amber-400/60 shadow-xs mt-1 bg-stone-900">
-            <img src="/marka_logosu.jpg" alt="Logo" className="w-full h-full object-cover" />
+            <img src="/marka_logosu.jpg" alt="Afyon Ev Lezzetleri" loading="lazy" className="w-full h-full object-cover" />
           </div>
         )}
 

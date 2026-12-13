@@ -198,6 +198,7 @@ export const AramaKategoriPaneli: React.FC<AramaKategoriPaneliProps> = ({
                     <img
                       src={gorselSrc}
                       alt={kat.ad}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                       onError={(e) => {

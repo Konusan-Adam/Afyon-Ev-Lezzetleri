@@ -34,6 +34,7 @@ export const MesajUrunKarti: React.FC<MesajUrunKartiProps> = ({ yemek }) => {
         <img
           src={yemek.gorsel_url || '/marka_logosu.jpg'}
           alt={yemek.baslik}
+          loading="lazy"
           className="w-full h-full object-cover"
         />
         {azStokMu && (

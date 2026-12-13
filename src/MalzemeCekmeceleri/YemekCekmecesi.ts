@@ -2,16 +2,23 @@ import { useState, useEffect, useMemo } from 'react';
 import { YemekTipi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { ortakKoleksiyonDinle, anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
+import { onbellektenVeriAl, onbellegeVeriYaz } from '@/src/MalzemeCekmeceleri/sistemOnbellekServisi';
 
 export const useYemekler = (secilenKategoriSlug?: string) => {
-  const baslangic = anlikOrtakKoleksiyonVerisiAl<YemekTipi>('yemekler');
+  const onbellektekiVeri = onbellektenVeriAl<YemekTipi>('yemekler');
+  const baslangic = onbellektekiVeri || anlikOrtakKoleksiyonVerisiAl<YemekTipi>('yemekler');
+  
   const [tumYemekler, setTumYemekler] = useState<YemekTipi[]>(baslangic || []);
-  const [yukleniyor, setYukleniyor] = useState(baslangic === null);
+  const [yukleniyor, setYukleniyor] = useState(baslangic === null || baslangic.length === 0);
   const [hata] = useState<string | null>(null);
 
   useEffect(() => {
+    if (onbellektekiVeri && onbellektekiVeri.length > 0) {
+      setYukleniyor(false);
+    }
+
     if (!canliFirebaseAktifMi()) {
-      setTumYemekler([]);
+      if (!onbellektekiVeri) setTumYemekler([]);
       setYukleniyor(false);
       return;
     }
@@ -19,7 +26,10 @@ export const useYemekler = (secilenKategoriSlug?: string) => {
     return ortakKoleksiyonDinle<YemekTipi>(
       'yemekler',
       (guncelFb) => {
-        setTumYemekler(guncelFb || []);
+        if (guncelFb && guncelFb.length > 0) {
+          setTumYemekler(guncelFb);
+          onbellegeVeriYaz('yemekler', guncelFb);
+        }
         setYukleniyor(false);
       },
       300

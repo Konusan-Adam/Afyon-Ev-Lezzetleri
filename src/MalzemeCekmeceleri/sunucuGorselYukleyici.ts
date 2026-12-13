@@ -26,6 +26,43 @@ function dosyaGorselMi(dosya: File): boolean {
 }
 
 /**
+ * Türkçe karakterleri arındırarak SEO uyumlu küçük harf ve tireli dosya adı üretir.
+ * Örneğin: "Ev Yapımı Haşhaşlı Bükme" -> "afyon-ev-yapimi-hashasli-bukme-1795987032.webp"
+ */
+export function turkceSlugVeDosyaAdiUret(baslikVeyaAd?: string, klasor: GorselKlasorTipi = 'yemekler'): string {
+  const simdi = Math.floor(Date.now() / 1000);
+  const hamMetin = (baslikVeyaAd || '').trim();
+
+  if (!hamMetin) {
+    return `afyon-${klasor}-${simdi}.webp`;
+  }
+
+  const harfHaritasi: Record<string, string> = {
+    'ç': 'c', 'Ç': 'c',
+    'ğ': 'g', 'Ğ': 'g',
+    'ı': 'i', 'I': 'i', 'İ': 'i', 'i': 'i',
+    'ö': 'o', 'Ö': 'o',
+    'ş': 's', 'Ş': 's',
+    'ü': 'u', 'Ü': 'u',
+  };
+
+  let donusmus = '';
+  for (let i = 0; i < hamMetin.length; i++) {
+    const k = hamMetin[i];
+    donusmus += harfHaritasi[k] !== undefined ? harfHaritasi[k] : k;
+  }
+
+  const slug = donusmus
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+  const nihaiSlug = slug || klasor;
+  return `afyon-${nihaiSlug}-${simdi}.webp`;
+}
+
+/**
  * Görsel URL'sini tarayıcıda SSL ve karma içerik sorunlarına takılmadan
  * güvenli bir şekilde görüntülenecek yerel köprüye veya orijinal adrese dönüştürür.
  */
@@ -44,14 +81,18 @@ export function gorselUrlGuvenliYap(url?: string): string {
 
 /**
  * Görseli istemci tarafında WebP formatına dönüştürüp doğrudan cPanel sunucusuna aktarır.
+ * baslikVeyaAd parametresi verilirse dosya adı afyon-urun-adi-timestamp.webp şeklinde SEO uyumlu kaydedilir.
  */
 export async function sunucuyaGorselYukle(
   dosya: File,
-  klasor: GorselKlasorTipi = 'yemekler'
+  klasor: GorselKlasorTipi = 'yemekler',
+  baslikVeyaAd?: string
 ): Promise<YuklemeSonucu> {
   if (!dosyaGorselMi(dosya)) {
     return { basarili: false, hata: 'Lütfen geçerli bir görsel dosyası seçin (PNG, JPG, WEBP).' };
   }
+
+  const nihaiHedefDosyaAdi = turkceSlugVeDosyaAdiUret(baslikVeyaAd, klasor);
 
   // 1. Görseli optimize et (Canvas -> WebP Blob & Base64)
   const optimizasyonSonucu = await new Promise<{ blob: Blob; veriUrl: string; dosyaAdi: string } | null>((resolve) => {
@@ -89,7 +130,7 @@ export async function sunucuyaGorselYukle(
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(resim, 0, 0, genislik, yukseklik);
 
-        const optimizeDosyaAdi = `afyon_${klasor}_${Date.now()}.webp`;
+        const optimizeDosyaAdi = nihaiHedefDosyaAdi;
         const veriUrl = tuval.toDataURL('image/webp', 0.85);
 
         tuval.toBlob(
@@ -114,7 +155,7 @@ export async function sunucuyaGorselYukle(
   });
 
   const yuklenecekDosya = optimizasyonSonucu?.blob || dosya;
-  const nihaiDosyaAdi = optimizasyonSonucu?.dosyaAdi || `afyon_${klasor}_${Date.now()}_${dosya.name}`;
+  const nihaiDosyaAdi = optimizasyonSonucu?.dosyaAdi || nihaiHedefDosyaAdi;
   const base64Verisi = optimizasyonSonucu?.veriUrl;
 
   // 1. ÖNCELİK: Doğrudan DirectAdmin cPanel sunucusuna POST (CORS & WebP uyumlu)
@@ -122,6 +163,9 @@ export async function sunucuyaGorselYukle(
     const formVerisi = new FormData();
     formVerisi.append('dosya', yuklenecekDosya, nihaiDosyaAdi);
     formVerisi.append('klasor', klasor);
+    if (baslikVeyaAd) {
+      formVerisi.append('baslik', baslikVeyaAd);
+    }
 
     const dogrudanYanit = await fetch('https://yedek.pazarafyon.com.tr/yukle.php', {
       method: 'POST',

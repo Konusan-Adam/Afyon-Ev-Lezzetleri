@@ -59,6 +59,7 @@ export const MasaustuUstSepetBari: React.FC = () => {
             <img
               src={urunGorsel}
               alt={urunBaslik}
+              loading="lazy"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = '/marka_logosu.jpg';
               }}

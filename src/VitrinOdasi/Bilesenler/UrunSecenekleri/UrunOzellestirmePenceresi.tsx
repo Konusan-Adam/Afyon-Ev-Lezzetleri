@@ -140,6 +140,7 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
             <img
               src={gorselSrc}
               alt={yemek.baslik}
+              loading="lazy"
               onClick={() => setTamEkranGorselAcik(true)}
               className="w-full h-full object-cover cursor-zoom-in"
               referrerPolicy="no-referrer"

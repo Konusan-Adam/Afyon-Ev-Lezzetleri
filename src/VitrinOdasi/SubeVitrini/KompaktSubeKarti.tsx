@@ -30,6 +30,7 @@ export const KompaktSubeKarti: React.FC<KompaktSubeKartiProps> = ({
         <img
           src={gorsel}
           alt={sube.ad}
+          loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {
             (e.target as HTMLImageElement).src = '/marka_logosu.jpg';

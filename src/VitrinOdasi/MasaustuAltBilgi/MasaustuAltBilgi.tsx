@@ -155,6 +155,7 @@ export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc
                 <img
                   src={gorselUrlGuvenliYap(ayar.logoUrl) || '/marka_logosu.jpg'}
                   alt={ayar.sirketUnvani}
+                  loading="lazy"
                   className="w-full h-full object-cover rounded-xl"
                   onError={(e) => {
                     // Fallback to default if image fails to load

@@ -58,6 +58,7 @@ export const MobilKategoriModal: React.FC<MobilKategoriModalProps> = ({
                 <img 
                   src={gorselUrlGuvenliYap(kategori.resim_url)} 
                   alt={kategori.ad} 
+                  loading="lazy"
                   className="w-10 h-10 object-contain drop-shadow-[0_4px_8px_rgba(251,191,36,0.3)]" 
                 />
               ) : (
@@ -148,7 +149,7 @@ export const MobilKategoriModal: React.FC<MobilKategoriModalProps> = ({
                       <div className="flex items-center gap-2.5 truncate">
                         {alt.resim_url ? (
                           <div className="w-6 h-6 rounded-full bg-purple-950 border border-amber-400/50 flex items-center justify-center overflow-hidden shrink-0">
-                            <img src={gorselUrlGuvenliYap(alt.resim_url)} alt={alt.ad} className="w-5 h-5 object-contain" />
+                            <img src={gorselUrlGuvenliYap(alt.resim_url)} alt={alt.ad} loading="lazy" className="w-5 h-5 object-contain" />
                           </div>
                         ) : alt.ikon ? (
                           <span className="text-sm shrink-0">{alt.ikon}</span>

@@ -34,6 +34,7 @@ export const SepetUrunSatiri: React.FC<SepetUrunSatiriOzellikleri> = ({ eleman }
       <img
         src={gorselUrl}
         alt={yemekAdi}
+        loading="lazy"
         className="w-12 h-12 rounded-lg object-cover border border-[#521E5C] shrink-0 bg-[#290F30]"
         referrerPolicy="no-referrer"
         onError={(e) => {
