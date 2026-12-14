@@ -13,7 +13,6 @@ export const ANLIK_FIREBASE_KOLEKSIYONLARI = new Set<string>([
   'ortak_sepet_katilimcilari',
   'sepet_elemanlari',
   'patron_bildirimleri',
-  'canli_trafik',
 ]);
 
 function ortamDegiskeniOku(anahtar: string): string | undefined {

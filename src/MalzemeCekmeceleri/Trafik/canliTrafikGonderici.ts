@@ -1,6 +1,3 @@
-import { doc, setDoc } from 'firebase/firestore';
-import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonIcinPhpApiKullan } from '@/src/veritabani/VeritabaniModu';
 import { cihazVeBotBilgisiTopla } from './cihazVeBotAnalizi';
 import {
   EtkilesimTipi,
@@ -13,7 +10,7 @@ import {
 export type TrafikOlayi = 'giris' | 'sayfa' | 'nabiz' | 'cikis';
 
 const VARSAYILAN_TRAFIK_URL =
-  'https://ais-pre-ixp2vkhfb35yhfpjwym6ig-546261314622.europe-west2.run.app/api/trafik/bildir';
+  'https://api.afyonevlezzetleri.com.tr/api.php?islem=belge_kaydet&koleksiyon=canli_trafik';
 const TOPLU_YAZIM_ARALIGI_MS = 6500;
 
 let kuyrukZamanlayici: number | null = null;
@@ -80,16 +77,6 @@ function topluPaketiGonder(olay: TrafikOlayi, cikisMi: boolean): void {
       cikisMs: olay === 'cikis' ? simdi : undefined,
       olay,
     });
-
-    if (!koleksiyonIcinPhpApiKullan('canli_trafik')) {
-      try {
-        void setDoc(doc(firebaseVeritabani, 'canli_trafik', oturum.oturumId), yuk, {
-          merge: true,
-        }).catch(() => {});
-      } catch {
-        // Hata veya kota durumunda vitrin çalışmaya devam eder
-      }
-    }
 
     const hedefUrl = hedefTrafikAdresiAl();
     const govde = JSON.stringify(yuk);

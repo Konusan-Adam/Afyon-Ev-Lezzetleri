@@ -197,16 +197,25 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     }
   }, [telefon, aktifKullanici]);
 
-  // Açılışta varsa önceki misafir telefon ve ismini getir
+  // Açılışta varsa önceki misafir telefon, isim ve adres detaylarını profillerden getir
   useEffect(() => {
     if (!aktifKullanici && !telefon) {
       const kayitliSonTel = localStorage.getItem('afyon_son_misafir_telefon') || '';
-      const kayitliSonAd = localStorage.getItem('afyon_son_misafir_ad') || '';
       if (kayitliSonTel) {
         setTelefon(kayitliSonTel);
-      }
-      if (kayitliSonAd && !adSoyad) {
-        setAdSoyad(kayitliSonAd);
+        const profillerHam = localStorage.getItem('afyon_misafir_profilleri_v1');
+        if (profillerHam) {
+          try {
+            const profiller = JSON.parse(profillerHam);
+            const profil = profiller[kayitliSonTel];
+            if (profil) {
+              if (profil.ad_soyad && !adSoyad) setAdSoyad(profil.ad_soyad);
+              if (profil.son_acik_adres && !acikAdres) setAcikAdres(profil.son_acik_adres);
+              if (profil.son_bina_daire && !binaDaireNo) setBinaDaireNo(profil.son_bina_daire);
+              if (profil.son_mahalle && !seciliMahalle) setSeciliMahalle(profil.son_mahalle);
+            }
+          } catch {}
+        }
       }
     }
   }, [aktifKullanici]);

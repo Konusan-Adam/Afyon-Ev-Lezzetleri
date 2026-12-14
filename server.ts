@@ -4,9 +4,12 @@ import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
+import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use(guvenlikBasliklariAraKatmani);
 
 function originIzinliMi(origin?: string): boolean {
   if (!origin) return true;
@@ -57,6 +60,27 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Hız Sınırlamaları (Brute-Force ve İstek Taşkını Koruması)
+const kullaniciHizSiniri = hizSiniriOlustur({
+  pencereMs: 5 * 60 * 1000,
+  maksIstek: 25,
+  mesaj: 'Çok fazla giriş veya güvenlik denemesi yapıldı. Lütfen birkaç dakika bekleyiniz.',
+});
+const odemeHizSiniri = hizSiniriOlustur({
+  pencereMs: 5 * 60 * 1000,
+  maksIstek: 30,
+  mesaj: 'Çok fazla ödeme isteği gönderildi. Lütfen kısa süre sonra tekrar deneyiniz.',
+});
+const genelApiHizSiniri = hizSiniriOlustur({
+  pencereMs: 5 * 60 * 1000,
+  maksIstek: 60,
+});
+
+app.use('/api/kullanici', kullaniciHizSiniri);
+app.use('/api/paytr/token', odemeHizSiniri);
+app.use('/api/gorsel-yukle', genelApiHizSiniri);
+app.use('/api/yapay-zeka', genelApiHizSiniri);
 
 // Modüler Rotalar
 app.use('/api', gorselSunucu);

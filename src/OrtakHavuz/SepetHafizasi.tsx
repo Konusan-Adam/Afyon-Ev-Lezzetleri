@@ -187,7 +187,24 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [sepetiHaritalaVeGuncelle]);
 
+  const [sepetDinlemeAktif, setSepetDinlemeAktif] = useState<boolean>(false);
+
   useEffect(() => {
+    const aktifKullaniciVar = Boolean(aktifKullanici?.kimlik);
+    const yerelSepetDolu = (() => {
+      try {
+        const ham = typeof window !== 'undefined' ? localStorage.getItem('afyon_yerel_sepet_v1') : null;
+        return Boolean(ham && JSON.parse(ham)?.length > 0);
+      } catch {
+        return false;
+      }
+    })();
+
+    if (!aktifKullaniciVar && !yerelSepetDolu && !sepetDinlemeAktif) {
+      setYukleniyor(false);
+      return;
+    }
+
     setYukleniyor(true);
     const abonelikCikarSepet = koleksiyonuFiltreliDinle<SepetElemani>(
       'sepet_elemanlari',
@@ -203,7 +220,7 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => {
       abonelikCikarSepet();
     };
-  }, [musteriId, sepetiHaritalaVeGuncelle]);
+  }, [musteriId, sepetiHaritalaVeGuncelle, aktifKullanici?.kimlik, sepetDinlemeAktif]);
 
   const sepeteEkle = async (
     mutfakId: string,
@@ -212,6 +229,7 @@ export const SepetSaglayici: React.FC<{ children: React.ReactNode }> = ({ childr
     birimFiyat: number,
     ekBilgiler?: SepetEkBilgileri
   ): Promise<boolean> => {
+    setSepetDinlemeAktif(true);
     const bagliMutfak = mutfaklarState.find((m) => m.id === mutfakId || m.kimlik === mutfakId);
     const molaBilgisi = mutfakMolaDurumuGetir(bagliMutfak);
     if (molaBilgisi.siparisEngelliMi) {

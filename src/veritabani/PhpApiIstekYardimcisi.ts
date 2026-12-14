@@ -23,6 +23,17 @@ export function tanimsizAlanlariTemizle<T>(obj: T): T {
   return sonuc as T;
 }
 
+function sunucuPhpApiBasliklari(ekBasliklar: Record<string, string> = {}): Record<string, string> {
+  const basliklar: Record<string, string> = { ...ekBasliklar };
+  if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env) {
+    const gizliAnahtar = process.env.PHP_API_GIZLI_ANAHTARI?.trim();
+    if (gizliAnahtar) {
+      basliklar['X-Api-Key'] = gizliAnahtar;
+    }
+  }
+  return basliklar;
+}
+
 export async function phpGetIstegi<T = unknown>(
   islem: string,
   parametreler: Record<string, string | number> = {}
@@ -35,6 +46,7 @@ export async function phpGetIstegi<T = unknown>(
 
   const yanit = await fetch(`${phpApiAdresiAl()}?${arama.toString()}`, {
     method: 'GET',
+    headers: sunucuPhpApiBasliklari(),
     cache: 'no-store',
   });
   return (await yanit.json()) as PhpApiYaniti<T>;
@@ -47,7 +59,7 @@ export async function phpPostIstegi<T = unknown>(
   const temizGovde = tanimsizAlanlariTemizle(govde);
   const yanit = await fetch(`${phpApiAdresiAl()}?islem=${encodeURIComponent(islem)}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: sunucuPhpApiBasliklari({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(temizGovde),
     cache: 'no-store',
   });

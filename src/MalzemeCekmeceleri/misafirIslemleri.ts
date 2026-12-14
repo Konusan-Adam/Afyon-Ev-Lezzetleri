@@ -3,6 +3,7 @@ import { belgeGetir, belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServ
 import { veritabaninaYeniAdresEkle } from '@/src/MalzemeCekmeceleri/AdresVeKonum/adresIslemleri';
 
 export interface MisafirProfili {
+  id: string;
   telefon: string;
   ad_soyad: string;
   son_mahalle?: string;
@@ -14,6 +15,7 @@ export interface MisafirProfili {
 }
 
 const YEREL_MISAFIR_DEPOSU = 'afyon_misafir_profilleri_v1';
+const SON_MISAFIR_TELEFON_ANAHTARI = 'afyon_son_misafir_telefon';
 
 export function yerelMisafirleriGetir(): Record<string, MisafirProfili> {
   try {
@@ -28,6 +30,23 @@ export function yerelMisafirKaydet(profil: MisafirProfili) {
     const mevcutlar = yerelMisafirleriGetir();
     mevcutlar[profil.telefon] = profil;
     localStorage.setItem(YEREL_MISAFIR_DEPOSU, JSON.stringify(mevcutlar));
+    localStorage.setItem(SON_MISAFIR_TELEFON_ANAHTARI, profil.telefon);
+  } catch {}
+}
+
+export function sonMisafirTelefonGetir(): string {
+  try {
+    return localStorage.getItem(SON_MISAFIR_TELEFON_ANAHTARI) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function misafirBilgileriniTemizle(): void {
+  try {
+    localStorage.removeItem(SON_MISAFIR_TELEFON_ANAHTARI);
+    localStorage.removeItem('afyon_misafir_secili_adres');
+    localStorage.removeItem('afyon_aktif_secili_mahalle');
   } catch {}
 }
 
@@ -70,6 +89,7 @@ export async function misafirProfiliniKaydetVeGuncelle(
   const yeniToplam = (mevcut?.toplam_siparis_sayisi || 0) + 1;
 
   const profil: MisafirProfili = {
+    id: `misafir_${temiz}`,
     telefon: temiz,
     ad_soyad: girdi.adSoyad,
     son_mahalle: girdi.mahalle || mevcut?.son_mahalle,

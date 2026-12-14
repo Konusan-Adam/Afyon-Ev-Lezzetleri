@@ -134,9 +134,7 @@ function abonelikleriKur(kanal: SiparisKanalDurumu) {
         haritadanYayinla(kanal);
       })
     );
-  }
-
-  if (telVaryantlari.length > 0) {
+  } else if (telVaryantlari.length > 0) {
     kanal.abonelikler.push(
       koleksiyonCokluFiltreliDinle<any>('siparisler', 'musteri_telefon', telVaryantlari, (v) => {
         kanal.genelKaynakHaritasi.set('tel', v || []);
@@ -149,9 +147,7 @@ function abonelikleriKur(kanal: SiparisKanalDurumu) {
         haritadanYayinla(kanal);
       })
     );
-  }
-
-  if (yerelIds.length > 0) {
+  } else if (yerelIds.length > 0) {
     kanal.abonelikler.push(
       koleksiyonBelgeIdleriyleDinle<any>('siparisler', yerelIds, (v) => {
         kanal.genelKaynakHaritasi.set('yerel', v || []);
@@ -190,12 +186,10 @@ export async function musteriSiparisleriniYenile(musteriId?: string, musteriTele
     if (gecerliMusteriId && musteriId) {
       genelSorgular.push(koleksiyonSorgulaGetir<any>('siparisler', 'musteri_id', musteriId, 50));
       subeSorgular.push(koleksiyonSorgulaGetir<SubeSiparisi>('sube_siparisleri', 'musteri_id', musteriId, 50));
-    }
-    if (telVaryantlari.length > 0) {
+    } else if (telVaryantlari.length > 0) {
       genelSorgular.push(koleksiyonCokluSorgulaGetir<any>('siparisler', 'musteri_telefon', telVaryantlari, 50));
       subeSorgular.push(koleksiyonCokluSorgulaGetir<SubeSiparisi>('sube_siparisleri', 'musteri_telefon', telVaryantlari, 50));
-    }
-    if (yerelIds.length > 0) {
+    } else if (yerelIds.length > 0) {
       genelSorgular.push(koleksiyonBelgeIdleriyleGetir<any>('siparisler', yerelIds, 10));
       subeSorgular.push(koleksiyonBelgeIdleriyleGetir<SubeSiparisi>('sube_siparisleri', yerelIds, 10));
     }

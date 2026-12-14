@@ -92,7 +92,7 @@ export const TeslimatSaglayici: React.FC<{ children: React.ReactNode }> = ({ chi
         setSeciliAdres(null);
       }
     } else {
-      // Misafir Durumu: Misafirin yerel olarak seçtiği adres var mı?
+      // Misafir Durumu: Son misafir telefonuna ait profil adresini yerel profillerden yükle
       try {
         const misafirAdresiHam = localStorage.getItem('afyon_misafir_secili_adres');
         if (misafirAdresiHam) {
@@ -100,8 +100,35 @@ export const TeslimatSaglayici: React.FC<{ children: React.ReactNode }> = ({ chi
           setSeciliAdres(misafirAdresi);
           setAdresListesi([misafirAdresi]);
         } else {
-          setSeciliAdres(null);
-          setAdresListesi([]);
+          const sonTel = localStorage.getItem('afyon_son_misafir_telefon');
+          const profillerHam = localStorage.getItem('afyon_misafir_profilleri_v1');
+          if (sonTel && profillerHam) {
+            const profiller = JSON.parse(profillerHam);
+            const profil = profiller[sonTel];
+            if (profil && profil.son_acik_adres) {
+              const otomatikAdres: MusteriAdresi = {
+                kimlik: `misafir_${sonTel}`,
+                musteri_kimligi: `misafir_${sonTel}`,
+                baslik: 'Son Teslimat Adresi',
+                mahalle: profil.son_mahalle || 'Merkez',
+                adres_tarifi: profil.son_bina_daire ? `${profil.son_acik_adres} (Bina/Daire: ${profil.son_bina_daire})` : profil.son_acik_adres,
+                telefon: sonTel,
+                bina_no: profil.son_bina_daire || '1',
+                daire_no: profil.son_bina_daire || '1',
+                enlem: 38.7569,
+                boylam: 30.5401,
+                varsayilan_mi: true
+              };
+              setSeciliAdres(otomatikAdres);
+              setAdresListesi([otomatikAdres]);
+            } else {
+              setSeciliAdres(null);
+              setAdresListesi([]);
+            }
+          } else {
+            setSeciliAdres(null);
+            setAdresListesi([]);
+          }
         }
       } catch {
         setSeciliAdres(null);

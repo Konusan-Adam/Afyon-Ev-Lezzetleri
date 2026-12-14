@@ -1,5 +1,11 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import {
+  getFirestore,
+  initializeFirestore,
+  doc,
+  getDocFromServer,
+  type Firestore,
+} from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { hibritModuAktifMi, phpApiModuAktifMi } from './VeritabaniModu';
@@ -7,7 +13,19 @@ import { phpSaglikKontrolu } from './PhpApiIstekYardimcisi';
 
 const firebaseUygulamasi = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-export const db = getFirestore(firebaseUygulamasi, firebaseConfig.firestoreDatabaseId);
+function firestoreIstemcisiOlustur(uygulama: FirebaseApp): Firestore {
+  try {
+    const ayarlar =
+      typeof window !== 'undefined'
+        ? { experimentalForceLongPolling: true, ignoreUndefinedProperties: true }
+        : { ignoreUndefinedProperties: true };
+    return initializeFirestore(uygulama, ayarlar, firebaseConfig.firestoreDatabaseId);
+  } catch {
+    return getFirestore(uygulama, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = firestoreIstemcisiOlustur(firebaseUygulamasi);
 export const firebaseVeritabani = db;
 export const auth = getAuth(firebaseUygulamasi);
 
