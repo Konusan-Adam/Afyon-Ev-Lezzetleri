@@ -1,6 +1,6 @@
 export type VeritabaniKaynagi = 'firebase' | 'php_api' | 'hibrit';
 
-const VARSAYILAN_VERITABANI_KAYNAGI: VeritabaniKaynagi = 'hibrit';
+const VARSAYILAN_VERITABANI_KAYNAGI: VeritabaniKaynagi = 'php_api';
 const VARSAYILAN_PHP_API_ADRESI = 'https://api.afyonevlezzetleri.com.tr/api.php';
 
 export const ANLIK_FIREBASE_KOLEKSIYONLARI = new Set<string>([

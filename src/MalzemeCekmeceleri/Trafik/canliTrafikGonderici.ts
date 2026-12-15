@@ -78,8 +78,20 @@ function topluPaketiGonder(olay: TrafikOlayi, cikisMi: boolean): void {
       olay,
     });
 
-    const hedefUrl = hedefTrafikAdresiAl();
-    const govde = JSON.stringify(yuk);
+    const hedefTabanUrl = hedefTrafikAdresiAl();
+    const ayirici = hedefTabanUrl.includes('?') ? '&' : '?';
+    const hedefUrl = hedefTabanUrl.includes('api.php')
+      ? `${hedefTabanUrl}${ayirici}belge_id=${encodeURIComponent(oturum.oturumId)}`
+      : hedefTabanUrl;
+    const gonderilecekYuk = hedefTabanUrl.includes('api.php')
+      ? {
+          koleksiyon: 'canli_trafik',
+          belge_id: oturum.oturumId,
+          veri: yuk,
+          birlestir: true,
+        }
+      : yuk;
+    const govde = JSON.stringify(gonderilecekYuk);
 
     if (cikisMi && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const veri = new Blob([govde], { type: 'text/plain;charset=UTF-8' });

@@ -1,9 +1,11 @@
+import 'dotenv/config';
 import express from 'express';
 import gorselSunucu from './src/SunucuIsleri/GorselSunucu';
 import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
+import phpApiKopruSunucu from './src/SunucuIsleri/PhpApiKopruSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
 
 const app = express();
@@ -59,6 +61,7 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '50mb' }));
+app.use(express.text({ type: 'text/plain', limit: '2mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Hız Sınırlamaları (Brute-Force ve İstek Taşkını Koruması)
@@ -88,6 +91,7 @@ app.use('/api', yapayZekaSunucu);
 app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
 app.use('/api', kullaniciGuvenlikSunucu);
+app.use('/api', phpApiKopruSunucu);
 
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {
@@ -97,6 +101,7 @@ if (process.env.NODE_ENV !== 'production') {
       middlewareMode: true,
       hmr: false,
       ws: false,
+      watch: null,
     },
     appType: 'spa',
   });
@@ -122,6 +127,11 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 function bayrakDegeriAl(bayrak: string): string | undefined {
+  const esitlikOneki = `${bayrak}=`;
+  const esitlikArg = process.argv.find((arg) => arg.startsWith(esitlikOneki));
+  if (esitlikArg) {
+    return esitlikArg.slice(esitlikOneki.length) || undefined;
+  }
   const sira = process.argv.indexOf(bayrak);
   return sira !== -1 && process.argv[sira + 1] ? process.argv[sira + 1] : undefined;
 }

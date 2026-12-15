@@ -27,6 +27,23 @@ $HASSAS_KOLEKSIYONLAR = [
     'hukuki_onay_loglari'
 ];
 
+$MUSTERI_YAZABILIR_KOLEKSIYONLAR = [
+    'canli_trafik',
+    'sepet_elemanlari',
+    'ortak_sepetler',
+    'ortak_sepet_elemanlari',
+    'ortak_sepet_katilimcilari',
+    'kacirilan_siparisler',
+    'siparisler',
+    'sube_siparisleri',
+    'musteri_adresleri',
+    'misafir_kullanicilar',
+    'musteri_favorileri',
+    'degerlendirmeler',
+    'patron_bildirimleri',
+    'kupon_kullanimlari'
+];
+
 $HERKESE_ACIK_KATALOG = [
     'kategoriler',
     'alt_kategoriler',
@@ -111,6 +128,15 @@ if (!is_array($govde)) {
 $islem = isset($_GET['islem']) ? $_GET['islem'] : (isset($govde['islem']) ? $govde['islem'] : '');
 $koleksiyon = isset($_GET['koleksiyon']) ? $_GET['koleksiyon'] : (isset($govde['koleksiyon']) ? $govde['koleksiyon'] : '');
 $belgeId = isset($_GET['belge_id']) ? $_GET['belge_id'] : (isset($govde['belge_id']) ? $govde['belge_id'] : '');
+if ($belgeId === '' && $koleksiyon === 'canli_trafik') {
+    if (isset($govde['oturumId'])) {
+        $belgeId = (string)$govde['oturumId'];
+    } elseif (isset($govde['id'])) {
+        $belgeId = (string)$govde['id'];
+    } elseif (isset($govde['veri']['oturumId'])) {
+        $belgeId = (string)$govde['veri']['oturumId'];
+    }
+}
 $maks = isset($_GET['maks']) ? (int)$_GET['maks'] : (isset($govde['maks']) ? (int)$govde['maks'] : 300);
 if ($maks <= 0) $maks = 300;
 if ($maks > 1000) $maks = 1000;
@@ -138,15 +164,16 @@ try {
     }
 
     // Katı güvenlik modu açıksa:
-    // - Yazma, silme ve stok düşme işlemleri yalnızca geçerli X-Api-Key ile yapılabilir.
-    // - Katalog dışındaki tüm koleksiyon okumaları da X-Api-Key gerektirir.
+    // - Hassas koleksiyonlar (yönetim, kasa, ödeme, hakediş vb.) yalnızca geçerli X-Api-Key ile erişilebilir.
+    // - Müşteri yazabilir koleksiyonları (sepet, sipariş, adres vb.) doğrudan müşteri akışında yazılabilir.
+    // - Stok düşme/iade ve diğer koleksiyonlara yazma işlemleri sunucu yetki anahtarı gerektirir.
     if ($KATI_GUVENLIK_MODU && !$yetkiliSunucuMu) {
-        $yazmaIslemiMi = in_array($islem, ['belge_kaydet', 'belge_ekle', 'belge_sil', 'sube_stok_dus', 'sube_stok_iade'], true);
-        if ($yazmaIslemiMi && $koleksiyon !== 'canli_trafik') {
-            yanitVer(["durum" => "hata", "mesaj" => "Yetkisiz yazma istegi"], 403);
-        }
-        if (in_array($koleksiyon, $HASSAS_KOLEKSIYONLAR, true) || (!in_array($koleksiyon, $HERKESE_ACIK_KATALOG, true) && $koleksiyon !== 'canli_trafik')) {
+        if (in_array($koleksiyon, $HASSAS_KOLEKSIYONLAR, true)) {
             yanitVer(["durum" => "hata", "mesaj" => "Bu koleksiyona erisim icin yetki anahtari gereklidir"], 403);
+        }
+        $yazmaIslemiMi = in_array($islem, ['belge_kaydet', 'belge_ekle', 'belge_sil', 'sube_stok_dus', 'sube_stok_iade'], true);
+        if ($yazmaIslemiMi && !in_array($koleksiyon, $MUSTERI_YAZABILIR_KOLEKSIYONLAR, true)) {
+            yanitVer(["durum" => "hata", "mesaj" => "Yetkisiz yazma istegi"], 403);
         }
     }
 
@@ -227,7 +254,9 @@ try {
         if (!gecerliBelgeIdMu($belgeId)) {
             yanitVer(["durum" => "hata", "mesaj" => "Gecersiz belge ID"], 400);
         }
-        $yeniVeri = isset($govde['veri']) && is_array($govde['veri']) ? $govde['veri'] : [];
+        $yeniVeri = isset($govde['veri']) && is_array($govde['veri'])
+            ? $govde['veri']
+            : ($koleksiyon === 'canli_trafik' && is_array($govde) ? $govde : []);
         $birlestir = true;
         if (isset($govde['birlestir'])) {
             $birlestir = $govde['birlestir'] !== false;
@@ -257,6 +286,12 @@ try {
         ");
         $kaydet->execute([$koleksiyon, $belgeId, $json]);
         $pdo->commit();
+
+        if ($koleksiyon === 'canli_trafik' && mt_rand(1, 25) === 1) {
+            try {
+                $pdo->query("DELETE FROM afy_belgeler WHERE koleksiyon = 'canli_trafik' AND guncellenme_tarihi < (NOW() - INTERVAL 24 HOUR)");
+            } catch (Exception $e) {}
+        }
 
         yanitVer(["durum" => "basarili", "id" => $belgeId]);
     }

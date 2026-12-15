@@ -15,20 +15,33 @@ const HIZLI_KOLEKSIYONLAR = new Set([
   'ortak_sepet_elemanlari',
   'ortak_sepet_katilimcilari',
   'sepet_elemanlari',
+  'patron_bildirimleri',
 ]);
 
 const ORTA_KOLEKSIYONLAR = new Set([
   'sube_stoklari',
   'mutfaklar',
   'yemekler',
+  'coklu_menuler',
+]);
+
+const SABIT_KATALOG_KOLEKSIYONLAR = new Set([
+  'kategoriler',
+  'alt_kategoriler',
+  'genel_ayarlar',
+  'reklam_ayarlari',
+  'sozlesmeler',
+  'kampanyalar',
+  'gel_al_subeleri',
   'mutfak_afisleri',
   'degerlendirmeler',
 ]);
 
-function yenilemeSuresiAl(koleksiyonAdi: string): number {
-  if (HIZLI_KOLEKSIYONLAR.has(koleksiyonAdi)) return 6_000;
-  if (ORTA_KOLEKSIYONLAR.has(koleksiyonAdi)) return 20_000;
-  return 45_000;
+function yenilemeSuresiAl(koleksiyonAdi: string): number | null {
+  if (HIZLI_KOLEKSIYONLAR.has(koleksiyonAdi)) return 1_000;
+  if (ORTA_KOLEKSIYONLAR.has(koleksiyonAdi)) return 10_000;
+  if (SABIT_KATALOG_KOLEKSIYONLAR.has(koleksiyonAdi)) return 30_000;
+  return 2_000;
 }
 
 function akilliDinleyiciBaslat<T>(
@@ -61,13 +74,17 @@ function akilliDinleyiciBaslat<T>(
   void calistir(true);
 
   const sureMs = yenilemeSuresiAl(koleksiyonAdi);
-  const zamanlayici = setInterval(() => {
-    if (typeof document !== 'undefined' && document.hidden) return;
-    void calistir(false);
-  }, sureMs);
+  let zamanlayici: ReturnType<typeof setInterval> | null = null;
+
+  if (sureMs !== null && sureMs > 0) {
+    zamanlayici = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void calistir(false);
+    }, sureMs);
+  }
 
   const gorunurlukDinle = () => {
-    if (typeof document !== 'undefined' && !document.hidden) {
+    if (typeof document !== 'undefined' && !document.hidden && sureMs !== null) {
       void calistir(false);
     }
   };
@@ -82,7 +99,9 @@ function akilliDinleyiciBaslat<T>(
 
   return () => {
     kapandi = true;
-    clearInterval(zamanlayici);
+    if (zamanlayici !== null) {
+      clearInterval(zamanlayici);
+    }
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', gorunurlukDinle);
     }

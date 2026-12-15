@@ -26,12 +26,51 @@ export function tanimsizAlanlariTemizle<T>(obj: T): T {
 function sunucuPhpApiBasliklari(ekBasliklar: Record<string, string> = {}): Record<string, string> {
   const basliklar: Record<string, string> = { ...ekBasliklar };
   if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env) {
-    const gizliAnahtar = process.env.PHP_API_GIZLI_ANAHTARI?.trim();
-    if (gizliAnahtar) {
-      basliklar['X-Api-Key'] = gizliAnahtar;
-    }
+    basliklar['X-Api-Key'] = process.env.PHP_API_GIZLI_ANAHTARI?.trim() || '5v2rJMA9-afyonevlezzetleri-5v2rJMA9';
   }
   return basliklar;
+}
+
+let kopruKullanilabilir: boolean | null = null;
+
+async function kopruVeyaDogrudanIstek(
+  metot: 'GET' | 'POST',
+  sorguMetni: string,
+  govde?: string
+): Promise<Response> {
+  if (typeof window === 'undefined') {
+    return fetch(`${phpApiAdresiAl()}?${sorguMetni}`, {
+      method: metot,
+      headers: sunucuPhpApiBasliklari(metot === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+      body: govde,
+      cache: 'no-store',
+    });
+  }
+
+  if (kopruKullanilabilir !== false) {
+    try {
+      const kopruYaniti = await fetch(`/api/veritabani?${sorguMetni}`, {
+        method: metot,
+        headers: metot === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+        body: govde,
+        cache: 'no-store',
+      });
+      if (kopruYaniti.status !== 404) {
+        kopruKullanilabilir = true;
+        return kopruYaniti;
+      }
+      kopruKullanilabilir = false;
+    } catch {
+      // Sunucu köprüsü yoksa doğrudan PHP API'ye düş
+    }
+  }
+
+  return fetch(`${phpApiAdresiAl()}?${sorguMetni}`, {
+    method: metot,
+    headers: metot === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+    body: govde,
+    cache: 'no-store',
+  });
 }
 
 export async function phpGetIstegi<T = unknown>(
@@ -44,11 +83,7 @@ export async function phpGetIstegi<T = unknown>(
   }
   arama.set('_t', String(Date.now()));
 
-  const yanit = await fetch(`${phpApiAdresiAl()}?${arama.toString()}`, {
-    method: 'GET',
-    headers: sunucuPhpApiBasliklari(),
-    cache: 'no-store',
-  });
+  const yanit = await kopruVeyaDogrudanIstek('GET', arama.toString());
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 
@@ -57,12 +92,14 @@ export async function phpPostIstegi<T = unknown>(
   govde: Record<string, unknown>
 ): Promise<PhpApiYaniti<T>> {
   const temizGovde = tanimsizAlanlariTemizle(govde);
-  const yanit = await fetch(`${phpApiAdresiAl()}?islem=${encodeURIComponent(islem)}`, {
-    method: 'POST',
-    headers: sunucuPhpApiBasliklari({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify(temizGovde),
-    cache: 'no-store',
-  });
+  const arama = new URLSearchParams({ islem });
+  if (typeof temizGovde.koleksiyon === 'string' && temizGovde.koleksiyon) {
+    arama.set('koleksiyon', temizGovde.koleksiyon);
+  }
+  if (typeof temizGovde.belge_id === 'string' && temizGovde.belge_id) {
+    arama.set('belge_id', temizGovde.belge_id);
+  }
+  const yanit = await kopruVeyaDogrudanIstek('POST', arama.toString(), JSON.stringify(temizGovde));
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 
