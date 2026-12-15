@@ -23,49 +23,13 @@ export function tanimsizAlanlariTemizle<T>(obj: T): T {
   return sonuc as T;
 }
 
-function sunucuPhpApiBasliklari(ekBasliklar: Record<string, string> = {}): Record<string, string> {
-  const basliklar: Record<string, string> = { ...ekBasliklar };
-  if (typeof window === 'undefined' && typeof process !== 'undefined' && process.env) {
-    basliklar['X-Api-Key'] = process.env.PHP_API_GIZLI_ANAHTARI?.trim() || '5v2rJMA9-afyonevlezzetleri-5v2rJMA9';
-  }
-  return basliklar;
-}
-
-let kopruKullanilabilir: boolean | null = null;
-
 async function kopruVeyaDogrudanIstek(
   metot: 'GET' | 'POST',
   sorguMetni: string,
   govde?: string
 ): Promise<Response> {
-  if (typeof window === 'undefined') {
-    return fetch(`${phpApiAdresiAl()}?${sorguMetni}`, {
-      method: metot,
-      headers: sunucuPhpApiBasliklari(metot === 'POST' ? { 'Content-Type': 'application/json' } : {}),
-      body: govde,
-      cache: 'no-store',
-    });
-  }
-
-  if (kopruKullanilabilir !== false) {
-    try {
-      const kopruYaniti = await fetch(`/api/veritabani?${sorguMetni}`, {
-        method: metot,
-        headers: metot === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
-        body: govde,
-        cache: 'no-store',
-      });
-      if (kopruYaniti.status !== 404) {
-        kopruKullanilabilir = true;
-        return kopruYaniti;
-      }
-      kopruKullanilabilir = false;
-    } catch {
-      // Sunucu köprüsü yoksa doğrudan PHP API'ye düş
-    }
-  }
-
-  return fetch(`${phpApiAdresiAl()}?${sorguMetni}`, {
+  const apiAdresi = phpApiAdresiAl() || 'https://afyonevlezzetleri.com.tr';
+  return fetch(`${apiAdresi}?${sorguMetni}`, {
     method: metot,
     headers: metot === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
     body: govde,
