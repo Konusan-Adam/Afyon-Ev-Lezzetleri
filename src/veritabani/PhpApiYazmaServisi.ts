@@ -1,6 +1,18 @@
 import { phpPostIstegi } from './PhpApiIstekYardimcisi';
 import { phpKoleksiyonDegisikligiBildir } from './PhpApiOlayVeriyolu';
 
+export interface StokDusumKalemi {
+  urunId: string;
+  adet: number;
+}
+
+export interface FcmTokenKayitBilgisi {
+  koleksiyon: 'mutfaklar' | 'gel_al_subeleri' | 'kullanicilar';
+  hedef_tablo: 'mutfaklar' | 'gel_al_subeleri' | 'kullanicilar';
+  hedef_id: string;
+  fcm_token: string;
+}
+
 export async function phpBelgeKaydet(
   koleksiyonAdi: string,
   belgeId: string,
@@ -21,6 +33,51 @@ export async function phpBelgeKaydet(
     return false;
   } catch (hata) {
     console.error(`PHP API ${koleksiyonAdi} yazma hatası:`, hata);
+    return false;
+  }
+}
+
+export async function phpSiparisOlusturAtomik(
+  koleksiyonAdi: string,
+  belgeId: string,
+  veri: Record<string, unknown>,
+  kalemler?: StokDusumKalemi[]
+): Promise<boolean> {
+  const govde: Record<string, unknown> = {
+    koleksiyon: koleksiyonAdi,
+    belge_id: belgeId,
+    veri,
+  };
+  if (Array.isArray(kalemler) && kalemler.length > 0) {
+    govde.kalemler = kalemler;
+  }
+
+  const yanit = await phpPostIstegi('siparis_olustur_atomik', govde);
+  if (yanit.durum === 'basarili') {
+    phpKoleksiyonDegisikligiBildir(koleksiyonAdi);
+    if (Array.isArray(kalemler) && kalemler.length > 0) {
+      phpKoleksiyonDegisikligiBildir('sube_stoklari');
+    }
+    return true;
+  }
+  throw new Error(yanit.mesaj || 'Sipariş atomik olarak oluşturulamadı.');
+}
+
+export async function phpFcmTokenKaydet(bilgi: FcmTokenKayitBilgisi): Promise<boolean> {
+  try {
+    const yanit = await phpPostIstegi('fcm_token_kaydet', {
+      koleksiyon: bilgi.koleksiyon,
+      hedef_tablo: bilgi.hedef_tablo,
+      hedef_id: bilgi.hedef_id,
+      fcm_token: bilgi.fcm_token,
+    });
+    if (yanit.durum === 'basarili') {
+      return true;
+    }
+    console.warn(`PHP API fcm_token_kaydet uyarısı (${bilgi.hedef_tablo}):`, yanit.mesaj);
+    return false;
+  } catch (hata) {
+    console.warn('PHP API fcm_token_kaydet hatası:', hata);
     return false;
   }
 }
@@ -67,9 +124,7 @@ export async function phpBelgeSil(
   }
 }
 
-export async function phpSubeStokDus(
-  kalemler: Array<{ urunId: string; adet: number }>
-): Promise<void> {
+export async function phpSubeStokDus(kalemler: StokDusumKalemi[]): Promise<void> {
   if (kalemler.length === 0) return;
   const yanit = await phpPostIstegi('sube_stok_dus', {
     koleksiyon: 'sube_stoklari',
@@ -81,9 +136,7 @@ export async function phpSubeStokDus(
   phpKoleksiyonDegisikligiBildir('sube_stoklari');
 }
 
-export async function phpSubeStokIade(
-  kalemler: Array<{ urunId: string; adet: number }>
-): Promise<void> {
+export async function phpSubeStokIade(kalemler: StokDusumKalemi[]): Promise<void> {
   if (kalemler.length === 0) return;
   try {
     await phpPostIstegi('sube_stok_iade', {

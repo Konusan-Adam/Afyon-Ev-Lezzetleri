@@ -1,5 +1,41 @@
 import { phpGetIstegi, phpPostIstegi } from './PhpApiIstekYardimcisi';
 
+export interface AktifSiparislerYaniti<T> {
+  degisiklikVar: boolean;
+  sunucuZamani: string;
+  veriler?: T[];
+}
+
+export async function phpAktifSiparisleriGetir<T>(
+  koleksiyonAdi: string,
+  sonZaman: string = ''
+): Promise<AktifSiparislerYaniti<T>> {
+  try {
+    const parametreler: Record<string, string> = {
+      koleksiyon: koleksiyonAdi,
+    };
+    if (sonZaman) {
+      parametreler.son_zaman = sonZaman;
+    }
+    const yanit = await phpGetIstegi<T>('aktif_siparisler_getir', parametreler);
+    if (yanit.durum !== 'basarili') {
+      return { degisiklikVar: false, sunucuZamani: sonZaman };
+    }
+    const degisiklikVar = Boolean(yanit.degisiklik_var);
+    const sunucuZamani = typeof yanit.sunucu_zamani === 'string' && yanit.sunucu_zamani
+      ? yanit.sunucu_zamani
+      : sonZaman;
+    return {
+      degisiklikVar,
+      sunucuZamani,
+      veriler: Array.isArray(yanit.veriler) ? yanit.veriler : undefined,
+    };
+  } catch (hata) {
+    console.warn(`PHP API ${koleksiyonAdi} aktif sipariş okuma hatası:`, hata);
+    return { degisiklikVar: false, sunucuZamani: sonZaman };
+  }
+}
+
 export async function phpKoleksiyonGetir<T>(
   koleksiyonAdi: string,
   maks: number = 300

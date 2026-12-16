@@ -8,6 +8,18 @@ export interface PhpApiYaniti<T = unknown> {
   id?: string;
   kaydedilen?: number;
   koleksiyonlar?: string[];
+  degisiklik_var?: boolean;
+  sunucu_zamani?: string;
+}
+
+const VARSAYILAN_PHP_API_ADRESI = 'https://api.afyonevlezzetleri.com.tr/api.php';
+
+let sunucuBaslikSaglayicisi: (() => Record<string, string>) | null = null;
+
+export function phpApiSunucuBaslikSaglayiciAyarla(
+  saglayici: (() => Record<string, string>) | null
+): void {
+  sunucuBaslikSaglayicisi = saglayici;
 }
 
 export function tanimsizAlanlariTemizle<T>(obj: T): T {
@@ -23,15 +35,34 @@ export function tanimsizAlanlariTemizle<T>(obj: T): T {
   return sonuc as T;
 }
 
-async function kopruVeyaDogrudanIstek(
+function istekBasliklariOlustur(metot: 'GET' | 'POST'): Record<string, string> | undefined {
+  const basliklar: Record<string, string> = {};
+
+  if (metot === 'POST') {
+    basliklar['Content-Type'] = 'application/json';
+  }
+
+  // Müşteri Ana Vitrini istemci isteklerinde yetki başlığı kesinlikle gönderilmez.
+  if (typeof window === 'undefined' && sunucuBaslikSaglayicisi) {
+    Object.assign(basliklar, sunucuBaslikSaglayicisi());
+  }
+
+  return Object.keys(basliklar).length > 0 ? basliklar : undefined;
+}
+
+async function dogrudanPhpIstekGonder(
   metot: 'GET' | 'POST',
   sorguMetni: string,
   govde?: string
 ): Promise<Response> {
-  const apiAdresi = phpApiAdresiAl() || 'https://afyonevlezzetleri.com.tr';
+  const hamAdres = phpApiAdresiAl();
+  const apiAdresi = hamAdres && hamAdres.startsWith('http')
+    ? hamAdres
+    : VARSAYILAN_PHP_API_ADRESI;
+
   return fetch(`${apiAdresi}?${sorguMetni}`, {
     method: metot,
-    headers: metot === 'POST' ? { 'Content-Type': 'application/json' } : undefined,
+    headers: istekBasliklariOlustur(metot),
     body: govde,
     cache: 'no-store',
   });
@@ -47,7 +78,7 @@ export async function phpGetIstegi<T = unknown>(
   }
   arama.set('_t', String(Date.now()));
 
-  const yanit = await kopruVeyaDogrudanIstek('GET', arama.toString());
+  const yanit = await dogrudanPhpIstekGonder('GET', arama.toString());
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 
@@ -63,7 +94,7 @@ export async function phpPostIstegi<T = unknown>(
   if (typeof temizGovde.belge_id === 'string' && temizGovde.belge_id) {
     arama.set('belge_id', temizGovde.belge_id);
   }
-  const yanit = await kopruVeyaDogrudanIstek('POST', arama.toString(), JSON.stringify(temizGovde));
+  const yanit = await dogrudanPhpIstekGonder('POST', arama.toString(), JSON.stringify(temizGovde));
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 

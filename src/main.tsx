@@ -2,12 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-// Canli mod: Baslangic tohumlamasi kapali, veriler dogrudan Firestore'dan yonetilir.
 
 import { geriTusuKorumasiniBaslat } from './MalzemeCekmeceleri/GeriTusuKorumasi';
 import { arkaPlanCanliTutucuBaslat } from './MalzemeCekmeceleri/ArkaPlanCanliTutucu';
+import { fcmOnDinlemeBaslat, fcmServiceWorkerKaydet } from './MalzemeCekmeceleri/Bildirim/FcmBildirimServisi';
 
-// Service Worker kaydı (Arka plan masaüstü sesli bildirimler ve PWA için)
+// Service Worker kaydı ve FCM bildirim dinleyicisi (Yalnızca kendi alan adımızda aktif)
 if (typeof window !== 'undefined') {
   geriTusuKorumasiniBaslat();
   arkaPlanCanliTutucuBaslat();
@@ -17,6 +17,8 @@ if (typeof window !== 'undefined') {
       navigator.serviceWorker.register('/sw.js').catch((err) => {
         console.warn('Service Worker kayıt uyarısı:', err);
       });
+      void fcmServiceWorkerKaydet();
+      void fcmOnDinlemeBaslat();
     });
   }
 }

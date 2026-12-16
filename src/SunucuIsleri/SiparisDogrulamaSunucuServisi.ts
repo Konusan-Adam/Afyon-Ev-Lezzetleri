@@ -1,16 +1,5 @@
 import crypto from 'crypto';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  query,
-  where,
-} from 'firebase/firestore';
-import { sunucuFirestoreAl } from './SunucuFirestore';
 import { paytrOturumDurumAl } from './PaytrDurumDeposu';
-import { koleksiyonIcinPhpApiKullan } from '../veritabani/VeritabaniModu';
 import { phpBelgeGetir, phpKoleksiyonSorgulaGetir } from '../veritabani/PhpApiOkumaServisi';
 
 export interface SunucuSepetKalemi {
@@ -31,26 +20,13 @@ export interface SunucuFiyatDogrulamaSonucu {
 const GECERLI_BELGE_ID = /^[a-zA-Z0-9_-]{1,128}$/;
 
 async function sunucuBelgeOku(
-  db: ReturnType<typeof sunucuFirestoreAl>,
   koleksiyon: string,
   belgeId: string
 ): Promise<Record<string, unknown> | null> {
-  if (koleksiyonIcinPhpApiKullan(koleksiyon)) {
-    return phpBelgeGetir<Record<string, unknown>>(koleksiyon, belgeId);
-  }
-  if (!db) return null;
-  try {
-    const snap = await getDoc(doc(db, koleksiyon, belgeId));
-    return snap.exists() ? (snap.data() as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+  return phpBelgeGetir<Record<string, unknown>>(koleksiyon, belgeId);
 }
 
-async function veritabanindanBirimFiyatBul(
-  db: ReturnType<typeof sunucuFirestoreAl>,
-  kalem: SunucuSepetKalemi
-): Promise<number | null> {
+async function veritabanindanBirimFiyatBul(kalem: SunucuSepetKalemi): Promise<number | null> {
   if (!kalem.id || !GECERLI_BELGE_ID.test(kalem.id)) return null;
 
   const koleksiyonSirasi = kalem.cokluMenuMu
@@ -58,7 +34,7 @@ async function veritabanindanBirimFiyatBul(
     : ['yemekler', 'sube_stoklari', 'coklu_menuler'];
 
   for (const kolAdi of koleksiyonSirasi) {
-    const veri = await sunucuBelgeOku(db, kolAdi, kalem.id);
+    const veri = await sunucuBelgeOku(kolAdi, kalem.id);
     if (veri) {
       const fiyat = Number(veri?.fiyat);
       if (Number.isFinite(fiyat) && fiyat > 0) {
@@ -83,7 +59,6 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
     return { gecerli: false, dogrulanmisTutarKurus: 0, hata: 'Geçerli sepet kalemleri bulunamadı.' };
   }
 
-  const db = sunucuFirestoreAl();
   let urunToplami = 0;
 
   for (const kalem of sepet) {
@@ -96,7 +71,7 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
       return { gecerli: false, dogrulanmisTutarKurus: 0, hata: 'Geçersiz ürün birim fiyatı tespit edildi.' };
     }
 
-    const dbFiyati = await veritabanindanBirimFiyatBul(db, kalem);
+    const dbFiyati = await veritabanindanBirimFiyatBul(kalem);
     if (dbFiyati !== null && Math.abs(dbFiyati - istemciFiyati) > 0.05) {
       return {
         gecerli: false,
@@ -125,7 +100,7 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
 
   if (temizKupon) {
     try {
-      const k = await sunucuBelgeOku(db, 'genel_ayarlar', 'kupon_ayari');
+      const k = await sunucuBelgeOku('genel_ayarlar', 'kupon_ayari');
       if (k) {
         const kAktif = Boolean(k.aktif);
         const kKod = String(k.kod || '').trim().toUpperCase();
@@ -143,7 +118,7 @@ export async function sunucuSepetVeFiyatDogrula(girdi: {
           const temizTel = String(girdi.musteriTelefon).replace(/\D/g, '').slice(-10);
           if (temizTel.length === 10) {
             const kullanimId = `${temizKupon}_${temizTel}`;
-            const kullanimKaydi = await sunucuBelgeOku(db, 'kupon_kullanimlari', kullanimId);
+            const kullanimKaydi = await sunucuBelgeOku('kupon_kullanimlari', kullanimId);
             if (kullanimKaydi) {
               return { gecerli: false, dogrulanmisTutarKurus: 0, hata: 'Bu kupon daha önce kullanılmıştır.' };
             }
@@ -211,45 +186,31 @@ export async function sunucuIadeYetkisiDogrula(girdi: {
     return { yetkiliMi: false, hata: 'Ödemesi onaylanmış oturum bulunamadı.' };
   }
 
-  const db = sunucuFirestoreAl();
-
   const adayBelgeler: Array<Record<string, unknown>> = [];
 
   if (girdi.siparisId && GECERLI_BELGE_ID.test(girdi.siparisId)) {
-    const tekVeri = await sunucuBelgeOku(db, 'siparisler', girdi.siparisId);
+    const tekVeri = await sunucuBelgeOku('siparisler', girdi.siparisId);
     if (tekVeri) adayBelgeler.push(tekVeri);
   }
 
   if (adayBelgeler.length === 0) {
-    if (koleksiyonIcinPhpApiKullan('siparisler')) {
-      const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
-        'siparisler',
-        'paytrOid',
-        girdi.merchantOid,
-        1
-      );
-      adayBelgeler.push(...sonuc);
-    } else if (db) {
-      const q1 = query(collection(db, 'siparisler'), where('paytrOid', '==', girdi.merchantOid), limit(1));
-      const snap1 = await getDocs(q1).catch(() => null);
-      snap1?.docs.forEach((d) => adayBelgeler.push(d.data() as Record<string, unknown>));
-    }
+    const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
+      'siparisler',
+      'paytrOid',
+      girdi.merchantOid,
+      1
+    );
+    adayBelgeler.push(...sonuc);
   }
 
   if (adayBelgeler.length === 0) {
-    if (koleksiyonIcinPhpApiKullan('sube_siparisleri')) {
-      const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
-        'sube_siparisleri',
-        'paytr_oid',
-        girdi.merchantOid,
-        1
-      );
-      adayBelgeler.push(...sonuc);
-    } else if (db) {
-      const q2 = query(collection(db, 'sube_siparisleri'), where('paytr_oid', '==', girdi.merchantOid), limit(1));
-      const snap2 = await getDocs(q2).catch(() => null);
-      snap2?.docs.forEach((d) => adayBelgeler.push(d.data() as Record<string, unknown>));
-    }
+    const sonuc = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
+      'sube_siparisleri',
+      'paytr_oid',
+      girdi.merchantOid,
+      1
+    );
+    adayBelgeler.push(...sonuc);
   }
 
   const siparis = adayBelgeler[0];

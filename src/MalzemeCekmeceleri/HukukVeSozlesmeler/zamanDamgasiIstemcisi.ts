@@ -79,7 +79,7 @@ export async function sunucuZamanDamgasiAl(
     sunucuYerelTr: simdi.toLocaleString('tr-TR'),
     ipAdresi: 'istemci_yerel',
     ozetHash,
-    tsaSaglayici: 'Firestore ServerTimestamp + SHA-256',
+    tsaSaglayici: 'MySQL Sunucu Zaman Damgası + SHA-256',
     tsaTokenBase64: '',
     sunucuImzasi: '',
   };

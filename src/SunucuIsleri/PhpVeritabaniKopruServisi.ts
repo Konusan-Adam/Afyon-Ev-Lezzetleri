@@ -1,8 +1,5 @@
 import { phpBelgeGetir, phpKoleksiyonSorgulaGetir } from '../veritabani/PhpApiOkumaServisi';
 import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
-import { koleksiyonIcinPhpApiKullan } from '../veritabani/VeritabaniModu';
-import { sunucuFirestoreAl } from './SunucuFirestore';
-import { doc, getDoc, setDoc, collection, query, where, limit, getDocs } from 'firebase/firestore';
 
 export interface SunucuKullaniciKaydi {
   id?: string;
@@ -51,46 +48,17 @@ export async function sunucuKullaniciKaydiniBul(hamTelefon: string): Promise<{
   personelVarMi: boolean;
 }> {
   const { onlu, standart, belgeId } = telefonVaryantlariniUret(hamTelefon);
-  const phpKullan = koleksiyonIcinPhpApiKullan('kullanicilar');
-
-  if (phpKullan) {
-    if (belgeId) {
-      const dogrudan = await phpBelgeGetir<SunucuKullaniciKaydi>('kullanicilar', belgeId);
-      if (dogrudan && dogrudan.rol === 'musteri') {
-        return { musteri: dogrudan, personelVarMi: false };
-      }
-    }
-
-    const adaylar = Array.from(new Set([onlu, standart, hamTelefon.trim()].filter(Boolean)));
-    const sonuclar = await Promise.all(
-      adaylar.map((deger) => phpKoleksiyonSorgulaGetir<SunucuKullaniciKaydi>('kullanicilar', 'telefon', deger, 10))
-    );
-    const duzListe = sonuclar.flat();
-    const musteri = duzListe.find((k) => k.rol === 'musteri') || null;
-    const personelVarMi = duzListe.some((k) => Boolean(k.rol && k.rol !== 'musteri'));
-    return { musteri, personelVarMi };
-  }
-
-  const db = sunucuFirestoreAl();
-  if (!db) return { musteri: null, personelVarMi: false };
 
   if (belgeId) {
-    const snap = await getDoc(doc(db, 'kullanicilar', belgeId));
-    if (snap.exists()) {
-      const veri = { id: snap.id, ...snap.data() } as SunucuKullaniciKaydi;
-      if (veri.rol === 'musteri') {
-        return { musteri: veri, personelVarMi: false };
-      }
+    const dogrudan = await phpBelgeGetir<SunucuKullaniciKaydi>('kullanicilar', belgeId);
+    if (dogrudan && dogrudan.rol === 'musteri') {
+      return { musteri: dogrudan, personelVarMi: false };
     }
   }
 
   const adaylar = Array.from(new Set([onlu, standart, hamTelefon.trim()].filter(Boolean)));
   const sonuclar = await Promise.all(
-    adaylar.map(async (deger) => {
-      const q = query(collection(db, 'kullanicilar'), where('telefon', '==', deger), limit(10));
-      const snap = await getDocs(q);
-      return snap.docs.map((d) => ({ id: d.id, ...d.data() } as SunucuKullaniciKaydi));
-    })
+    adaylar.map((deger) => phpKoleksiyonSorgulaGetir<SunucuKullaniciKaydi>('kullanicilar', 'telefon', deger, 10))
   );
   const duzListe = sonuclar.flat();
   const musteri = duzListe.find((k) => k.rol === 'musteri') || null;
@@ -103,15 +71,5 @@ export async function sunucuKullaniciAlanlariniGuncelle(
   alanlar: Record<string, unknown>
 ): Promise<boolean> {
   if (!kimlikId) return false;
-  if (koleksiyonIcinPhpApiKullan('kullanicilar')) {
-    return phpBelgeKaydet('kullanicilar', kimlikId, alanlar);
-  }
-  const db = sunucuFirestoreAl();
-  if (!db) return false;
-  try {
-    await setDoc(doc(db, 'kullanicilar', kimlikId), alanlar, { merge: true });
-    return true;
-  } catch {
-    return false;
-  }
+  return phpBelgeKaydet('kullanicilar', kimlikId, alanlar);
 }

@@ -1,6 +1,3 @@
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { canliFirebaseAktifMi, firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
-import { koleksiyonIcinPhpApiKullan } from '@/src/veritabani/VeritabaniModu';
 import { phpBelgeKaydet } from '@/src/veritabani/PhpApiYazmaServisi';
 import { HukukiOnayLogu, HukukiIslemTuru } from './tipler';
 import { sunucuZamanDamgasiAl, tarayiciSha256Hesapla } from './zamanDamgasiIstemcisi';
@@ -91,26 +88,14 @@ export async function hukukiDelilMuhurle(
 
   yerelLogListesiniGuncelle(muhurluLog);
 
-  if (koleksiyonIcinPhpApiKullan('hukuki_onay_loglari')) {
-    try {
-      const belgeVerisi = tanimsizlariTemizle({
-        ...muhurluLog,
-        sunucuKayitZamani: muhurluLog.sunucuUtc || new Date().toISOString(),
-      });
-      await phpBelgeKaydet('hukuki_onay_loglari', kimlik, belgeVerisi);
-    } catch (hata) {
-      console.warn('PHP API hukuki delil kaydı uyarısı:', hata);
-    }
-  } else if (canliFirebaseAktifMi()) {
-    try {
-      const belgeVerisi = tanimsizlariTemizle({
-        ...muhurluLog,
-        sunucuKayitZamani: serverTimestamp(),
-      });
-      await setDoc(doc(firebaseVeritabani, 'hukuki_onay_loglari', kimlik), belgeVerisi);
-    } catch (hata) {
-      console.warn('Firestore hukuki delil kaydı uyarısı:', hata);
-    }
+  try {
+    const belgeVerisi = tanimsizlariTemizle({
+      ...muhurluLog,
+      sunucuKayitZamani: muhurluLog.sunucuUtc || new Date().toISOString(),
+    });
+    await phpBelgeKaydet('hukuki_onay_loglari', kimlik, belgeVerisi);
+  } catch (hata) {
+    console.warn('PHP API hukuki delil kaydı uyarısı:', hata);
   }
 
   return muhurluLog;

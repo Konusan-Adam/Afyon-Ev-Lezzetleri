@@ -1,5 +1,4 @@
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { koleksiyonGetir, phpSiparisOlusturAtomik } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { TestSiparis, TestSiparisElemani } from '@/src/veritabani/CanliVeriYardimcisi';
 import { yerelSiparisKaydet } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
 import { siparisFiyatiniCanliDogrula } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/SiparisFiyatDogrulayici';
@@ -8,11 +7,10 @@ import { komisyonHesapla, urunBedeliHesapla } from '@/src/MalzemeCekmeceleri/kom
 import { KomisyonAyarTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import {
+  stokKalemleriniCoz,
   subeAdiniCoz,
   subeSiparisiMiBelirle,
   subeSiparisiVeStokIsle,
-  subeStoklariniAtomikDus,
-  subeStoklariniGeriYukle,
 } from '@/src/MalzemeCekmeceleri/Sube/subeSiparisKayitServisi';
 import { mutfakAdiniCoz, siparisPatronBildirimiGonder } from './siparisBildirimYardimcisi';
 import { sunucuZamanDamgasiAl } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/zamanDamgasiIstemcisi';
@@ -47,7 +45,7 @@ export async function veritabaninaSiparisOlustur(
   const kuponIndirimi = Number(girdi.kuponIndirimTutari) || 0;
   const teslimatUcreti = girdi.teslimatTipi === 'gel_al' ? 0 : Math.max(0, Number(girdi.teslimatUcreti) || 0);
 
-  // 🛡️ Güvenlik Zırhı: Canlı Veritabanı Fiyat ve Kupon Doğrulaması
+  // Güvenlik Zırhı: Canlı Veritabanı Fiyat ve Kupon Doğrulaması
   const dogrulama = await siparisFiyatiniCanliDogrula({
     elemanlar: girdi.elemanlar,
     istemciToplamTutari: girdi.toplamTutar,
@@ -64,35 +62,23 @@ export async function veritabaninaSiparisOlustur(
 
   // Komisyon Hesaplama (Kesinlikle kurye ücreti hariç ürün bedeli üzerinden)
   const urunTutari = urunBedeliHesapla(dogrulama.hesaplananToplam, teslimatUcreti);
-  let komisyonDetaylari = {
-    urunTutari,
-    komisyonTutari: 0,
-    platformBedeli: 0,
-    netHakedis: urunTutari,
-  };
-  if (canliFirebaseAktifMi()) {
-    const komisyonAyarlari = await koleksiyonGetir<KomisyonAyarTipi>('komisyon_ayarlari');
-    komisyonDetaylari = komisyonHesapla(
-      dogrulama.hesaplananToplam,
-      komisyonAyarlari,
-      girdi.mutfakId,
-      teslimatUcreti
-    );
-  }
+  const komisyonAyarlari = await koleksiyonGetir<KomisyonAyarTipi>('komisyon_ayarlari');
+  const komisyonDetaylari = komisyonHesapla(
+    dogrulama.hesaplananToplam,
+    komisyonAyarlari,
+    girdi.mutfakId,
+    teslimatUcreti
+  );
 
   const siparisKodu = 'AFY-' + Math.floor(100000 + Math.random() * 900000);
   const siparisId = 'sip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const pinKodu = String(Math.floor(1000 + Math.random() * 9000));
   const odemeDurumu = girdi.odemeDurumu || (girdi.odemeYontemi === 'online_cuzdan' ? 'bekliyor' : 'kapida');
 
-  const subeSiparisiMi = canliFirebaseAktifMi()
-    ? await subeSiparisiMiBelirle(girdi.mutfakId, girdi.elemanlar)
-    : girdi.mutfakId.startsWith('sube');
+  const subeSiparisiMi = await subeSiparisiMiBelirle(girdi.mutfakId, girdi.elemanlar);
 
   const cozulenBirimAdi = subeSiparisiMi
-    ? canliFirebaseAktifMi()
-      ? await subeAdiniCoz(girdi.mutfakId, girdi.subeAdi)
-      : girdi.subeAdi || 'Afyon Ev Lezzetleri Şubesi'
+    ? await subeAdiniCoz(girdi.mutfakId, girdi.subeAdi)
     : await mutfakAdiniCoz(girdi.mutfakId);
 
   const normalizedElemanlar = girdi.elemanlar.map((el: any) => ({
@@ -175,59 +161,50 @@ export async function veritabaninaSiparisOlustur(
     ipAdresi: siparisDamgasi.ipAdresi,
   };
 
-  // 1. Şube ürünüyse önce stok kontrolü ve atomik stok düşümü yap (Yetersiz stokta sahte sipariş oluşmaz)
-  if (canliFirebaseAktifMi()) {
-    let stokDusulduMu = false;
-    if (subeSiparisiMi) {
-      await subeStoklariniAtomikDus(girdi.elemanlar);
-      stokDusulduMu = true;
-    }
-
-    try {
-      const genelKayitBasarili = await belgeKaydet('siparisler', yeniSiparisKaydi.id, yeniSiparisKaydi);
-      if (!genelKayitBasarili) {
-        throw new Error('Sipariş veritabanına kaydedilemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
-      }
-
-      if (subeSiparisiMi) {
-        await subeSiparisiVeStokIsle(
-          {
-            siparisId: yeniSiparisKaydi.id,
-            siparisKodu,
-            subeId: girdi.mutfakId,
-            subeAdi: cozulenBirimAdi,
-            musteriId: girdi.musteriId,
-            musteriAdi: girdi.musteriAdi || 'Müşteri',
-            musteriTelefon: girdi.musteriTelefon || '',
-            teslimatTipi: girdi.teslimatTipi || 'teslimat',
-            teslimatAdresiMetni: girdi.teslimatAdresiMetni || '',
-            teslimatMahalle,
-            adresNotu: girdi.adresNotu || '',
-            toplamTutar: dogrulama.hesaplananToplam,
-            teslimatUcreti,
-            urunTutari: komisyonDetaylari.urunTutari,
-            komisyonTutari: komisyonDetaylari.komisyonTutari,
-            platformBedeli: komisyonDetaylari.platformBedeli,
-            netHakedis: komisyonDetaylari.netHakedis,
-            odemeYontemi: girdi.odemeYontemi,
-            odemeDurumu,
-            paytrOid: girdi.paytrOid,
-            pinKodu,
-            olusturmaTarihi: yeniSiparisKaydi.olusturma_tarihi,
-            elemanlar: girdi.elemanlar,
-          },
-          true
-        );
-      }
-    } catch (kayitHatasi) {
-      if (stokDusulduMu) {
-        await subeStoklariniGeriYukle(girdi.elemanlar);
-      }
-      throw kayitHatasi;
-    }
+  // Stok kilitlemeli atomik sipariş oluşturma (islem=siparis_olustur_atomik)
+  const stokKalemleri = subeSiparisiMi ? stokKalemleriniCoz(girdi.elemanlar) : undefined;
+  const genelKayitBasarili = await phpSiparisOlusturAtomik(
+    'siparisler',
+    yeniSiparisKaydi.id,
+    yeniSiparisKaydi as unknown as Record<string, unknown>,
+    stokKalemleri
+  );
+  if (!genelKayitBasarili) {
+    throw new Error('Sipariş veritabanına kaydedilemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
   }
 
-  // 2. Veritabanı kaydı onaylandıktan sonra yerel depo, kupon ve canlı bildirimleri işle
+  if (subeSiparisiMi) {
+    await subeSiparisiVeStokIsle(
+      {
+        siparisId: yeniSiparisKaydi.id,
+        siparisKodu,
+        subeId: girdi.mutfakId,
+        subeAdi: cozulenBirimAdi,
+        musteriId: girdi.musteriId,
+        musteriAdi: girdi.musteriAdi || 'Müşteri',
+        musteriTelefon: girdi.musteriTelefon || '',
+        teslimatTipi: girdi.teslimatTipi || 'teslimat',
+        teslimatAdresiMetni: girdi.teslimatAdresiMetni || '',
+        teslimatMahalle,
+        adresNotu: girdi.adresNotu || '',
+        toplamTutar: dogrulama.hesaplananToplam,
+        teslimatUcreti,
+        urunTutari: komisyonDetaylari.urunTutari,
+        komisyonTutari: komisyonDetaylari.komisyonTutari,
+        platformBedeli: komisyonDetaylari.platformBedeli,
+        netHakedis: komisyonDetaylari.netHakedis,
+        odemeYontemi: girdi.odemeYontemi,
+        odemeDurumu,
+        paytrOid: girdi.paytrOid,
+        pinKodu,
+        olusturmaTarihi: yeniSiparisKaydi.olusturma_tarihi,
+        elemanlar: girdi.elemanlar,
+      },
+      true
+    );
+  }
+
+  // Veritabanı kaydı onaylandıktan sonra yerel depo, kupon ve canlı bildirimleri işle
   yerelSiparisKaydet(yeniSiparisKaydi);
   tumOnbellegiTemizle();
 

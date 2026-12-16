@@ -11,6 +11,7 @@ import {
 } from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
 import { mevcutUrlPaneliniBul, urlVeBasligiGuncelle } from '@/src/GirisKapisi/RotaYardimcisi';
 import { kullaniciHassasAlanlariTemizle } from '@/src/MalzemeCekmeceleri/Kullanici/sifreGuvenlikIstemcisi';
+import { fcmTokenAlVeKaydet } from '@/src/MalzemeCekmeceleri/Bildirim/FcmBildirimServisi';
 
 export type PanelTipi = 'vitrin' | 'musteri';
 
@@ -101,6 +102,12 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
     setAktifKullanici(temizKullanici);
     setPencereAcik(false);
     roleGorePaneleYonlendir(temizKullanici);
+    if (temizKullanici.rol && temizKullanici.rol !== 'musteri') {
+      const hedefId = temizKullanici.id || temizKullanici.kimlik || '';
+      if (hedefId) {
+        void fcmTokenAlVeKaydet(hedefId, temizKullanici.rol);
+      }
+    }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('afyon_oturum_degisti', { detail: { aktifKullanici: temizKullanici } }));
     }

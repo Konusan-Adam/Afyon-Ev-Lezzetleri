@@ -1,6 +1,7 @@
-import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup, type Auth } from 'firebase/auth';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
-import { auth, canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { FCM_FIREBASE_AYARLARI } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { veritabaninaKullaniciKaydet } from './kullaniciKayitServisi';
@@ -19,12 +20,17 @@ export type GoogleGirisSonucu =
   | { durum: 'telefon_gerekli'; taslak: GoogleKullaniciTaslagi }
   | { durum: 'hata'; hataMesaji: string };
 
-export async function googleIleOturumAc(): Promise<GoogleGirisSonucu> {
-  if (!canliFirebaseAktifMi()) {
-    return { durum: 'hata', hataMesaji: 'Google ile giriş için canlı bağlantı yapılandırması bulunamadı.' };
-  }
+const GOOGLE_AUTH_UYGULAMA_ADI = 'musteri-google-auth';
 
+function googleAuthIstemcisiAl(): Auth {
+  const mevcut = getApps().find((uyg: FirebaseApp) => uyg.name === GOOGLE_AUTH_UYGULAMA_ADI);
+  const uygulama = mevcut || initializeApp(FCM_FIREBASE_AYARLARI, GOOGLE_AUTH_UYGULAMA_ADI);
+  return getAuth(uygulama);
+}
+
+export async function googleIleOturumAc(): Promise<GoogleGirisSonucu> {
   try {
+    const auth = googleAuthIstemcisiAl();
     const saglayici = new GoogleAuthProvider();
     const sonuc = await signInWithPopup(auth, saglayici);
     const user = sonuc.user;

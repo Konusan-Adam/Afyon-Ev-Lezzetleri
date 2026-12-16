@@ -1,7 +1,4 @@
-import { doc, setDoc, getDoc } from 'firebase/firestore';
 import type { PaytrOturumKaydi } from './PaytrDurumDeposu';
-import { sunucuFirestoreAl } from './SunucuFirestore';
-import { koleksiyonIcinPhpApiKullan } from '../veritabani/VeritabaniModu';
 import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
 import { phpBelgeGetir } from '../veritabani/PhpApiOkumaServisi';
 
@@ -25,34 +22,9 @@ export async function paytrFirestoreKaydet(kayit: PaytrOturumKaydi): Promise<boo
     temizKayit.iadeMesaji = kayit.iadeMesaji || '';
   }
 
-  if (koleksiyonIcinPhpApiKullan(KOLEKSIYON_ADI)) {
-    return phpBelgeKaydet(KOLEKSIYON_ADI, kayit.merchantOid, temizKayit);
-  }
-
-  const db = sunucuFirestoreAl();
-  if (!db) return false;
-  try {
-    await setDoc(doc(db, KOLEKSIYON_ADI, kayit.merchantOid), temizKayit, { merge: true });
-    return true;
-  } catch (hata) {
-    console.warn('[PayTR Firestore Kayıt Uyarısı]:', hata);
-    return false;
-  }
+  return phpBelgeKaydet(KOLEKSIYON_ADI, kayit.merchantOid, temizKayit);
 }
 
 export async function paytrFirestoreGetir(merchantOid: string): Promise<PaytrOturumKaydi | null> {
-  if (koleksiyonIcinPhpApiKullan(KOLEKSIYON_ADI)) {
-    return phpBelgeGetir<PaytrOturumKaydi>(KOLEKSIYON_ADI, merchantOid);
-  }
-
-  const db = sunucuFirestoreAl();
-  if (!db) return null;
-  try {
-    const snap = await getDoc(doc(db, KOLEKSIYON_ADI, merchantOid));
-    if (!snap.exists()) return null;
-    return snap.data() as PaytrOturumKaydi;
-  } catch (hata) {
-    console.warn('[PayTR Firestore Okuma Uyarısı]:', hata);
-    return null;
-  }
+  return phpBelgeGetir<PaytrOturumKaydi>(KOLEKSIYON_ADI, merchantOid);
 }

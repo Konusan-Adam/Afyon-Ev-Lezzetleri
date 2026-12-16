@@ -1,10 +1,6 @@
-import { doc, runTransaction } from 'firebase/firestore';
-import { firebaseVeritabani } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, koleksiyonGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
-import { koleksiyonIcinPhpApiKullan } from '@/src/veritabani/VeritabaniModu';
-import { phpSubeStokDus, phpSubeStokIade } from '@/src/veritabani/PhpApiYazmaServisi';
+import { phpSubeStokDus, phpSubeStokIade, type StokDusumKalemi } from '@/src/veritabani/PhpApiYazmaServisi';
 import { anlikOrtakKoleksiyonVerisiAl } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
-import { firestoreHatasiniYonet, IslemTipi } from '@/src/veritabani/FirebaseHataYoneticisi';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi, SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { TestSiparisElemani } from '@/src/veritabani/CanliVeriYardimcisi';
@@ -35,6 +31,19 @@ export interface SubeSiparisKayitVerisi {
   pinKodu: string;
   olusturmaTarihi: string;
   elemanlar: TestSiparisElemani[];
+}
+
+export function stokKalemleriniCoz(elemanlar: TestSiparisElemani[]): StokDusumKalemi[] {
+  const talepHaritasi = new Map<string, number>();
+  for (const eleman of elemanlar) {
+    const urunId = eleman.yemek_id || eleman.id;
+    if (!urunId) continue;
+    talepHaritasi.set(urunId, (talepHaritasi.get(urunId) || 0) + Math.max(1, Number(eleman.adet) || 1));
+  }
+  return Array.from(talepHaritasi.entries()).map(([urunId, adet]) => ({
+    urunId,
+    adet,
+  }));
 }
 
 export async function subeSiparisiMiBelirle(
@@ -79,105 +88,15 @@ export async function subeAdiniCoz(subeId: string, verilenAd?: string): Promise<
 }
 
 export async function subeStoklariniAtomikDus(elemanlar: TestSiparisElemani[]): Promise<void> {
-  const talepHaritasi = new Map<string, number>();
-  for (const eleman of elemanlar) {
-    const urunId = eleman.yemek_id || eleman.id;
-    if (!urunId) continue;
-    talepHaritasi.set(urunId, (talepHaritasi.get(urunId) || 0) + Math.max(1, Number(eleman.adet) || 1));
-  }
-  if (talepHaritasi.size === 0) return;
-
-  if (koleksiyonIcinPhpApiKullan('sube_stoklari')) {
-    const kalemler = Array.from(talepHaritasi.entries()).map(([urunId, adet]) => ({
-      urunId,
-      adet,
-    }));
-    await phpSubeStokDus(kalemler);
-    return;
-  }
-
-  try {
-    await runTransaction(firebaseVeritabani, async (islem) => {
-      const guncellenecekler: { ref: ReturnType<typeof doc>; yeniStok: number; yeniSatilan: number }[] = [];
-
-      for (const [urunId, istenenAdet] of talepHaritasi.entries()) {
-        const urunRef = doc(firebaseVeritabani, 'sube_stoklari', urunId);
-        const snap = await islem.get(urunRef);
-        if (!snap.exists()) continue;
-
-        const veri = snap.data() as SubeUrunu;
-        const mevcutStok = Math.max(0, Number(veri.stok_adedi || 0));
-        if (mevcutStok < istenenAdet) {
-          throw new Error(
-            mevcutStok <= 0
-              ? `"${veri.ad || 'Şube ürünü'}" tezgahta tükendi.`
-              : `"${veri.ad || 'Şube ürünü'}" için tezgahta sadece ${mevcutStok} adet kaldı (İstenen: ${istenenAdet} adet).`
-          );
-        }
-
-        const yeniStok = mevcutStok - istenenAdet;
-        const yeniSatilan = Math.max(0, Number(veri.satilan_adet || 0)) + istenenAdet;
-        guncellenecekler.push({ ref: urunRef, yeniStok, yeniSatilan });
-      }
-
-      for (const g of guncellenecekler) {
-        islem.update(g.ref, {
-          stok_adedi: g.yeniStok,
-          satilan_adet: g.yeniSatilan,
-        });
-      }
-    });
-  } catch (hata) {
-    const mesaj = hata instanceof Error ? hata.message : String(hata);
-    if (mesaj.includes('permission') || mesaj.includes('insufficient')) {
-      firestoreHatasiniYonet(hata, IslemTipi.WRITE, 'sube_stoklari');
-    }
-    throw hata;
-  }
+  const kalemler = stokKalemleriniCoz(elemanlar);
+  if (kalemler.length === 0) return;
+  await phpSubeStokDus(kalemler);
 }
 
 export async function subeStoklariniGeriYukle(elemanlar: TestSiparisElemani[]): Promise<void> {
-  const iadeHaritasi = new Map<string, number>();
-  for (const eleman of elemanlar) {
-    const urunId = eleman.yemek_id || eleman.id;
-    if (!urunId) continue;
-    iadeHaritasi.set(urunId, (iadeHaritasi.get(urunId) || 0) + Math.max(1, Number(eleman.adet) || 1));
-  }
-  if (iadeHaritasi.size === 0) return;
-
-  if (koleksiyonIcinPhpApiKullan('sube_stoklari')) {
-    const kalemler = Array.from(iadeHaritasi.entries()).map(([urunId, adet]) => ({
-      urunId,
-      adet,
-    }));
-    await phpSubeStokIade(kalemler);
-    return;
-  }
-
-  try {
-    await runTransaction(firebaseVeritabani, async (islem) => {
-      const guncellenecekler: { ref: ReturnType<typeof doc>; yeniStok: number; yeniSatilan: number }[] = [];
-      for (const [urunId, iadeAdet] of iadeHaritasi.entries()) {
-        const urunRef = doc(firebaseVeritabani, 'sube_stoklari', urunId);
-        const snap = await islem.get(urunRef);
-        if (!snap.exists()) continue;
-
-        const veri = snap.data() as SubeUrunu;
-        const yeniStok = Math.max(0, Number(veri.stok_adedi || 0)) + iadeAdet;
-        const yeniSatilan = Math.max(0, Number(veri.satilan_adet || 0) - iadeAdet);
-        guncellenecekler.push({ ref: urunRef, yeniStok, yeniSatilan });
-      }
-
-      for (const g of guncellenecekler) {
-        islem.update(g.ref, {
-          stok_adedi: g.yeniStok,
-          satilan_adet: g.yeniSatilan,
-        });
-      }
-    });
-  } catch (hata) {
-    console.warn('Şube stok geri yükleme uyarısı:', hata);
-  }
+  const kalemler = stokKalemleriniCoz(elemanlar);
+  if (kalemler.length === 0) return;
+  await phpSubeStokIade(kalemler);
 }
 
 export async function subeSiparisiVeStokIsle(
@@ -226,15 +145,9 @@ export async function subeSiparisiVeStokIsle(
     })),
   };
 
-  if (!stokDusumuAtla) {
-    await subeStoklariniAtomikDus(veri.elemanlar);
-  }
-
-  const subeKayitBasarili = await subeSiparisiOlustur(subeSiparisKaydi);
+  const kalemler = !stokDusumuAtla ? stokKalemleriniCoz(veri.elemanlar) : undefined;
+  const subeKayitBasarili = await subeSiparisiOlustur(subeSiparisKaydi, kalemler);
   if (!subeKayitBasarili) {
-    if (!stokDusumuAtla) {
-      await subeStoklariniGeriYukle(veri.elemanlar);
-    }
     throw new Error('Şube siparişi veritabanına kaydedilemedi.');
   }
 

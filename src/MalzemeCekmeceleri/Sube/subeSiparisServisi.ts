@@ -1,10 +1,14 @@
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
-import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { belgeKaydet } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { phpSiparisOlusturAtomik, type StokDusumKalemi } from '@/src/veritabani/PhpApiYazmaServisi';
 
-export async function subeSiparisiOlustur(siparis: SubeSiparisi): Promise<boolean> {
-  if (canliFirebaseAktifMi()) {
-    return await belgeKaydet('sube_siparisleri', siparis.id, siparis);
-  }
-  return true;
+export async function subeSiparisiOlustur(
+  siparis: SubeSiparisi,
+  kalemler?: StokDusumKalemi[]
+): Promise<boolean> {
+  return phpSiparisOlusturAtomik(
+    'sube_siparisleri',
+    siparis.id,
+    siparis as unknown as Record<string, unknown>,
+    kalemler
+  );
 }

@@ -5,8 +5,17 @@ import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
-import phpApiKopruSunucu from './src/SunucuIsleri/PhpApiKopruSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
+import { phpApiSunucuBaslikSaglayiciAyarla } from './src/veritabani/PhpApiIstekYardimcisi';
+
+phpApiSunucuBaslikSaglayiciAyarla((): Record<string, string> => {
+  const anahtar = process.env.PHP_API_GIZLI_ANAHTARI?.trim();
+  const basliklar: Record<string, string> = {};
+  if (anahtar) {
+    basliklar['X-Api-Key'] = anahtar;
+  }
+  return basliklar;
+});
 
 const app = express();
 app.disable('x-powered-by');
@@ -91,7 +100,6 @@ app.use('/api', yapayZekaSunucu);
 app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
 app.use('/api', kullaniciGuvenlikSunucu);
-app.use('/api', phpApiKopruSunucu);
 
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {

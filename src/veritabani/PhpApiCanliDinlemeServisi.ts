@@ -1,5 +1,6 @@
 import { phpDegisiklikDinle } from './PhpApiOlayVeriyolu';
 import {
+  phpAktifSiparisleriGetir,
   phpBelgeGetir,
   phpKoleksiyonBelgeIdleriyleGetir,
   phpKoleksiyonCokluSorgulaGetir,
@@ -15,6 +16,14 @@ const HIZLI_KOLEKSIYONLAR = new Set([
   'ortak_sepet_elemanlari',
   'ortak_sepet_katilimcilari',
   'sepet_elemanlari',
+  'patron_bildirimleri',
+]);
+
+// Aktif sipariş ve teslimat takibi sekme arka plandayken de kesintisiz yoklanır
+const ARKA_PLANDA_SUREN_KOLEKSIYONLAR = new Set([
+  'siparisler',
+  'sube_siparisleri',
+  'kurye_konumlari',
   'patron_bildirimleri',
 ]);
 
@@ -52,6 +61,7 @@ function akilliDinleyiciBaslat<T>(
   let kapandi = false;
   let sonOzet: string | null = null;
   let devamEden = false;
+  const arkaPlandaSurdur = ARKA_PLANDA_SUREN_KOLEKSIYONLAR.has(koleksiyonAdi);
 
   const calistir = async (zorlaBildir = false) => {
     if (kapandi || devamEden) return;
@@ -78,18 +88,20 @@ function akilliDinleyiciBaslat<T>(
 
   if (sureMs !== null && sureMs > 0) {
     zamanlayici = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!arkaPlandaSurdur && typeof document !== 'undefined' && document.hidden) {
+        return;
+      }
       void calistir(false);
     }, sureMs);
   }
 
   const gorunurlukDinle = () => {
-    if (typeof document !== 'undefined' && !document.hidden && sureMs !== null) {
+    if (!arkaPlandaSurdur && typeof document !== 'undefined' && !document.hidden && sureMs !== null) {
       void calistir(false);
     }
   };
 
-  if (typeof document !== 'undefined') {
+  if (typeof document !== 'undefined' && !arkaPlandaSurdur) {
     document.addEventListener('visibilitychange', gorunurlukDinle);
   }
 
@@ -102,9 +114,59 @@ function akilliDinleyiciBaslat<T>(
     if (zamanlayici !== null) {
       clearInterval(zamanlayici);
     }
-    if (typeof document !== 'undefined') {
+    if (typeof document !== 'undefined' && !arkaPlandaSurdur) {
       document.removeEventListener('visibilitychange', gorunurlukDinle);
     }
+    olayCikis();
+  };
+}
+
+export function phpAktifSiparisleriDinle<T>(
+  koleksiyonAdi: string,
+  geriCagirim: (veriler: T[]) => void
+): () => void {
+  let kapandi = false;
+  let devamEden = false;
+  let sonZaman = '';
+  let ilkYuklemeYapildi = false;
+
+  const calistir = async () => {
+    if (kapandi || devamEden) return;
+    devamEden = true;
+    try {
+      const sonuc = await phpAktifSiparisleriGetir<T>(koleksiyonAdi, sonZaman);
+      if (kapandi) return;
+      if (sonuc.sunucuZamani) {
+        sonZaman = sonuc.sunucuZamani;
+      }
+      if (sonuc.degisiklikVar && Array.isArray(sonuc.veriler)) {
+        ilkYuklemeYapildi = true;
+        geriCagirim(sonuc.veriler);
+      } else if (!ilkYuklemeYapildi) {
+        ilkYuklemeYapildi = true;
+        geriCagirim(sonuc.veriler ?? []);
+      }
+    } catch {
+      // Bağlantı kesintisinde mevcut liste korunur
+    } finally {
+      devamEden = false;
+    }
+  };
+
+  void calistir();
+
+  // Aktif sipariş dinleyicisinde sekme arka planda olsa bile yoklama kesilmez
+  const zamanlayici = setInterval(() => {
+    void calistir();
+  }, 1_000);
+
+  const olayCikis = phpDegisiklikDinle(koleksiyonAdi, () => {
+    void calistir();
+  });
+
+  return () => {
+    kapandi = true;
+    clearInterval(zamanlayici);
     olayCikis();
   };
 }
@@ -114,6 +176,9 @@ export function phpKoleksiyonuCanliDinle<T>(
   geriCagirim: (veriler: T[]) => void,
   maks: number = 300
 ): () => void {
+  if (koleksiyonAdi === 'siparisler' || koleksiyonAdi === 'sube_siparisleri') {
+    return phpAktifSiparisleriDinle<T>(koleksiyonAdi, geriCagirim);
+  }
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
     () => phpKoleksiyonGetir<T>(koleksiyonAdi, maks),
