@@ -41,21 +41,21 @@ export async function phpSiparisOlusturAtomik(
   koleksiyonAdi: string,
   belgeId: string,
   veri: Record<string, unknown>,
-  kalemler?: StokDusumKalemi[]
+  stokKalemleri?: StokDusumKalemi[]
 ): Promise<boolean> {
   const govde: Record<string, unknown> = {
     koleksiyon: koleksiyonAdi,
     belge_id: belgeId,
     veri,
   };
-  if (Array.isArray(kalemler) && kalemler.length > 0) {
-    govde.kalemler = kalemler;
+  if (Array.isArray(stokKalemleri) && stokKalemleri.length > 0) {
+    govde.stok_kalemleri = stokKalemleri;
   }
 
   const yanit = await phpPostIstegi('siparis_olustur_atomik', govde);
   if (yanit.durum === 'basarili') {
     phpKoleksiyonDegisikligiBildir(koleksiyonAdi);
-    if (Array.isArray(kalemler) && kalemler.length > 0) {
+    if (Array.isArray(stokKalemleri) && stokKalemleri.length > 0) {
       phpKoleksiyonDegisikligiBildir('sube_stoklari');
     }
     return true;

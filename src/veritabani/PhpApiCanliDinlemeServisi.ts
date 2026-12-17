@@ -128,7 +128,7 @@ export function phpAktifSiparisleriDinle<T>(
   let kapandi = false;
   let devamEden = false;
   let sonZaman = '';
-  let ilkYuklemeYapildi = false;
+  let sonOzet: string | null = null;
 
   const calistir = async () => {
     if (kapandi || devamEden) return;
@@ -140,11 +140,15 @@ export function phpAktifSiparisleriDinle<T>(
         sonZaman = sonuc.sunucuZamani;
       }
       if (sonuc.degisiklikVar && Array.isArray(sonuc.veriler)) {
-        ilkYuklemeYapildi = true;
-        geriCagirim(sonuc.veriler);
-      } else if (!ilkYuklemeYapildi) {
-        ilkYuklemeYapildi = true;
-        geriCagirim(sonuc.veriler ?? []);
+        const yeniOzet = JSON.stringify(sonuc.veriler);
+        if (yeniOzet !== sonOzet) {
+          sonOzet = yeniOzet;
+          geriCagirim(sonuc.veriler);
+        }
+      } else if (sonOzet === null) {
+        const baslangicListe = sonuc.veriler ?? [];
+        sonOzet = JSON.stringify(baslangicListe);
+        geriCagirim(baslangicListe);
       }
     } catch {
       // Bağlantı kesintisinde mevcut liste korunur

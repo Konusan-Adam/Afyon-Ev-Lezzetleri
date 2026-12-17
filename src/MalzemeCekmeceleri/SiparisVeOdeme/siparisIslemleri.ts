@@ -7,7 +7,6 @@ import { komisyonHesapla, urunBedeliHesapla } from '@/src/MalzemeCekmeceleri/kom
 import { KomisyonAyarTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
 import {
-  stokKalemleriniCoz,
   subeAdiniCoz,
   subeSiparisiMiBelirle,
   subeSiparisiVeStokIsle,
@@ -161,18 +160,7 @@ export async function veritabaninaSiparisOlustur(
     ipAdresi: siparisDamgasi.ipAdresi,
   };
 
-  // Stok kilitlemeli atomik sipariş oluşturma (islem=siparis_olustur_atomik)
-  const stokKalemleri = subeSiparisiMi ? stokKalemleriniCoz(girdi.elemanlar) : undefined;
-  const genelKayitBasarili = await phpSiparisOlusturAtomik(
-    'siparisler',
-    yeniSiparisKaydi.id,
-    yeniSiparisKaydi as unknown as Record<string, unknown>,
-    stokKalemleri
-  );
-  if (!genelKayitBasarili) {
-    throw new Error('Sipariş veritabanına kaydedilemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
-  }
-
+  // Şube ürünüyse önce stok kilitlemeli sube_siparisleri kaydı açılır (yetersiz stokta ana sipariş oluşmaz)
   if (subeSiparisiMi) {
     await subeSiparisiVeStokIsle(
       {
@@ -200,8 +188,18 @@ export async function veritabaninaSiparisOlustur(
         olusturmaTarihi: yeniSiparisKaydi.olusturma_tarihi,
         elemanlar: girdi.elemanlar,
       },
-      true
+      false
     );
+  }
+
+  // Stok kilitlemeli atomik ana sipariş kaydı (islem=siparis_olustur_atomik)
+  const genelKayitBasarili = await phpSiparisOlusturAtomik(
+    'siparisler',
+    yeniSiparisKaydi.id,
+    yeniSiparisKaydi as unknown as Record<string, unknown>
+  );
+  if (!genelKayitBasarili) {
+    throw new Error('Sipariş veritabanına kaydedilemedi. Lütfen internet bağlantınızı kontrol edip tekrar deneyiniz.');
   }
 
   // Veritabanı kaydı onaylandıktan sonra yerel depo, kupon ve canlı bildirimleri işle
