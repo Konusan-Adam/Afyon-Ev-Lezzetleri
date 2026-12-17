@@ -1,4 +1,4 @@
-import { Kullanici } from '@/src/veritabani/VeriTipleri';
+import { Kullanici, MutfakBelgeleriTipi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
@@ -94,6 +94,7 @@ export async function veritabaninaKullaniciKaydet(
       }
       if (hedefRol === 'ev_mutfagi' || hedefRol === 'ticari_restoran') {
         const mutfakIsmi = yeniKullanici.isletme_adi?.trim() || yeniKullanici.ad_soyad.trim();
+        const gelenBelgeler = ((yeniKullanici as any).belgeler || {}) as MutfakBelgeleriTipi;
         await belgeKaydet('mutfaklar', kimlikId, {
           id: kimlikId,
           kimlik: kimlikId,
@@ -112,7 +113,8 @@ export async function veritabaninaKullaniciKaydet(
           askida_mi: false,
           hijyen_onayli_mi: false,
           esnaf_muafiyet_onayli_mi: false,
-          belgeler: (yeniKullanici as any).belgeler || {},
+          gida_kayit_onayli_mi: false,
+          belgeler: gelenBelgeler,
           olusturma_tarihi: new Date().toISOString(),
         });
       }
@@ -126,6 +128,18 @@ export async function veritabaninaKullaniciKaydet(
     patronBildirimiEkle('yeni_musteri', 'Yeni Müşteri Kaydı', `${kullaniciKaydi.ad_soyad} (${kullaniciKaydi.telefon}) sisteme üye oldu.`);
   } else if (hedefRol === 'ev_mutfagi' || hedefRol === 'ticari_restoran') {
     patronBildirimiEkle('yeni_mutfak', 'Yeni Mutfak Başvurusu ⚠️', `${kullaniciKaydi.isletme_adi || kullaniciKaydi.ad_soyad} mutfak kaydı oluşturdu. Onay bekliyor.`, kimlikId);
+    const gelenBelgeler = ((yeniKullanici as any).belgeler || {}) as MutfakBelgeleriTipi;
+    const gercekBelgeVarMi = Boolean(
+      gelenBelgeler.hijyenBarkodNo?.trim() ||
+      gelenBelgeler.hijyenBelgeGorseliUrl?.trim() ||
+      gelenBelgeler.vergiMuafiyetNo?.trim() ||
+      gelenBelgeler.muafiyetBelgeGorseliUrl?.trim() ||
+      gelenBelgeler.gidaKayitNo?.trim() ||
+      gelenBelgeler.gidaKayitBelgeGorseliUrl?.trim()
+    );
+    if (gercekBelgeVarMi) {
+      patronBildirimiEkle('belge_ekle', 'Mutfak Belge İnceleme Talebi 📄', `${kullaniciKaydi.isletme_adi || kullaniciKaydi.ad_soyad} yeni resmi belgeler yükledi, onay bekliyor.`, kimlikId);
+    }
   } else if (hedefRol === 'kurye') {
     patronBildirimiEkle('yeni_kurye', 'Yeni Kurye Başvurusu 🛵', `${kullaniciKaydi.ad_soyad} kurye olmak için başvurdu. Onay bekliyor.`, kimlikId);
   }

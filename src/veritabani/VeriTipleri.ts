@@ -1,3 +1,35 @@
+export type BelgeOnayDurumu = 'yuklenmedi' | 'beklemede' | 'onaylandi' | 'reddedildi';
+export type BelgeBeyanTipi = 'var' | 'alacagim';
+
+export interface MutfakBelgeleriTipi {
+  // MEB Hijyen Eğitimi Sertifikası
+  hijyenBeyan?: BelgeBeyanTipi;
+  hijyenBelgesiVarMi?: boolean;
+  hijyenBarkodNo?: string;
+  hijyenKurum?: string;
+  hijyenVerilisTarihi?: string;
+  hijyenBelgeGorseliUrl?: string;
+  hijyenOnayDurumu?: BelgeOnayDurumu;
+
+  // GVK 9/10 Esnaf Vergi Muafiyeti
+  muafiyetBeyan?: BelgeBeyanTipi;
+  esnafMuafiyetVarMi?: boolean;
+  vergiMuafiyetNo?: string;
+  vergiDairesi?: string;
+  muafiyetVerilisTarihi?: string;
+  muafiyetBelgeGorseliUrl?: string;
+  muafiyetOnayDurumu?: BelgeOnayDurumu;
+
+  // Gıda Kayıt / İşletme Belgesi (Tarım Md.)
+  gidaKayitBeyan?: BelgeBeyanTipi;
+  gidaKayitVarMi?: boolean;
+  gidaKayitNo?: string;
+  gidaKayitKurum?: string;
+  gidaKayitTarihi?: string;
+  gidaKayitBelgeGorseliUrl?: string;
+  gidaKayitOnayDurumu?: BelgeOnayDurumu;
+}
+
 export interface MutfakTipi {
   id: string;
   kimlik?: string;
@@ -14,6 +46,7 @@ export interface MutfakTipi {
   gorsel_url?: string;
   hijyen_onayli_mi?: boolean;
   esnaf_muafiyet_onayli_mi?: boolean;
+  gida_kayit_onayli_mi?: boolean;
   onayli_mi?: boolean;
   onay_durumu?: string;
   acik_mi?: boolean;
@@ -22,7 +55,7 @@ export interface MutfakTipi {
   mola_bitis_saati?: string;
   calisma_saatleri?: string;
   hazirlanma_suresi?: string;
-  belgeler?: any;
+  belgeler?: MutfakBelgeleriTipi;
   tip?: string;
   askida_mi?: boolean;
 }
