@@ -123,6 +123,7 @@ export default async function handler(req: any, res: any) {
   if (!apiAnahtariGecerliMi) {
     return res.status(200).json({
       basarili: true,
+      kaynak: 'yedek_anahtar_yok',
       cevap: dinamikEsnafYanitiUret(temizMesaj, sinirliYemekler),
     });
   }
@@ -204,18 +205,27 @@ KESİN KURALLAR:
     if (!cevapMetni) {
       return res.status(200).json({
         basarili: true,
+        kaynak: 'yedek_bos_yanit',
         cevap: dinamikEsnafYanitiUret(temizMesaj, sinirliYemekler),
       });
     }
 
     return res.status(200).json({
       basarili: true,
+      kaynak: 'gemini',
       cevap: cevapMetni,
     });
   } catch (hata: any) {
-    console.warn('[Vercel Lezzet Danışmanı Hatası]:', hata?.status || '', hata?.message || hata);
+    const durumKodu = Number(hata?.status || hata?.statusCode || 0);
+    const kisaHata = String(hata?.message || 'Bilinmeyen hata')
+      .replace(/AIza[0-9A-Za-z_-]+|AQ\.[0-9A-Za-z_.-]+/g, '[GIZLI]')
+      .slice(0, 180);
+    console.warn('[Vercel Lezzet Danışmanı Hatası]:', durumKodu, kisaHata);
     return res.status(200).json({
       basarili: true,
+      kaynak: 'yedek_hata',
+      hataKodu: durumKodu || undefined,
+      hataOzeti: kisaHata,
       cevap: dinamikEsnafYanitiUret(temizMesaj, sinirliYemekler),
     });
   }
