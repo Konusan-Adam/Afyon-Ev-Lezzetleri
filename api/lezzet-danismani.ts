@@ -120,7 +120,7 @@ export default async function handler(req: any, res: any) {
       !geminiApiKey.includes('MY_GEMINI_API_KEY')
   );
 
-  if (!apiAnahtariGecerliMi) {
+  if (!geminiApiKey || !apiAnahtariGecerliMi) {
     return res.status(200).json({
       basarili: true,
       kaynak: 'yedek_anahtar_yok',
@@ -182,26 +182,80 @@ KESİN KURALLAR:
       content: [{ type: 'text', text: temizMesaj }],
     });
 
-    const ai = new GoogleGenAI({
-      apiKey: geminiApiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
+    let cevapMetni: string | undefined;
+    let kullanilanKaynak = 'gemini';
+
+    if (!geminiApiKey.startsWith('AQ.')) {
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: geminiApiKey,
+          httpOptions: {
+            headers: {
+              'User-Agent': 'aistudio-build',
+            },
+          },
+        });
+
+        const yanit = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: sistemTalimati,
+          input: adimListesi,
+          generation_config: {
+            thinking_level: 'minimal',
+          },
+          store: false,
+        });
+        cevapMetni = yanit.output_text?.trim();
+      } catch (ilkHata: any) {
+        const durum = Number(ilkHata?.status || ilkHata?.statusCode || 0);
+        if (durum !== 401 && durum !== 403) {
+          throw ilkHata;
+        }
+      }
+    }
+
+    if (!cevapMetni) {
+      const vertexAi = new GoogleGenAI({
+        vertexai: true,
+        apiKey: geminiApiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
         },
-      },
-    });
+      });
 
-    const yanit = await ai.interactions.create({
-      model: 'gemini-3.5-flash-lite',
-      system_instruction: sistemTalimati,
-      input: adimListesi,
-      generation_config: {
-        thinking_level: 'minimal',
-      },
-      store: false,
-    });
+      const icerikler = adimListesi.map((a) => ({
+        role: a.type === 'model_output' ? 'model' : 'user',
+        parts: a.content.map((c) => ({ text: c.text })),
+      }));
 
-    const cevapMetni = yanit.output_text?.trim();
+      const adayModeller = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+      let sonVertexHata: any = null;
+      for (const modelAdi of adayModeller) {
+        try {
+          const vertexYanit = await vertexAi.models.generateContent({
+            model: modelAdi,
+            contents: icerikler,
+            config: {
+              systemInstruction: sistemTalimati,
+            },
+          });
+          const metin = vertexYanit.text?.trim();
+          if (metin) {
+            cevapMetni = metin;
+            kullanilanKaynak = `gemini_vertex_${modelAdi}`;
+            break;
+          }
+        } catch (vHata: any) {
+          sonVertexHata = vHata;
+        }
+      }
+      if (!cevapMetni && sonVertexHata) {
+        throw sonVertexHata;
+      }
+    }
+
     if (!cevapMetni) {
       return res.status(200).json({
         basarili: true,
@@ -212,7 +266,7 @@ KESİN KURALLAR:
 
     return res.status(200).json({
       basarili: true,
-      kaynak: 'gemini',
+      kaynak: kullanilanKaynak,
       cevap: cevapMetni,
     });
   } catch (hata: any) {
