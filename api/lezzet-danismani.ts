@@ -110,7 +110,10 @@ export default async function handler(req: any, res: any) {
   const temizMesaj = mesaj.trim();
   const sinirliYemekler: YemekOzet[] = Array.isArray(mevcutYemekler) ? mevcutYemekler.slice(0, 60) : [];
 
-  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+  const geminiApiKey = (process.env.GEMINI_API_KEY || '')
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .trim();
   const apiAnahtariGecerliMi = Boolean(
     geminiApiKey &&
       geminiApiKey.length > 10 &&
@@ -184,36 +187,62 @@ KESİN KURALLAR:
 
     let cevapMetni: string | undefined;
     let kullanilanKaynak = 'gemini';
+    let sonHata: any = null;
 
-    if (!geminiApiKey.startsWith('AQ.')) {
-      try {
-        const ai = new GoogleGenAI({
-          apiKey: geminiApiKey,
-          httpOptions: {
-            headers: {
-              'User-Agent': 'aistudio-build',
+    const ai = new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+
+    // 1. Birincil: Interactions API
+    try {
+      const yanit = await ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        system_instruction: sistemTalimati,
+        input: adimListesi,
+        generation_config: {
+          thinking_level: 'minimal',
+        },
+        store: false,
+      });
+      cevapMetni = yanit.output_text?.trim();
+    } catch (ilkHata: any) {
+      sonHata = ilkHata;
+    }
+
+    // 2. Standart Google AI Studio generativelanguage.googleapis.com (models.generateContent)
+    const icerikler = adimListesi.map((a) => ({
+      role: a.type === 'model_output' ? 'model' : 'user',
+      parts: a.content.map((c) => ({ text: c.text })),
+    }));
+
+    if (!cevapMetni) {
+      for (const modelAdi of ['gemini-3.5-flash-lite', 'gemini-2.5-flash']) {
+        try {
+          const genYanit = await ai.models.generateContent({
+            model: modelAdi,
+            contents: icerikler,
+            config: {
+              systemInstruction: sistemTalimati,
             },
-          },
-        });
-
-        const yanit = await ai.interactions.create({
-          model: 'gemini-3.5-flash-lite',
-          system_instruction: sistemTalimati,
-          input: adimListesi,
-          generation_config: {
-            thinking_level: 'minimal',
-          },
-          store: false,
-        });
-        cevapMetni = yanit.output_text?.trim();
-      } catch (ilkHata: any) {
-        const durum = Number(ilkHata?.status || ilkHata?.statusCode || 0);
-        if (durum !== 401 && durum !== 403) {
-          throw ilkHata;
+          });
+          const metin = genYanit.text?.trim();
+          if (metin) {
+            cevapMetni = metin;
+            kullanilanKaynak = `gemini_${modelAdi}`;
+            break;
+          }
+        } catch (gHata: any) {
+          sonHata = gHata;
         }
       }
     }
 
+    // 3. Vertex AI Express Mode yedeği (yalnızca önceki yollar 401/403 döndürdüyse)
     if (!cevapMetni) {
       const vertexAi = new GoogleGenAI({
         vertexai: true,
@@ -224,15 +253,7 @@ KESİN KURALLAR:
           },
         },
       });
-
-      const icerikler = adimListesi.map((a) => ({
-        role: a.type === 'model_output' ? 'model' : 'user',
-        parts: a.content.map((c) => ({ text: c.text })),
-      }));
-
-      const adayModeller = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
-      let sonVertexHata: any = null;
-      for (const modelAdi of adayModeller) {
+      for (const modelAdi of ['gemini-3.5-flash-lite', 'gemini-2.5-flash']) {
         try {
           const vertexYanit = await vertexAi.models.generateContent({
             model: modelAdi,
@@ -248,12 +269,13 @@ KESİN KURALLAR:
             break;
           }
         } catch (vHata: any) {
-          sonVertexHata = vHata;
+          sonHata = vHata;
         }
       }
-      if (!cevapMetni && sonVertexHata) {
-        throw sonVertexHata;
-      }
+    }
+
+    if (!cevapMetni && sonHata) {
+      throw sonHata;
     }
 
     if (!cevapMetni) {
