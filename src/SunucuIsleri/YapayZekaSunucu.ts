@@ -88,11 +88,11 @@ KESİN KURALLAR VE AKILLI ESNAF UZMANLIĞIN:
     }> = [];
 
     if (Array.isArray(gecmis)) {
-      for (const item of gecmis.slice(-6)) {
+      for (const item of gecmis.slice(-4)) {
         if (item && typeof item.icerik === 'string' && item.icerik.trim()) {
           adimListesi.push({
             type: item.rol === 'asistan' ? 'model_output' : 'user_input',
-            content: [{ type: 'text', text: item.icerik.trim().slice(0, 1000) }],
+            content: [{ type: 'text', text: item.icerik.trim().slice(0, 600) }],
           });
         }
       }
@@ -111,7 +111,7 @@ KESİN KURALLAR VE AKILLI ESNAF UZMANLIĞIN:
     }
 
     const yanit = await istemci.interactions.create({
-      model: 'gemini-helium',
+      model: 'gemini-3.5-flash-lite',
       system_instruction: sistemTalimati,
       input: adimListesi,
       generation_config: {

@@ -91,7 +91,7 @@ export function useLezzetDanismani(ayarlar: LezzetDanismaniAyarlari) {
       const zamanAsimi = setTimeout(() => kontrolcu.abort(), 35000);
 
       try {
-        const ozetYemekler = yemekler.slice(0, 50).map((y) => ({
+        const ozetYemekler = yemekler.slice(0, 30).map((y) => ({
           baslik: y.baslik,
           kategori: y.kategori,
           fiyat: y.fiyat,
@@ -103,7 +103,7 @@ export function useLezzetDanismani(ayarlar: LezzetDanismaniAyarlari) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             mesaj: temizMetin,
-            gecmis: mesajlar.map((m) => ({ rol: m.rol, icerik: m.icerik })),
+            gecmis: mesajlar.slice(-4).map((m) => ({ rol: m.rol, icerik: m.icerik })),
             mevcutYemekler: ozetYemekler,
           }),
           signal: kontrolcu.signal,
