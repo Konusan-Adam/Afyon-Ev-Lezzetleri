@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { GoogleGenAI } from '@google/genai';
-import { afyonLezzetCevabiUret } from '../MalzemeCekmeceleri/YapayZekaDanismani/AfyonLezzetZekasi';
 
 const router = Router();
 
@@ -44,9 +43,9 @@ router.post('/lezzet-danismani', async (req, res) => {
   );
 
   if (!apiAnahtariGecerliMi) {
-    return res.json({
-      basarili: true,
-      cevap: afyonLezzetCevabiUret(temizMesaj, sinirliYemekler)
+    return res.status(503).json({
+      basarili: false,
+      hata: 'Lezzet Danışmanı şu an yapılandırılamadı. Lütfen biraz sonra tekrar deneyin.',
     });
   }
 
@@ -80,51 +79,77 @@ KESİN KURALLAR VE AKILLI ESNAF UZMANLIĞIN:
 2. Müşteri menüde OLMAYAN bir yemek sorduğunda, dürüstçe olmadığını belirtip şeffaf ol.
 3. Müşteri diyet, hafif, kalori, vegan, vejetaryen veya gluten sorduğunda ürün içeriklerine göre akıllı ve dürüst teknik bilgi ver.
 4. Müşteri tarif veya içindekiler sorduğunda dükkanın ev yapımı hakiki malzemelerini iştah kabartıcı bir dille anlat.
-5. Cevabın 2-3 cümleyi geçmesin, net, dürüst ve iştah açıcı olsun.`;
+5. Cevabın 2-3 cümleyi geçmesin, net, dürüst ve iştah açıcı olsun.
+6. Müşteri açıkça bir yemeği sepete eklemeni/atmanı ("sepete ekle", "sepete at", "2 tane ekle" vb.) isterse ve listede varsa cevabının en sonuna [SEPET_EKLE:Tam Yemek Adı:Adet] etiketini ekle (örnek: [SEPET_EKLE:Afyon Sucuğu:2]). Sadece öneri istiyorsa bu etiketi yazma.`;
 
-    const icerikListesi: any[] = [];
+    const adimListesi: Array<{
+      type: 'user_input' | 'model_output';
+      content: Array<{ type: 'text'; text: string }>;
+    }> = [];
+
     if (Array.isArray(gecmis)) {
       for (const item of gecmis.slice(-6)) {
         if (item && typeof item.icerik === 'string' && item.icerik.trim()) {
-          icerikListesi.push({
-            role: item.rol === 'asistan' ? 'model' : 'user',
-            parts: [{ text: item.icerik.trim().slice(0, 1000) }]
+          adimListesi.push({
+            type: item.rol === 'asistan' ? 'model_output' : 'user_input',
+            content: [{ type: 'text', text: item.icerik.trim().slice(0, 1000) }],
           });
         }
       }
     }
-    icerikListesi.push({
-      role: 'user',
-      parts: [{ text: temizMesaj }]
+    adimListesi.push({
+      type: 'user_input',
+      content: [{ type: 'text', text: temizMesaj }],
     });
 
     const istemci = getAiClient();
     if (!istemci) {
-      return res.json({
-        basarili: true,
-        cevap: afyonLezzetCevabiUret(temizMesaj, sinirliYemekler)
+      return res.status(503).json({
+        basarili: false,
+        hata: 'Lezzet Danışmanı servisi şu an başlatılamadı.',
       });
     }
 
-    const yanit = await istemci.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: icerikListesi,
-      config: {
-        systemInstruction: sistemTalimati,
-      }
+    const yanit = await istemci.interactions.create({
+      model: 'gemini-helium',
+      system_instruction: sistemTalimati,
+      input: adimListesi,
+      generation_config: {
+        thinking_level: 'minimal',
+      },
+      store: false,
     });
 
-    const cevapMetni = yanit.text || 'Değerli Misafirimiz, şu an sistemde bir yoğunluk var, lütfen tekrar deneyin.';
+    const cevapMetni = yanit.output_text?.trim();
+    if (!cevapMetni) {
+      return res.status(502).json({
+        basarili: false,
+        hata: 'Lezzet Danışmanından boş yanıt alındı, lütfen tekrar deneyin.',
+      });
+    }
 
     return res.json({
       basarili: true,
-      cevap: cevapMetni
+      cevap: cevapMetni,
     });
   } catch (hata: any) {
-    console.warn('[Lezzet Danışmanı]: Dinamik veritabanı motoru devreye girdi.');
-    return res.json({
-      basarili: true,
-      cevap: afyonLezzetCevabiUret(mesaj, mevcutYemekler)
+    const durumKodu = Number(hata?.status || hata?.statusCode || 0);
+    console.warn('[Lezzet Danışmanı Hatası]:', durumKodu || 'Bilinmiyor', hata?.message || hata);
+    if (durumKodu === 429) {
+      return res.status(429).json({
+        basarili: false,
+        hata: 'Yoğunluk nedeniyle şu an yanıt verilemiyor, lütfen kısa bir süre sonra tekrar deneyin.',
+      });
+    }
+    if (durumKodu === 400 || durumKodu === 403) {
+      return res.status(durumKodu).json({
+        basarili: false,
+        hata: 'Lezzet Danışmanı servis erişimi doğrulanamadı.',
+      });
+    }
+    return res.status(502).json({
+      basarili: false,
+      hata: 'Lezzet Danışmanı şu an yanıt veremiyor, lütfen tekrar deneyin.',
     });
   }
 });

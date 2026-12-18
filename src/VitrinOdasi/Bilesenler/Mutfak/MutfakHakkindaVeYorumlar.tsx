@@ -2,12 +2,15 @@ import React from 'react';
 import { Star, ShieldCheck, HeartHandshake, Award } from 'lucide-react';
 import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { MutfakYorumListesi } from '@/src/VitrinOdasi/Bilesenler';
+import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
 
 interface MutfakHakkindaVeYorumlarOzellikleri {
   mutfak: Mutfak;
 }
 
 export const MutfakHakkindaVeYorumlar: React.FC<MutfakHakkindaVeYorumlarOzellikleri> = ({ mutfak }) => {
+  const yasalOnayli = mutfakYasalOnayliMi(mutfak);
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
       {/* Aşçının Hikayesi */}
@@ -22,14 +25,23 @@ export const MutfakHakkindaVeYorumlar: React.FC<MutfakHakkindaVeYorumlarOzellikl
         </p>
 
         <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-purple-900/40">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="text-[11px] text-purple-200 font-medium">%100 Hijyen ve Sağlık Denetimli</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="text-[11px] text-purple-200 font-medium">Usta Aşçı Belgesi</span>
-          </div>
+          {yasalOnayli ? (
+            <>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-[11px] text-emerald-300 font-medium">Yasal Onaylı (3/3 Belge)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-[11px] text-purple-200 font-medium">Hijyen, Muafiyet ve Gıda Kayıt Onaylı</span>
+              </div>
+            </>
+          ) : (
+            <div className="col-span-2 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-[11px] text-amber-300 font-medium">Belge Onayı Bekliyor</span>
+            </div>
+          )}
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import { useKuryeAyarlari } from '@/src/MalzemeCekmeceleri/useKuryeAyarlari';
 import { favoriHafizasiKullan } from '@/src/OrtakHavuz/FavoriHafizasi';
 import { useMutfakAfisleri } from '@/src/MalzemeCekmeceleri/Mutfak/useMutfakAfisleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
+import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
 
 export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) => {
   const { mutfakFavoriMi, mutfakFavoriDegistir } = favoriHafizasiKullan();
@@ -12,6 +13,7 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
   const favoride = mutfakFavoriMi(mutfak.id);
   const [kopyalandi, setKopyalandi] = useState(false);
   const { ayarlar } = useKuryeAyarlari();
+  const yasalOnayli = mutfakYasalOnayliMi(mutfak);
 
   const afisGorseli = mutfak.gorsel_url;
 
@@ -61,10 +63,17 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
       {/* 1. Üst Sıra: Sadeleştirilmiş Rozetler & Aksiyonlar */}
       <div className="relative z-20 p-4 sm:p-6 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-            <span>Onaylı Ev Mutfağı</span>
-          </span>
+          {yasalOnayli ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-950/85 backdrop-blur-md text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Onaylı Ev Mutfağı</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+              <Clock className="w-3.5 h-3.5 text-amber-400" />
+              <span>Belge Bekliyor</span>
+            </span>
+          )}
           {mutfak.mola_durumu ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-amber-950/90 backdrop-blur-md text-amber-300 border border-amber-500/50 px-2.5 py-1 rounded-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />

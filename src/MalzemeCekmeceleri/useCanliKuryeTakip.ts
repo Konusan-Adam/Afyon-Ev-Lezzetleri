@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { KuryeCanliKonumBilgisi } from '@/src/MalzemeCekmeceleri/CanliTakip/CanliTakipTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { ortakKoleksiyonDinle } from '@/src/veritabani/OrtakKoleksiyonAboneligi';
+import { koleksiyonuCanliDinle } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { gercekMesafeMetreHesapla, tahminiSureDakikaHesapla } from '@/src/MalzemeCekmeceleri/CanliTakip/mesafeVeSureHesaplayici';
 
 const VARSAYILAN_MUSTERI_KOORDINATI = { enlem: 38.7585, boylam: 30.5445 };
+
+export interface CanliKuryeTakipEkBilgi {
+  siparisId?: string;
+  kuryeId?: string;
+}
 
 function kayitliMusteriKoordinatiOku(disKoordinat?: { enlem: number; boylam: number }) {
   if (disKoordinat && Number.isFinite(disKoordinat.enlem) && Number.isFinite(disKoordinat.boylam)) {
@@ -24,13 +29,26 @@ function kayitliMusteriKoordinatiOku(disKoordinat?: { enlem: number; boylam: num
   return VARSAYILAN_MUSTERI_KOORDINATI;
 }
 
+function kayitSiparisleEslesiyorMu(kayit: any, deger?: string): boolean {
+  if (!kayit || !deger) return false;
+  return (
+    kayit.id === deger ||
+    kayit.siparis_id === deger ||
+    kayit.siparis_kodu === deger ||
+    (Array.isArray(kayit.aktif_siparis_idleri) && kayit.aktif_siparis_idleri.includes(deger))
+  );
+}
+
 export function useCanliKuryeTakip(
   siparisKodu: string,
-  musteriKoordinat?: { enlem: number; boylam: number }
+  musteriKoordinat?: { enlem: number; boylam: number },
+  ekBilgi?: CanliKuryeTakipEkBilgi
 ) {
+  const siparisId = ekBilgi?.siparisId;
+  const kuryeId = ekBilgi?.kuryeId;
   const hedefKoordinat = kayitliMusteriKoordinatiOku(musteriKoordinat);
   const [bilgi, setBilgi] = useState<KuryeCanliKonumBilgisi>({
-    kurye_id: 'kurye-bekleniyor',
+    kurye_id: kuryeId || 'kurye-bekleniyor',
     ad_soyad: 'Afyon Kurye Ekibi',
     telefon: '0850 303 03 03',
     arac_tipi: 'Motosiklet',
@@ -50,18 +68,14 @@ export function useCanliKuryeTakip(
   });
 
   useEffect(() => {
-    if (!siparisKodu || !canliFirebaseAktifMi()) return;
+    if ((!siparisKodu && !siparisId && !kuryeId) || !canliFirebaseAktifMi()) return;
 
     const konumuGuncelle = (veriler: any[]) => {
       const hedef = kayitliMusteriKoordinatiOku(musteriKoordinat);
-      const eslesen = (veriler || []).find(
-        (v) =>
-          v &&
-          (v.id === siparisKodu ||
-            v.siparis_id === siparisKodu ||
-            v.siparis_kodu === siparisKodu ||
-            (Array.isArray(v.aktif_siparis_idleri) && v.aktif_siparis_idleri.includes(siparisKodu)))
-      );
+      const liste = veriler || [];
+      const eslesen =
+        liste.find((v) => kayitSiparisleEslesiyorMu(v, siparisId) || kayitSiparisleEslesiyorMu(v, siparisKodu)) ||
+        (kuryeId ? liste.find((v) => v && (v.id === kuryeId || v.kurye_id === kuryeId)) : undefined);
 
       if (!eslesen || !eslesen.enlem || !eslesen.boylam) {
         return;
@@ -82,7 +96,7 @@ export function useCanliKuryeTakip(
       const kapidaMi = mesafe <= 60;
 
       setBilgi({
-        kurye_id: eslesen.kurye_id || 'kurye-1',
+        kurye_id: eslesen.kurye_id || kuryeId || 'kurye-1',
         ad_soyad: eslesen.kurye_adi || 'Saha Kuryesi',
         telefon: eslesen.telefon || '',
         arac_tipi: eslesen.arac_tipi || 'Motosiklet',
@@ -103,14 +117,14 @@ export function useCanliKuryeTakip(
       });
     };
 
-    return ortakKoleksiyonDinle<any>(
+    return koleksiyonuCanliDinle<any>(
       'kurye_konumlari',
       (guncelVeriler) => {
         konumuGuncelle(guncelVeriler);
       },
       50
     );
-  }, [siparisKodu, musteriKoordinat?.enlem, musteriKoordinat?.boylam]);
+  }, [siparisKodu, siparisId, kuryeId, musteriKoordinat?.enlem, musteriKoordinat?.boylam]);
 
   return { bilgi, adim: bilgi.adim_indeksi };
 }

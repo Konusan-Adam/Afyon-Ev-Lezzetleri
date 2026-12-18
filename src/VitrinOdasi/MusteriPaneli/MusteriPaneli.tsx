@@ -227,18 +227,25 @@ export const MusteriPaneli: React.FC = () => {
         {aktifSekme === 'favoriler' && <FavorilerimSekmesi />}
       </main>
 
-      {takipEdilecekSiparisKodu && (
-        <CanliSiparisTakipModali
-          siparisKodu={takipEdilecekSiparisKodu}
-          musteriKoordinat={(() => {
-            const adr = kayitliAdresler.find((a) => a.varsayilan_mi) || kayitliAdresler[0];
-            return adr && adr.enlem && adr.boylam
-              ? { enlem: Number(adr.enlem), boylam: Number(adr.boylam) }
-              : undefined;
-          })()}
-          onKapat={() => setTakipEdilecekSiparisKodu(null)}
-        />
-      )}
+      {takipEdilecekSiparisKodu && (() => {
+        const takipSeciliSiparis = siparisler.find(
+          (s) => (s.siparis_kodu || s.id || s.siparisKodu) === takipEdilecekSiparisKodu
+        );
+        return (
+          <CanliSiparisTakipModali
+            siparisKodu={takipEdilecekSiparisKodu}
+            siparisId={takipSeciliSiparis?.id}
+            kuryeId={takipSeciliSiparis?.kurye_id}
+            musteriKoordinat={(() => {
+              const adr = kayitliAdresler.find((a) => a.varsayilan_mi) || kayitliAdresler[0];
+              return adr && adr.enlem && adr.boylam
+                ? { enlem: Number(adr.enlem), boylam: Number(adr.boylam) }
+                : undefined;
+            })()}
+            onKapat={() => setTakipEdilecekSiparisKodu(null)}
+          />
+        );
+      })()}
       {qrGosterilecekSiparisKodu && (
         <MusteriQrKoduModali
           siparisKodu={qrGosterilecekSiparisKodu}

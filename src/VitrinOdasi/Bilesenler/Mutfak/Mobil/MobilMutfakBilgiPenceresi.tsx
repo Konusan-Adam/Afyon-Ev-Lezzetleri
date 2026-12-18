@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ShieldCheck, Clock, Award, MapPin, Bike } from 'lucide-react';
 import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { useKuryeAyarlari } from '@/src/MalzemeCekmeceleri/useKuryeAyarlari';
+import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
 
 interface MobilMutfakBilgiPenceresiOzellikleri {
   mutfak: Mutfak;
@@ -13,6 +14,7 @@ export const MobilMutfakBilgiPenceresi: React.FC<MobilMutfakBilgiPenceresiOzelli
   onKapat,
 }) => {
   const { ayarlar } = useKuryeAyarlari();
+  const yasalOnayli = mutfakYasalOnayliMi(mutfak);
   const calismaSaatleri = mutfak.calisma_saatleri?.trim() || '09:00 - 21:00';
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim() || '25-35 dk';
   const mahalleBilgisi = mutfak.mahalle?.trim() || mutfak.adres?.trim() || 'Afyon Merkez';
@@ -34,14 +36,21 @@ export const MobilMutfakBilgiPenceresi: React.FC<MobilMutfakBilgiPenceresiOzelli
         </div>
 
         <p className="text-xs text-purple-200/80 leading-relaxed">
-          {mutfak.aciklama || 'Afyonkarahisar yerel lezzetlerini ev mutfağında özenle ve taptaze hazırlayan onaylı ev mutfağı.'}
+          {mutfak.aciklama || 'Afyonkarahisar yerel lezzetlerini ev mutfağında özenle ve taptaze hazırlayan ev mutfağı.'}
         </p>
 
         <div className="space-y-2 text-xs">
-          <div className="flex items-center gap-2 text-emerald-400 bg-emerald-950/40 p-2.5 rounded-xl border border-emerald-800/40">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>%100 Hijyen ve Gıda Güvenliği Denetimli</span>
-          </div>
+          {yasalOnayli ? (
+            <div className="flex items-center gap-2 text-emerald-400 bg-emerald-950/40 p-2.5 rounded-xl border border-emerald-800/40">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Yasal Onaylı (Hijyen, Muafiyet ve Gıda Kayıt)</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-amber-300 bg-amber-950/40 p-2.5 rounded-xl border border-amber-700/40">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Belge Onayı Bekliyor</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-purple-200 bg-[#240A2B] p-2.5 rounded-xl border border-purple-900/40">
             <Clock className="w-4 h-4 text-amber-400 shrink-0" />
             <span>Çalışma Saatleri: {calismaSaatleri} ({hazirlanmaSuresi})</span>

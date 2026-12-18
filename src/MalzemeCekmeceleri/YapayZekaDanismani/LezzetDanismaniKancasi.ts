@@ -4,12 +4,15 @@ import { useSesliAsistan } from './SesliAsistanKancasi';
 import { dinamikEsnafCevabiUret } from './DinamikEsnafMantigi';
 import { suAnkiZamanDilimi } from '@/src/MalzemeCekmeceleri';
 import { useYemekler } from '@/src/MalzemeCekmeceleri/YemekCekmecesi';
+import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
+import { danismanYanitiniCoz, sepetAcSecenegiOlustur } from './DanismanSepetYardimcisi';
 
 export function useLezzetDanismani(ayarlar: LezzetDanismaniAyarlari) {
   const [pencereAcik, setPencereAcik] = useState<boolean>(false);
   const [cevapBekleniyor, setCevapBekleniyor] = useState<boolean>(false);
   const sesliAsistan = useSesliAsistan();
   const { yemekler } = useYemekler();
+  const { sepeteEkle } = sepetHafizasiKullan();
 
   const zaman = suAnkiZamanDilimi();
   const baslangicKarsilama = `${zaman.karsilama}`;
@@ -81,13 +84,14 @@ export function useLezzetDanismani(ayarlar: LezzetDanismaniAyarlari) {
 
     try {
       let asistanCevabi = '';
+      let hataMesaji = '';
 
       // Sunucu yapay zekasına mevcut yemekleri de göndererek zenginleştir
       const kontrolcu = new AbortController();
-      const zamanAsimi = setTimeout(() => kontrolcu.abort(), 3500);
+      const zamanAsimi = setTimeout(() => kontrolcu.abort(), 35000);
 
       try {
-        const ozetYemekler = yemekler.slice(0, 15).map((y) => ({
+        const ozetYemekler = yemekler.slice(0, 50).map((y) => ({
           baslik: y.baslik,
           kategori: y.kategori,
           fiyat: y.fiyat,
@@ -106,23 +110,49 @@ export function useLezzetDanismani(ayarlar: LezzetDanismaniAyarlari) {
         });
 
         clearTimeout(zamanAsimi);
-        if (sunucuYaniti.ok) {
-          const veri = await sunucuYaniti.json();
-          if (veri?.cevap) {
-            asistanCevabi = veri.cevap.trim();
-          }
+        const veri = await sunucuYaniti.json().catch(() => null);
+        if (sunucuYaniti.ok && veri?.cevap) {
+          asistanCevabi = veri.cevap.trim();
+        } else if (typeof veri?.hata === 'string' && veri.hata.trim()) {
+          hataMesaji = veri.hata.trim();
         }
-      } catch (istekHatasi) {
+      } catch (istekHatasi: any) {
         clearTimeout(zamanAsimi);
+        if (istekHatasi?.name === 'AbortError') {
+          hataMesaji = 'Yanıt süresi uzadı, lütfen tekrar deneyin.';
+        }
       }
+
+      const hamMetin = asistanCevabi || hataMesaji || 'Değerli Misafirimiz, şu an size yardımcı olamıyorum, lütfen tekrar deneyin.';
+      const cozumlenen = danismanYanitiniCoz(hamMetin, temizMetin, yemekler);
+
+      const eklenenAdlar: string[] = [];
+      for (const komut of cozumlenen.sepetKomutlari) {
+        const basarili = await sepeteEkle(
+          komut.yemek.mutfak_id || '',
+          komut.yemek.id,
+          komut.adet,
+          komut.yemek.fiyat
+        );
+        if (basarili) {
+          eklenenAdlar.push(`${komut.adet}x ${komut.yemek.baslik}`);
+        }
+      }
+
+      const sonIcerik =
+        eklenenAdlar.length > 0 && !cozumlenen.temizCevap.toLocaleLowerCase('tr').includes('sepet')
+          ? `${cozumlenen.temizCevap}\n\n✅ ${eklenenAdlar.join(', ')} sepetinize eklendi.`
+          : cozumlenen.sepetKomutlari.length > 0 && eklenenAdlar.length === 0
+          ? `${cozumlenen.temizCevap}\n\n⚠️ Ürün şu an stok veya mutfak çalışma durumu nedeniyle sepete eklenemedi.`
+          : cozumlenen.temizCevap;
 
       const yeniAsistanMesaji: DanismanMesaji = {
         id: `asistan-${Date.now()}`,
         rol: 'asistan',
-        icerik: asistanCevabi || 'Değerli Misafirimiz, şu an size yardımcı olamıyorum, lütfen tekrar deneyin.',
+        icerik: sonIcerik,
         zaman: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-        onerilenYemekler: [], 
-        hizliSecenekler: [],
+        onerilenYemekler: cozumlenen.onerilenYemekler,
+        hizliSecenekler: eklenenAdlar.length > 0 ? [sepetAcSecenegiOlustur()] : [],
       };
 
       setMesajlar((onceki) => [...onceki, yeniAsistanMesaji]);

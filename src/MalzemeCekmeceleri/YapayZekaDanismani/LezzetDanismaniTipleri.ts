@@ -5,7 +5,7 @@ export interface OneriSecenek {
   etiket: string;
   secimMetni: string;
   yemek?: YemekTipi;
-  aksiyonTipi?: 'sepete_ekle' | 'soru_sor';
+  aksiyonTipi?: 'sepete_ekle' | 'soru_sor' | 'sepeti_ac';
 }
 
 export interface DanismanMesaji {

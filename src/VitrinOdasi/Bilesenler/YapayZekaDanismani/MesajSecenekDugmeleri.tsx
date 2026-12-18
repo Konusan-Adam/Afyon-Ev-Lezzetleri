@@ -11,11 +11,15 @@ export const MesajSecenekDugmeleri: React.FC<MesajSecenekDugmeleriProps> = ({
   secenekler,
   onSecim,
 }) => {
-  const { sepeteEkle } = sepetHafizasiKullan();
+  const { sepeteEkle, sepetPaneliAc } = sepetHafizasiKullan();
 
   if (!secenekler || secenekler.length === 0) return null;
 
   const secenekTiklandi = async (secenek: OneriSecenek) => {
+    if (secenek.aksiyonTipi === 'sepeti_ac') {
+      sepetPaneliAc();
+      return;
+    }
     if (secenek.aksiyonTipi === 'sepete_ekle' && secenek.yemek) {
       try {
         await sepeteEkle(
@@ -28,7 +32,9 @@ export const MesajSecenekDugmeleri: React.FC<MesajSecenekDugmeleriProps> = ({
         console.error('Sepete eklenemedi:', hata);
       }
     }
-    onSecim(secenek.secimMetni || secenek.etiket);
+    if (secenek.secimMetni || secenek.etiket) {
+      onSecim(secenek.secimMetni || secenek.etiket);
+    }
   };
 
   return (

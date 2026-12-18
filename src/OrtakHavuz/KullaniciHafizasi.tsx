@@ -49,6 +49,7 @@ interface KullaniciHafizaTipi {
     guvenlik_cevabi?: string;
     hijyen_onayli_mi?: boolean;
     esnaf_muafiyet_onayli_mi?: boolean;
+    gida_kayit_onayli_mi?: boolean;
     belgeler?: any;
   }) => Promise<boolean>;
   cikisYap: () => void;
