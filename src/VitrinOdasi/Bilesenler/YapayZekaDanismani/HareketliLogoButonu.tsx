@@ -43,7 +43,7 @@ export const HareketliLogoButonu: React.FC<HareketliLogoButonuProps> = ({
             <p className="leading-snug text-white font-medium">{baloncukMetni}</p>
             <span className="text-[10px] text-amber-300 font-semibold mt-1.5 inline-flex items-center gap-1">
               <Sparkles className="w-3 h-3 text-amber-400" />
-              Afyon Lezzet Danışmanı • Sesli & Yazılı
+              Afyon Ev Lezzetleri Danışmanı • Sesli & Yazılı
             </span>
           </div>
           {/* Baloncuk Ucu */}
@@ -59,7 +59,7 @@ export const HareketliLogoButonu: React.FC<HareketliLogoButonuProps> = ({
         {/* Canlı Logo Butonu */}
         <button
           className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-stone-900 p-0.5 shadow-2xl hover:scale-105 active:scale-95 transition-transform duration-300 flex items-center justify-center overflow-hidden border-2 border-amber-400/90"
-          aria-label="Afyon Lezzet Danışmanı"
+          aria-label="Afyon Ev Lezzetleri Danışmanı"
         >
           <img
             src="/marka_logosu.jpg"

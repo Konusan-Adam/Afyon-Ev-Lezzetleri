@@ -18,12 +18,12 @@ export function suAnkiZamanDilimi(): ZamanDilimiBilgisi {
   const dakika = simdi.getMinutes();
   const ondalikSaat = saat + dakika / 60;
 
-  // Sabah Kuşağı: 07:00 - 11:00
+  // Sabah Kuşağı: 07:00 - 11:30
   if (ondalikSaat >= 7 && ondalikSaat < 11.5) {
     return {
       dilim: 'sabah',
-      baslik: 'Sabah Fırını & Kahvaltı Vakti',
-      karsilama: 'Hayırlı sabahlar, gününüz bereketli olsun! Taş fırınımızda sabahın taze sıcakları çıktı. Güne nasıl başlayalım?',
+      baslik: 'Sabah Fırını & Kahvaltı Menüsü',
+      karsilama: 'Günaydın, Afyon Ev Lezzetleri’ne hoş geldiniz. Sabah menümüzde taze kahvaltılık ve fırın ürünlerimiz hazır; nasıl yardımcı olabilirim?',
       odakKategoriler: ['kahvaltilik', 'borek-hamurisi', 'corba', 'hamur-isi'],
     };
   }
@@ -32,8 +32,8 @@ export function suAnkiZamanDilimi(): ZamanDilimiBilgisi {
   if (ondalikSaat >= 11.5 && ondalikSaat < 15.5) {
     return {
       dilim: 'ogle',
-      baslik: 'Öğle Tencere Yemekleri Vakti',
-      karsilama: 'Öğle vaktiniz bereketli olsun! Mutfaklarımızda kazanlar yeni açıldı, tencere yemeklerimiz dumanı üstünde. Bugün ne ikram edelim?',
+      baslik: 'Öğle Menüsü & Ev Yemekleri',
+      karsilama: 'İyi günler, Afyon Ev Lezzetleri’ne hoş geldiniz. Günlük taze ev yemeklerimiz ve çorbalarımız sipariş için uygundur; tercihinizi paylaşabilir misiniz?',
       odakKategoriler: ['sulu-yemek', 'ana-yemek', 'corba', 'etli-yemekler'],
     };
   }
@@ -42,8 +42,8 @@ export function suAnkiZamanDilimi(): ZamanDilimiBilgisi {
   if (ondalikSaat >= 15.5 && ondalikSaat < 18) {
     return {
       dilim: 'ikindi',
-      baslik: 'İkindi Çayı & Börek Saati',
-      karsilama: 'İyi günler Değerli Misafirimiz! Çayınızın yanına fırından taze çıkan çıtır lezzetlerimizden veya hafif tatlılarımızdan arzu eder misiniz?',
+      baslik: 'İkindi & Fırın Seçenekleri',
+      karsilama: 'İyi günler, Afyon Ev Lezzetleri’ne hoş geldiniz. Günlük fırın lezzetlerimiz ve tatlı çeşitlerimiz hakkında size yardımcı olmaktan memnuniyet duyarım.',
       odakKategoriler: ['borek-hamurisi', 'tatli', 'hamur-isi', 'icecek'],
     };
   }
@@ -52,8 +52,8 @@ export function suAnkiZamanDilimi(): ZamanDilimiBilgisi {
   if (ondalikSaat >= 18 && ondalikSaat < 21.5) {
     return {
       dilim: 'aksam',
-      baslik: 'Akşam Ziyafeti Vakti',
-      karsilama: 'İyi akşamlar, sofranız şen olsun! Doyurucu bir akşam sofrası için fırın ve tencere lezzetlerimiz hazır. Masanıza ne hazırlayalım?',
+      baslik: 'Akşam Menüsü',
+      karsilama: 'İyi akşamlar, Afyon Ev Lezzetleri’ne hoş geldiniz. Akşam siparişleriniz için taze ana yemek ve tatlı seçeneklerimiz hazırdır; nasıl yardımcı olabilirim?',
       odakKategoriler: ['ana-yemek', 'sulu-yemek', 'tatli', 'meze-salata'],
     };
   }
@@ -61,8 +61,8 @@ export function suAnkiZamanDilimi(): ZamanDilimiBilgisi {
   // Gece Kuşağı: 21:30 - 07:00
   return {
     dilim: 'gece',
-    baslik: 'Gece Servisi',
-    karsilama: 'Hayırlı geceler Değerli Misafirimiz! Geceyi sıcak bir çorba veya hafif bir tatlıyla kapatmak ister misiniz?',
+    baslik: 'Akşam ve Gece Menüsü',
+    karsilama: 'İyi akşamlar, Afyon Ev Lezzetleri’ne hoş geldiniz. Şu an sipariş verebileceğiniz güncel ürünlerimiz hakkında size yardımcı olabilirim.',
     odakKategoriler: ['corba', 'tatli', 'icecek'],
   };
 }

@@ -75,7 +75,7 @@ export const LezzetDanismaniPenceresi: React.FC<LezzetDanismaniPenceresiProps> =
         {cevapBekleniyor && (
           <div className="flex items-center gap-2.5 text-xs text-[#2c124a] bg-amber-50/90 p-3 rounded-2xl w-fit animate-pulse border border-amber-300/80 shadow-xs">
             <Sparkles className="w-4 h-4 animate-spin text-amber-600" />
-            <span className="font-medium">Özel lezzet tavsiyeniz hazırlanıyor...</span>
+            <span className="font-medium">Yanıtınız hazırlanıyor...</span>
           </div>
         )}
         <div ref={mesajlarSonuRef} />

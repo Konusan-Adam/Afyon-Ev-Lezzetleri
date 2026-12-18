@@ -36,12 +36,12 @@ export const LezzetDanismaniBaslik: React.FC<LezzetDanismaniBaslikProps> = ({
         </div>
 
         <div>
-          <h3 className="font-bold text-sm sm:text-base text-amber-100 flex items-center gap-1.5 tracking-wide">
-            Afyon Lezzet Danışmanı
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <h3 className="font-bold text-sm sm:text-base text-amber-100 flex items-center gap-1.5 tracking-wide leading-snug">
+            Afyon Ev Lezzetleri Danışmanı
+            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           </h3>
           <p className="text-[11px] text-amber-300/80 font-medium">
-            {cevapBekleniyor ? 'Özel lezzet hazırlanıyor...' : 'Kurumsal Rehber • Çevrimiçi'}
+            {cevapBekleniyor ? 'Yanıtınız hazırlanıyor...' : 'Çevrimiçi'}
           </p>
         </div>
       </div>

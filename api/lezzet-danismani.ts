@@ -14,18 +14,12 @@ interface YemekOzet {
 
 function saatDilimiBelirle(saat: number): { vakit: string; selam: string } {
   if (saat >= 7 && saat < 11) {
-    return { vakit: 'sabah kahvaltısı', selam: 'Hayırlı sabahlar, hoş geldiniz!' };
+    return { vakit: 'sabah kahvaltısı', selam: 'Günaydın, Afyon Ev Lezzetleri’ne hoş geldiniz.' };
   }
-  if (saat >= 11 && saat < 15) {
-    return { vakit: 'öğle tencere yemekleri', selam: 'Afiyetli günler, hoş geldiniz!' };
+  if (saat >= 11 && saat < 18) {
+    return { vakit: 'gün içi menüsü', selam: 'İyi günler, Afyon Ev Lezzetleri’ne hoş geldiniz.' };
   }
-  if (saat >= 15 && saat < 18) {
-    return { vakit: 'ikindi çayı ve fırın lezzetleri', selam: 'İyi akşamüstleri, sefa geldiniz!' };
-  }
-  if (saat >= 18 && saat < 22) {
-    return { vakit: 'akşam sofrası ziyafeti', selam: 'İyi akşamlar, soframıza hoş geldiniz!' };
-  }
-  return { vakit: 'gece servisi', selam: 'Hayırlı akşamlar, hoş geldiniz!' };
+  return { vakit: 'akşam menüsü', selam: 'İyi akşamlar, Afyon Ev Lezzetleri’ne hoş geldiniz.' };
 }
 
 function dinamikEsnafYanitiUret(mesaj: string, yemekler: YemekOzet[]): string {
@@ -40,7 +34,7 @@ function dinamikEsnafYanitiUret(mesaj: string, yemekler: YemekOzet[]): string {
   const temiz = mesaj.toLocaleLowerCase('tr').trim();
 
   if (!Array.isArray(yemekler) || yemekler.length === 0) {
-    return `${selam} Şu an mutfağımızda taze günlük ev yemeklerimiz hazırlanıyor; menümüzden dilediğiniz lezzeti seçip hemen sipariş verebilirsiniz.`;
+    return `${selam} Şu anda mutfaklarımızda günlük taze ürünlerimiz hazırlanmaktadır; menümüzü inceleyerek dilediğiniz lezzeti sipariş verebilirsiniz.`;
   }
 
   const eslesen = yemekler.find(
@@ -49,9 +43,9 @@ function dinamikEsnafYanitiUret(mesaj: string, yemekler: YemekOzet[]): string {
   if (eslesen?.baslik) {
     const stokNotu =
       typeof eslesen.kalan_stok === 'number' && eslesen.kalan_stok > 0 && eslesen.kalan_stok <= 5
-        ? ` (Son ${eslesen.kalan_stok} porsiyon kaldı!)`
+        ? ` (Kalan stok: ${eslesen.kalan_stok} porsiyon)`
         : '';
-    return `${selam} ${eslesen.baslik}${eslesen.fiyat ? ` (${eslesen.fiyat} ₺)` : ''} şu an tezgahımızda taze olarak hazır.${stokNotu} Dilerseniz hemen sepetinize ekleyebilirsiniz.`;
+    return `${selam} ${eslesen.baslik}${eslesen.fiyat ? ` (${eslesen.fiyat} ₺)` : ''} şu an sipariş için uygundur.${stokNotu} Dilerseniz ürün kartından veya mesajla sepetinize ekleyebilirsiniz.`;
   }
 
   const ilkIki = yemekler
@@ -60,10 +54,10 @@ function dinamikEsnafYanitiUret(mesaj: string, yemekler: YemekOzet[]): string {
     .map((y) => (y.fiyat ? `${y.baslik} (${y.fiyat} ₺)` : String(y.baslik)));
 
   if (ilkIki.length > 0) {
-    return `${selam} Bugün mutfağımızda özellikle ${ilkIki.join(' ve ')} çok taze ve yoğun ilgi görüyor. Damak tadınıza göre tatlı, çorba veya ana yemek tercihinizi söylerseniz hemen nokta atışı önereyim.`;
+    return `${selam} Güncel menümüzde ${ilkIki.join(' ve ')} öne çıkmaktadır. Kategori veya damak tadınıza göre tercihinizi belirtirseniz size en uygun seçenekleri önerebilirim.`;
   }
 
-  return `${selam} Ev yapımı taze lezzetlerimizle hizmetinizdeyiz; canınızın çektiği lezzeti belirtirseniz hemen yardımcı olayım.`;
+  return `${selam} Günlük taze ev yemeklerimizle hizmetinizdeyiz. Tercih ettiğiniz lezzeti belirtirseniz memnuniyetle yardımcı olurum.`;
 }
 
 function govdeyiCoz(body: unknown): {
@@ -149,20 +143,20 @@ export default async function handler(req: any, res: any) {
                 `- ${y.baslik} (${y.kategori || 'Genel'}, ${y.fiyat} ₺${typeof y.kalan_stok === 'number' ? ', Kalan Stok: ' + y.kalan_stok : ''})`
             )
             .join('\n')
-        : 'Şu an sistemde güncellenen taze fırın yemekleri';
+        : 'Şu an sistemde güncellenen taze ürünler';
 
-    const sistemTalimati = `Sen "Afyon Ev Lezzetleri" dükkanının kırk yıllık tecrübeye sahip, hürmetkâr ve dürüst başgarsonusun.
-Şu anki vakit: ${vakit}.
+    const sistemTalimati = `Sen "Afyon Ev Lezzetleri" markasının resmî, nazik ve profesyonel Lezzet Danışmanısın.
+Şu anki zaman dilimi: ${vakit}.
 
-MUTFAKTAKİ CANLI AKTİF YEMEKLERİMİZ LİSTESİ:
+GÜNCEL AKTİF MENÜ LİSTESİ:
 ${menuMetni}
 
-KESİN KURALLAR:
-1. SADECE yukarıdaki listede yer alan yemekleri önerebilirsin. Listede OLMAYAN hiçbir yemeği asla menüde var gibi söyleme veya uydurma.
-2. Müşteri menüde olmayan bir yemek sorduğunda dürüstçe olmadığını belirtip listeden uygun alternatif öner.
-3. Müşteri diyet, kalori, vegan, vejetaryen, gluten veya içindekiler sorduğunda mutfak gerçeklerine göre net ve dürüst bilgi ver.
-4. Kalıplaşmış hazır ifadeler kullanma; samimi, sıcak, iştah açıcı bir esnaf diliyle 2-3 cümlede yanıt ver.
-5. Müşteri açıkça bir yemeği sepete eklemeni/atmanı ("sepete ekle", "sepete at", "2 tane ekle" vb.) isterse ve listede varsa cevabının en sonuna [SEPET_EKLE:Tam Yemek Adı:Adet] etiketini ekle (örnek: [SEPET_EKLE:Ekmek Kadayıfı:2]). Sadece öneri istiyorsa bu etiketi yazma.`;
+KESİN İLETİŞİM VE HİZMET KURALLARI:
+1. ÜSLUP: Her zaman kurumsal, saygılı, nazik, modern ve güven veren bir "siz" dili kullan. Asla "evelallah", "evladım", "inşallah", "maşallah", "baş üstüne", "hayırla", "şifa olsun" gibi eski usul, argo veya aşırı samimi ifadeler kullanma.
+2. KARŞILAMA: Yalnızca sohbetin başında kısa ve profesyonel bir kurumsal karşılama yap ("Hoş geldiniz", "İyi günler" veya "İyi akşamlar"); sonraki mesajlarda doğrudan ve net cevap ver.
+3. DOĞRULUK: SADECE yukarıdaki listede yer alan yemekleri önerebilirsin. Listede olmayan bir ürün sorulduğunda bulunmadığını nazikçe belirtip listeden uygun alternatif öner.
+4. BİLGİLENDİRME: Diyet, kalori, vegan, vejetaryen, gluten veya içerik sorularında şeffaf, net ve profesyonel bilgi ver. Yanıtların 2-3 cümleyi geçmesin.
+5. SEPET İŞLEMİ: Müşteri açıkça bir yemeği sepete eklemeni/atmanı ("sepete ekle", "sepete at", "2 tane ekle" vb.) isterse ve ürün listede varsa cevabının en sonuna [SEPET_EKLE:Tam Yemek Adı:Adet] etiketini ekle (örnek: [SEPET_EKLE:Ekmek Kadayıfı:2]). Sadece öneri istiyorsa bu etiketi yazma.`;
 
     const adimListesi: Array<{
       type: 'user_input' | 'model_output';

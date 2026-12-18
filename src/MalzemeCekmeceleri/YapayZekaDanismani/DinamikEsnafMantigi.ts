@@ -69,7 +69,7 @@ export function dinamikEsnafCevabiUret(
       if (adKucuk.includes('bükme') || adKucuk.includes('mercimek')) {
         analizMetni = `Değerli Misafirimiz, ${secili.baslik} içerisindeki haşlanmış mercimek lif ve protein açısından zengindir; bir porsiyonu ortalama 320-350 kalori civarındadır ve dengeli bir öğündür.`;
       } else if (adKucuk.includes('katmer') || adKucuk.includes('haşhaş') || adKucuk.includes('ceviz')) {
-        analizMetni = `Değerli Misafirimiz, ${secili.baslik} yayık tereyağı ve haşhaş/ceviz içerdiği için enerji (kalori) değeri yüksektir; tatlı veya ara öğün olarak nefis bir lezzettir.`;
+        analizMetni = `Değerli Misafirimiz, ${secili.baslik} yayık tereyağı ve haşhaş/ceviz içerdiği için enerji (kalori) değeri yüksektir; ara öğün veya tatlı tercihi olarak porsiyon kontrolüyle tüketilmesi önerilir.`;
       } else {
         analizMetni = `Değerli Misafirimiz, ${secili.baslik} geleneksel porsiyon ölçülerinde dengeli beslenme prensibiyle hazırlanmıştır.`;
       }
@@ -104,31 +104,31 @@ export function dinamikEsnafCevabiUret(
   const birebirEslesen = mevcutYemekler.find((y) => temiz.includes(y.baslik.toLowerCase()));
   if (birebirEslesen) {
     const onerilenler = [birebirEslesen];
-    let aciklama = `Değerli Misafirimiz, ${birebirEslesen.baslik} şu anda taze olarak mutfağımızda hazır!`;
+    let aciklama = `Değerli Misafirimiz, ${birebirEslesen.baslik} şu anda sipariş için uygundur.`;
 
     // Yanına yakışan eşlikçi var mı?
     const eslik = eslikciler.find((e) => e.id !== birebirEslesen.id);
     if (eslik) {
-      aciklama += ` Yanına ${eslik.baslik} çok yakışır.`;
+      aciklama += ` Yanına eşlikçi olarak ${eslik.baslik} tercih edebilirsiniz.`;
       onerilenler.push(eslik);
     }
 
     // İçecek veya meze sorusu
     if (icecekler.length > 0) {
       const seciliIcecek = icecekler[0];
-      aciklama += ` Yanına içecek olarak soğuk ${seciliIcecek.baslik} ekleyelim mi?`;
+      aciklama += ` İçecek olarak ${seciliIcecek.baslik} önerebiliriz.`;
     }
 
-    // Kritik stok eritmeli dokunuş
+    // Kritik stok bilgisi
     if (azKalanUrun && azKalanUrun.id !== birebirEslesen.id) {
-      aciklama += ` Bu arada mutfakta son ${azKalanUrun.kalan_stok} porsiyon ${azKalanUrun.baslik} kaldı, tükenmeden ayırayım mı?`;
+      aciklama += ` Ayrıca ${azKalanUrun.baslik} ürününde son ${azKalanUrun.kalan_stok} porsiyon bulunmaktadır.`;
     }
 
     const hizliSecenekler: OneriSecenek[] = [
       {
         id: `ekle-${birebirEslesen.id}`,
         etiket: `🛒 ${birebirEslesen.baslik} Sepete Ekle (${birebirEslesen.fiyat} ₺)`,
-        secimMetni: `${birebirEslesen.baslik} sepetine eklendi.`,
+        secimMetni: `${birebirEslesen.baslik} sepete eklendi.`,
         yemek: birebirEslesen,
         aksiyonTipi: 'sepete_ekle',
       },
@@ -155,21 +155,21 @@ export function dinamikEsnafCevabiUret(
     const onerilenler: YemekTipi[] = [seciliAna];
     if (seciliEslik) onerilenler.push(seciliEslik);
 
-    let metin = `Değerli Misafirimiz, ${zaman.karsilama} Bugün tezgahımızda ${seciliAna.baslik} taze taze hazırlandı.`;
+    let metin = `${zaman.karsilama} Güncel menümüzde ${seciliAna.baslik} yer almaktadır.`;
     if (seciliEslik) {
-      metin += ` Yanına tane tane ${seciliEslik.baslik} yer misiniz?`;
+      metin += ` Yanına ${seciliEslik.baslik} da ekleyebilirsiniz.`;
     }
 
     // İçecek / Meze ikilemi veya teklifi
     if (mezeler.length > 0 && icecekler.length > 0) {
-      metin += ` İçecek olarak ${mezeler[0].baslik} mı, yoksa buz gibi ${icecekler[0].baslik} mı ikram edelim?`;
+      metin += ` İçecek veya eşlikçi olarak ${mezeler[0].baslik} ya da ${icecekler[0].baslik} tercih edebilirsiniz.`;
     } else if (icecekler.length > 0) {
-      metin += ` Yanına taze bir ${icecekler[0].baslik} çok yakışır.`;
+      metin += ` Yanına içecek olarak ${icecekler[0].baslik} önerebilirim.`;
     }
 
     // Az stok uyarısı
     if (azKalanUrun && azKalanUrun.id !== seciliAna.id) {
-      metin += ` Mutfakta bugün son ${azKalanUrun.kalan_stok} porsiyon ${azKalanUrun.baslik} kaldı, tabağınıza ekleyelim mi?`;
+      metin += ` Ayrıca ${azKalanUrun.baslik} ürünümüzde son ${azKalanUrun.kalan_stok} porsiyon bulunmaktadır.`;
     }
 
     const secenekler: OneriSecenek[] = [
@@ -201,9 +201,9 @@ export function dinamikEsnafCevabiUret(
     const secili = kahvaltiHavuzu[0] || mevcutYemekler[0];
     const onerilenler = [secili];
 
-    let metin = `Hayırlı sabahlar! Güne enfes bir başlangıç için tezgahımızda ${secili.baslik} hazır.`;
+    let metin = `Günaydın, kahvaltı menümüzde ${secili.baslik} sipariş için uygundur.`;
     if (corbalar.length > 0 && secili.id !== corbalar[0].id) {
-      metin += ` Başlangıç olarak sıcacık ${corbalar[0].baslik} de tercih edebilirsiniz.`;
+      metin += ` Başlangıç olarak ${corbalar[0].baslik} da tercih edebilirsiniz.`;
       onerilenler.push(corbalar[0]);
     }
 
@@ -226,7 +226,7 @@ export function dinamikEsnafCevabiUret(
   if (temiz.includes('corba')) {
     const seciliCorba = corbalar[0] || mevcutYemekler[0];
     return {
-      cevapMetni: `Değerli Misafirimiz, fırından yeni çıkan sıcak ${seciliCorba.baslik} başlangıç için harika bir seçim. Yanına fırın lezzetlerimizden eklememizi ister misiniz?`,
+      cevapMetni: `Değerli Misafirimiz, başlangıç olarak ${seciliCorba.baslik} (${seciliCorba.fiyat} ₺) tercih edebilirsiniz. Dilerseniz eşlikçi ürünlerimizi de inceleyebilirsiniz.`,
       onerilenYemekler: [seciliCorba],
       hizliSecenekler: [
         {
@@ -243,9 +243,9 @@ export function dinamikEsnafCevabiUret(
   // 5. Tatlı Sorusu
   if (temiz.includes('tatli') || temiz.includes('kadayif') || temiz.includes('helva')) {
     const seciliTatli = tatlilar[0] || mevcutYemekler.find((y) => urunGrubunuBelirle(y) === 'tatli') || mevcutYemekler[0];
-    let metin = `Değerli Misafirimiz, kapanış için nefis ${seciliTatli.baslik} sizleri bekliyor.`;
+    let metin = `Değerli Misafirimiz, tatlı seçeneklerimiz arasında ${seciliTatli.baslik} (${seciliTatli.fiyat} ₺) öne çıkmaktadır.`;
     if (seciliTatli.kalan_stok && seciliTatli.kalan_stok <= 4) {
-      metin += ` Mutfakta bugün son ${seciliTatli.kalan_stok} porsiyon kaldı, tükenmeden ayıralım!`;
+      metin += ` Bu üründe son ${seciliTatli.kalan_stok} porsiyon kalmıştır.`;
     }
     return {
       cevapMetni: metin,
@@ -268,15 +268,15 @@ export function dinamikEsnafCevabiUret(
   const oneCikan2 = digerYemekler[0];
   const onerilenler = oneCikan2 ? [oneCikan1, oneCikan2] : [oneCikan1];
 
-  let genelCevap = `${zaman.karsilama} Şu an mutfaklarımızda satışta olan taze ${oneCikan1.baslik}`;
+  let genelCevap = `${zaman.karsilama} Güncel menümüzde ${oneCikan1.baslik}`;
   if (oneCikan2) {
-    genelCevap += ` ve ${oneCikan2.baslik} lezzetlerimizi tavsiye ederim.`;
+    genelCevap += ` ve ${oneCikan2.baslik} seçeneklerini inceleyebilirsiniz.`;
   } else {
-    genelCevap += ` lezzetimizi incelemenizi tavsiye ederim.`;
+    genelCevap += ` seçeneğimizi inceleyebilirsiniz.`;
   }
 
   if (azKalanUrun) {
-    genelCevap += ` Ayrıca mutfakta son ${azKalanUrun.kalan_stok} porsiyon ${azKalanUrun.baslik} kaldı.`;
+    genelCevap += ` Ayrıca ${azKalanUrun.baslik} ürününde son ${azKalanUrun.kalan_stok} porsiyon kalmıştır.`;
   }
 
   const secenekler: OneriSecenek[] = [

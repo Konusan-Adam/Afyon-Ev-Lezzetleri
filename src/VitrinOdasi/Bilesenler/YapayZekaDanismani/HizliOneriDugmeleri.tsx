@@ -34,7 +34,7 @@ export const HizliOneriDugmeleri: React.FC<HizliOneriDugmeleriProps> = ({
       return [
         '☕ İkindi Çayı ve Fırın Lezzetleri',
         '🍮 Mutfaktaki Günlük Tatlılar',
-        '🥐 Hafif Atıştırmalık Ne Önerirsin?',
+        '🥐 Hafif Atıştırmalık Ne Önerirsiniz?',
       ];
     }
     return [
