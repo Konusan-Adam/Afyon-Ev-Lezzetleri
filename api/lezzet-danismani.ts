@@ -187,7 +187,15 @@ KESİN KURALLAR:
 
     let cevapMetni: string | undefined;
     let kullanilanKaynak = 'gemini';
-    let sonHata: any = null;
+    const adimHatalari: string[] = [];
+
+    const hataMetniCikar = (etiket: string, err: any) => {
+      const kod = Number(err?.status || err?.statusCode || 0);
+      const msj = String(err?.message || 'hata')
+        .replace(/AIza[0-9A-Za-z_-]+|AQ\.[0-9A-Za-z_.-]+/g, '[GIZLI]')
+        .slice(0, 90);
+      adimHatalari.push(`${etiket}:${kod}:${msj}`);
+    };
 
     const ai = new GoogleGenAI({
       apiKey: geminiApiKey,
@@ -211,7 +219,7 @@ KESİN KURALLAR:
       });
       cevapMetni = yanit.output_text?.trim();
     } catch (ilkHata: any) {
-      sonHata = ilkHata;
+      hataMetniCikar('interactions', ilkHata);
     }
 
     // 2. Standart Google AI Studio generativelanguage.googleapis.com (models.generateContent)
@@ -237,51 +245,51 @@ KESİN KURALLAR:
             break;
           }
         } catch (gHata: any) {
-          sonHata = gHata;
+          hataMetniCikar(`sdk_${modelAdi}`, gHata);
         }
       }
     }
 
-    // 3. Vertex AI Express Mode yedeği (yalnızca önceki yollar 401/403 döndürdüyse)
+    // 3. Doğrudan generativelanguage REST (x-goog-api-key başlığı ile AQ. / AIza uyumluluğu)
     if (!cevapMetni) {
-      const vertexAi = new GoogleGenAI({
-        vertexai: true,
-        apiKey: geminiApiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
-        },
-      });
-      for (const modelAdi of ['gemini-3.5-flash-lite', 'gemini-2.5-flash']) {
+      for (const modelAdi of ['gemini-2.5-flash', 'gemini-2.5-flash-lite']) {
         try {
-          const vertexYanit = await vertexAi.models.generateContent({
-            model: modelAdi,
-            contents: icerikler,
-            config: {
-              systemInstruction: sistemTalimati,
-            },
-          });
-          const metin = vertexYanit.text?.trim();
-          if (metin) {
+          const restYanit = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelAdi}:generateContent`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': geminiApiKey,
+              },
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: sistemTalimati }] },
+                contents: icerikler,
+              }),
+            }
+          );
+          const restJson: any = await restYanit.json().catch(() => null);
+          const metin = restJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (restYanit.ok && metin) {
             cevapMetni = metin;
-            kullanilanKaynak = `gemini_vertex_${modelAdi}`;
+            kullanilanKaynak = `rest_${modelAdi}`;
             break;
           }
-        } catch (vHata: any) {
-          sonHata = vHata;
+          adimHatalari.push(
+            `rest_${modelAdi}:${restYanit.status}:${String(restJson?.error?.message || '').slice(0, 70)}`
+          );
+        } catch (rHata: any) {
+          hataMetniCikar(`rest_${modelAdi}`, rHata);
         }
       }
-    }
-
-    if (!cevapMetni && sonHata) {
-      throw sonHata;
     }
 
     if (!cevapMetni) {
       return res.status(200).json({
         basarili: true,
-        kaynak: 'yedek_bos_yanit',
+        kaynak: 'yedek_hata',
+        anahtarUzunluk: geminiApiKey.length,
+        hataOzeti: adimHatalari.join(' | ').slice(0, 350),
         cevap: dinamikEsnafYanitiUret(temizMesaj, sinirliYemekler),
       });
     }
