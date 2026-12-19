@@ -32,7 +32,13 @@ import { mutfakMolaDurumuGetir } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsi
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { GelAlSubesi } from '@/src/veritabani/VeriTipleri';
 import { TestAsamasiUyariModali } from './TestAsamasiUyariModali';
+import { EksikEvrakUyariModali } from './EksikEvrakUyariModali';
 import { kacirilanSiparisBildirVeKaydet } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/kacirilanSiparisServisi';
+import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
+import {
+  benzerSatisUrunleriBul,
+  type EngelliUrunOzeti,
+} from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/benzerSatisUrunleriBul';
 
 interface OdemeEkraniPenceresiOzellikleri {
   grup?: MutfakSepetGrubu;
@@ -46,7 +52,15 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   onKapat,
 }) => {
   const { aktifKullanici } = kullaniciHafizasiKullan();
-  const { mutfakSepetiniTemizle, sepetiTamamenTemizle, sepetPaneliKapat, mutfaklarListesi, subelerListesi } = sepetHafizasiKullan();
+  const {
+    mutfakSepetiniTemizle,
+    sepetiTamamenTemizle,
+    sepetPaneliKapat,
+    mutfaklarListesi,
+    subelerListesi,
+    yemeklerListesi,
+    sepeteEkle,
+  } = sepetHafizasiKullan();
   const {
     teslimatTipi,
     seciliAdres,
@@ -148,6 +162,12 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   const [taninanMisafir, setTaninanMisafir] = useState<MisafirProfili | null>(null);
   const [paytrPenceresiAcik, setPaytrPenceresiAcik] = useState(false);
   const [testUyarisiAcik, setTestUyarisiAcik] = useState(false);
+  const [eksikEvrakModali, setEksikEvrakModali] = useState<{
+    mutfakAdlari: string[];
+    engelliMutfakIdleri: string[];
+    engelliUrunler: EngelliUrunOzeti[];
+  } | null>(null);
+  const eksikSepetTemizlendiRef = useRef(false);
   const [hazirAdresMetni, setHazirAdresMetni] = useState('');
   const [botTuzak, setBotTuzak] = useState('');
   const odemeAcilisZamaniRef = useRef<number>(Date.now());
@@ -201,14 +221,16 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
   useEffect(() => {
     if (!aktifKullanici && !telefon) {
       const kayitliSonTel = localStorage.getItem('afyon_son_misafir_telefon') || '';
-      if (kayitliSonTel) {
-        setTelefon(kayitliSonTel);
+      const temizSonTel = kayitliSonTel.replace(/\D/g, '').slice(-10);
+      if (temizSonTel.length === 10) {
+        setTelefon(telefonuStandartlastir(temizSonTel));
         const profillerHam = localStorage.getItem('afyon_misafir_profilleri_v1');
         if (profillerHam) {
           try {
             const profiller = JSON.parse(profillerHam);
-            const profil = profiller[kayitliSonTel];
+            const profil = profiller[temizSonTel] || profiller[kayitliSonTel];
             if (profil) {
+              setTaninanMisafir(profil);
               if (profil.ad_soyad && !adSoyad) setAdSoyad(profil.ad_soyad);
               if (profil.son_acik_adres && !acikAdres) setAcikAdres(profil.son_acik_adres);
               if (profil.son_bina_daire && !binaDaireNo) setBinaDaireNo(profil.son_bina_daire);
@@ -254,28 +276,6 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     setHataMesaji('');
 
     if (!sistemUyarisiYukleniyor && uyariAyari.aktif_mi) {
-      const kacirilanImza = `${aktifGruplar.map((g) => `${g.mutfakId}:${g.araToplam}`).join('|')}_${gelAlMi}_${odemeYontemi}`;
-      const simdi = Date.now();
-      if (
-        !sonKacirilanImzaRef.current ||
-        sonKacirilanImzaRef.current.imza !== kacirilanImza ||
-        simdi - sonKacirilanImzaRef.current.zaman > 60000
-      ) {
-        sonKacirilanImzaRef.current = { imza: kacirilanImza, zaman: simdi };
-        const musteriIsmi = aktifKullanici ? aktifKullanici.ad_soyad : (adSoyad.trim() || 'Misafir Müşteri');
-        const musteriTel = aktifKullanici ? (aktifKullanici.telefon || '') : telefon.trim();
-        kacirilanSiparisBildirVeKaydet({
-          gruplar: aktifGruplar,
-          musteriId: aktifKullanici?.kimlik || `misafir-${simdi}`,
-          musteriAdi: musteriIsmi,
-          musteriTelefon: musteriTel ? telefonuStandartlastir(musteriTel) : '',
-          teslimatTipi: gelAlMi ? 'gel_al' : 'teslimat',
-          mahalle: gelAlMi ? 'Gel-Al Şube' : (aktifKullanici ? seciliAdres?.mahalle : seciliMahalle),
-          odemeYontemi,
-          kuponIndirimTutari: kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0,
-          uyariMetni: uyariAyari.metin || '',
-        }).catch(() => {});
-      }
       setTestUyarisiAcik(true);
       return;
     }
@@ -300,6 +300,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
       return;
     }
 
+    const evrakiEksikGruplar: MutfakSepetGrubu[] = [];
     for (const g of aktifGruplar) {
       const grupSubesi = gruptanSubeCoz(g);
       if (grupSubesi) {
@@ -310,12 +311,64 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
         }
       } else {
         const canliMutfak = mutfaklarListesi.find((m) => m.id === g.mutfakId || m.kimlik === g.mutfakId) || g.mutfak;
+        if (!mutfakYasalOnayliMi(canliMutfak)) {
+          evrakiEksikGruplar.push(g);
+          continue;
+        }
         const molaBilgisi = mutfakMolaDurumuGetir(canliMutfak);
         if (molaBilgisi.siparisEngelliMi) {
           setHataMesaji(`${canliMutfak.ad}: ${molaBilgisi.uyariMetni}`);
           return;
         }
       }
+    }
+
+    if (evrakiEksikGruplar.length > 0) {
+      const simdi = Date.now();
+      const kacirilanImza = `eksik_belge_${evrakiEksikGruplar.map((g) => `${g.mutfakId}:${g.araToplam}`).join('|')}_${gelAlMi}_${odemeYontemi}`;
+      const eksikMutfakAdlari = evrakiEksikGruplar.map((g) => {
+        const canli = mutfaklarListesi.find((m) => m.id === g.mutfakId || m.kimlik === g.mutfakId) || g.mutfak;
+        return canli?.ad || 'Ev Mutfağı';
+      });
+      const engelliMutfakIdleri = evrakiEksikGruplar.map((g) => g.mutfakId);
+      const engelliUrunler: EngelliUrunOzeti[] = evrakiEksikGruplar.flatMap((g) =>
+        g.elemanlar.map((e: any) => ({
+          baslik: e.yemek?.baslik || e.coklu_menu_baslik || e.baslik || e.yemek_baslik || '',
+          kategori: e.yemek?.kategori || e.kategori || '',
+          alt_kategori: e.yemek?.alt_kategori || e.alt_kategori || '',
+        }))
+      );
+      const engelMesaji = `${eksikMutfakAdlari.join(', ')}: Yasal belgeler henüz tamamlanmadığı için şu anda sipariş alınamamaktadır.`;
+
+      if (
+        !sonKacirilanImzaRef.current ||
+        sonKacirilanImzaRef.current.imza !== kacirilanImza ||
+        simdi - sonKacirilanImzaRef.current.zaman > 60000
+      ) {
+        sonKacirilanImzaRef.current = { imza: kacirilanImza, zaman: simdi };
+        const musteriIsmi = aktifKullanici ? aktifKullanici.ad_soyad : (adSoyad.trim() || 'Misafir Müşteri');
+        const musteriTel = aktifKullanici ? (aktifKullanici.telefon || '') : telefon.trim();
+        kacirilanSiparisBildirVeKaydet({
+          gruplar: evrakiEksikGruplar,
+          musteriId: aktifKullanici?.kimlik || `misafir-${simdi}`,
+          musteriAdi: musteriIsmi,
+          musteriTelefon: musteriTel ? telefonuStandartlastir(musteriTel) : '',
+          teslimatTipi: gelAlMi ? 'gel_al' : 'teslimat',
+          mahalle: gelAlMi ? 'Gel-Al Şube' : (aktifKullanici ? seciliAdres?.mahalle : seciliMahalle),
+          odemeYontemi,
+          kuponIndirimTutari: kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0,
+          sebep: 'eksik_belge',
+          uyariMetni: engelMesaji,
+        }).catch(() => {});
+      }
+
+      eksikSepetTemizlendiRef.current = false;
+      setEksikEvrakModali({
+        mutfakAdlari: eksikMutfakAdlari,
+        engelliMutfakIdleri,
+        engelliUrunler,
+      });
+      return;
     }
 
     if (gelAlMi && !tekSubeGrubuSubesi && seciliGelAlSubesi) {
@@ -469,7 +522,10 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
                 binaDaire: binaDaireNo.trim(),
                 siparisKodu: sonuc.siparis_kodu,
               });
-              localStorage.setItem('afyon_son_misafir_telefon', telefonuStandartlastir(musteriTel));
+              const temizMisafirTel = musteriTel.replace(/\D/g, '').slice(-10);
+              if (temizMisafirTel.length === 10) {
+                localStorage.setItem('afyon_son_misafir_telefon', temizMisafirTel);
+              }
               localStorage.setItem('afyon_son_misafir_ad', musteriIsmi);
             } catch {}
           }
@@ -527,10 +583,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
 
   const modalIcerigi = (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none">
-      <div
-        ref={containerRef}
-        className="w-full max-w-lg bg-[#180A1F] border border-[#521E5C] rounded-3xl text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200"
-      >
+      <div className="w-full max-w-lg bg-[#180A1F] border border-[#521E5C] rounded-3xl text-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-200">
         {/* Başlık Barı */}
         <div className="p-4 border-b border-[#3E1646] bg-[#220B2B] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -559,7 +612,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
         </div>
 
         {/* Gövde */}
-        <div className="p-4 overflow-y-auto space-y-4">
+        <div ref={containerRef} className="p-4 overflow-y-auto space-y-4">
           <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="siparis_yedek_url" />
           {olusanSiparisler.length > 0 ? (
             <SiparisBasariliKutusu
@@ -730,6 +783,49 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           onKapat={() => setTestUyarisiAcik(false)}
           onAnaSayfayaDon={() => {
             setTestUyarisiAcik(false);
+            onKapat();
+            sepetPaneliKapat();
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('afyon_ana_sayfaya_don'));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
+        />
+      )}
+      {eksikEvrakModali && (
+        <EksikEvrakUyariModali
+          acikMi={true}
+          mutfakAdlari={eksikEvrakModali.mutfakAdlari}
+          benzerUrunler={benzerSatisUrunleriBul(
+            yemeklerListesi,
+            mutfaklarListesi,
+            eksikEvrakModali.engelliMutfakIdleri,
+            eksikEvrakModali.engelliUrunler,
+            4
+          )}
+          onSepeteEkle={async (urun) =>
+            sepeteEkle(urun.mutfakId, urun.yemek.id, 1, Number(urun.yemek.fiyat || 0))
+          }
+          onKapat={async () => {
+            const temizlenecekler = eksikEvrakModali.engelliMutfakIdleri;
+            setEksikEvrakModali(null);
+            if (!eksikSepetTemizlendiRef.current) {
+              eksikSepetTemizlendiRef.current = true;
+              for (const mutfakId of temizlenecekler) {
+                await mutfakSepetiniTemizle(mutfakId);
+              }
+            }
+            onKapat();
+          }}
+          onSatisaAcikUrunlereDon={async () => {
+            const temizlenecekler = eksikEvrakModali.engelliMutfakIdleri;
+            setEksikEvrakModali(null);
+            if (!eksikSepetTemizlendiRef.current) {
+              eksikSepetTemizlendiRef.current = true;
+              for (const mutfakId of temizlenecekler) {
+                await mutfakSepetiniTemizle(mutfakId);
+              }
+            }
             onKapat();
             sepetPaneliKapat();
             if (typeof window !== 'undefined') {

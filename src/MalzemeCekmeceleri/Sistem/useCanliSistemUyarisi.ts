@@ -24,9 +24,18 @@ export const useCanliSistemUyarisi = () => {
       'sistem_uyari_bandi',
       (veri) => {
         if (veri) {
+          const hamAktif = (veri as any).aktif_mi;
+          const aktifMi =
+            hamAktif === undefined || hamAktif === null
+              ? VARSAYILAN_UYARI.aktif_mi
+              : hamAktif === true ||
+                hamAktif === 1 ||
+                hamAktif === '1' ||
+                String(hamAktif).toLowerCase() === 'true';
+
           setUyariAyari({
             id: veri.id || 'sistem_uyari_bandi',
-            aktif_mi: veri.aktif_mi !== false,
+            aktif_mi: aktifMi,
             metin: veri.metin || VARSAYILAN_UYARI.metin,
             vurgu_tipi: veri.vurgu_tipi || 'uyari',
             guncellenme_tarihi: veri.guncellenme_tarihi,

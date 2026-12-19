@@ -100,19 +100,20 @@ export const TeslimatSaglayici: React.FC<{ children: React.ReactNode }> = ({ chi
           setSeciliAdres(misafirAdresi);
           setAdresListesi([misafirAdresi]);
         } else {
-          const sonTel = localStorage.getItem('afyon_son_misafir_telefon');
+          const sonTel = localStorage.getItem('afyon_son_misafir_telefon') || '';
+          const temizSonTel = sonTel.replace(/\D/g, '').slice(-10);
           const profillerHam = localStorage.getItem('afyon_misafir_profilleri_v1');
-          if (sonTel && profillerHam) {
+          if (temizSonTel.length === 10 && profillerHam) {
             const profiller = JSON.parse(profillerHam);
-            const profil = profiller[sonTel];
+            const profil = profiller[temizSonTel] || profiller[sonTel];
             if (profil && profil.son_acik_adres) {
               const otomatikAdres: MusteriAdresi = {
-                kimlik: `misafir_${sonTel}`,
-                musteri_kimligi: `misafir_${sonTel}`,
+                kimlik: `misafir_${temizSonTel}`,
+                musteri_kimligi: `misafir_${temizSonTel}`,
                 baslik: 'Son Teslimat Adresi',
                 mahalle: profil.son_mahalle || 'Merkez',
                 adres_tarifi: profil.son_bina_daire ? `${profil.son_acik_adres} (Bina/Daire: ${profil.son_bina_daire})` : profil.son_acik_adres,
-                telefon: sonTel,
+                telefon: temizSonTel,
                 bina_no: profil.son_bina_daire || '1',
                 daire_no: profil.son_bina_daire || '1',
                 enlem: 38.7569,

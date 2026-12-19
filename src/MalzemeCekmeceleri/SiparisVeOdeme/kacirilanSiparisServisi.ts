@@ -17,6 +17,7 @@ export interface KacirilanSiparisGirdisi {
   mahalle?: string;
   odemeYontemi: string;
   kuponIndirimTutari?: number;
+  sebep?: string;
   uyariMetni: string;
 }
 
@@ -52,12 +53,19 @@ export async function kacirilanSiparisBildirVeKaydet(
 
     const urunOzeti = urunler.map((u) => `${u.adet}x ${u.baslik}`).join(', ').slice(0, 220);
 
+    const sebep = String(girdi.sebep || 'eksik_belge').trim().slice(0, 100);
+    const uyariMetni = String(
+      girdi.uyariMetni ||
+        'Mutfağın yasal belge onayları tamamlanmadığı için sipariş alınamadı.'
+    ).slice(0, 500);
+
     if (canliFirebaseAktifMi()) {
       belgeKaydet('kacirilan_siparisler', kayitId, {
         id: kayitId,
         mutfak_id: String(grup.mutfakId).slice(0, 64),
         mutfak_adi: mutfakAdi,
         sube_mi: subeMi,
+        sebep,
         musteri_id: String(girdi.musteriId || 'misafir').slice(0, 64),
         musteri_adi: musteriAdi,
         musteri_telefon: musteriTelefon,
@@ -68,7 +76,7 @@ export async function kacirilanSiparisBildirVeKaydet(
         odeme_yontemi: String(girdi.odemeYontemi || 'kapida_nakit').slice(0, 50),
         toplam_tutar: toplamTutar,
         urunler,
-        uyari_metni: String(girdi.uyariMetni || '').slice(0, 500),
+        uyari_metni: uyariMetni,
         durum: 'yeni',
         olusturma_tarihi: new Date().toISOString(),
       }).catch((err) => {
@@ -76,10 +84,15 @@ export async function kacirilanSiparisBildirVeKaydet(
       });
     }
 
+    const bildirimAciklamasi =
+      sebep === 'eksik_belge'
+        ? `${mutfakAdi} (${mahalle}) için ${toplamTutar} ₺ (${urunOzeti}) tutarındaki sipariş, mutfağın yasal belgeleri eksik olduğu için alınamadı. Müşteri: ${musteriAdi} (${musteriTelefonMaskeli})`
+        : `${mutfakAdi} (${mahalle}) için ${toplamTutar} ₺ (${urunOzeti}) tutarındaki sipariş girişimi engellendi (${sebep}). Müşteri: ${musteriAdi} (${musteriTelefonMaskeli})`;
+
     patronBildirimiEkle(
       'kacirilan_siparis',
-      subeMi ? '🚨 Kaçırılan Şube Siparişi Girişimi!' : '🚨 Kaçırılan Sipariş Girişimi!',
-      `${mutfakAdi} (${mahalle}) için ${toplamTutar} ₺ (${urunOzeti}) tutarındaki sipariş girişimi test uyarısına takıldı. Müşteri: ${musteriAdi} (${musteriTelefonMaskeli})`,
+      subeMi ? '🚨 Kaçırılan Şube Siparişi Girişimi!' : '🚨 Kaçırılan Sipariş (Eksik Belge)!',
+      bildirimAciklamasi,
       kayitId,
       {
         hedefSekme: subeMi ? 'sube_siparisleri' : 'siparisler',

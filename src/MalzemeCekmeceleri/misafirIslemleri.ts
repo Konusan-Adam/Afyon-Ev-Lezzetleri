@@ -27,10 +27,12 @@ export function yerelMisafirleriGetir(): Record<string, MisafirProfili> {
 
 export function yerelMisafirKaydet(profil: MisafirProfili) {
   try {
+    const temizTel = (profil.telefon || '').replace(/\D/g, '').slice(-10);
+    if (!temizTel) return;
     const mevcutlar = yerelMisafirleriGetir();
-    mevcutlar[profil.telefon] = profil;
+    mevcutlar[temizTel] = { ...profil, telefon: temizTel };
     localStorage.setItem(YEREL_MISAFIR_DEPOSU, JSON.stringify(mevcutlar));
-    localStorage.setItem(SON_MISAFIR_TELEFON_ANAHTARI, profil.telefon);
+    localStorage.setItem(SON_MISAFIR_TELEFON_ANAHTARI, temizTel);
   } catch {}
 }
 

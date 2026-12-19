@@ -62,6 +62,7 @@ export * from "./SiparisVeOdeme/OdemeYontemiKarti";
 export * from "./SiparisVeOdeme/SiparisBasariliKutusu";
 export * from "./SiparisVeOdeme/SiparisOzetKarti";
 export * from "./SiparisVeOdeme/TestAsamasiUyariModali";
+export * from "./SiparisVeOdeme/EksikEvrakUyariModali";
 export * from "./SiparisVeOdeme/ZamanSecimKarti";
 
 // Ürün Seçenekleri UI
