@@ -20,6 +20,7 @@ export interface PatronBildirimi {
   tur: PatronBildirimTuru;
   baslik: string;
   detay: string;
+  mesaj?: string;
   tarihSaat: string;
   okundu_mu: boolean;
   ilgiliKimlik?: string;
@@ -48,6 +49,7 @@ export const patronBildirimiEkle = (
     tur,
     baslik,
     detay,
+    mesaj: detay,
     tarihSaat: new Date().toLocaleString('tr-TR'),
     okundu_mu: false,
     ilgiliKimlik,

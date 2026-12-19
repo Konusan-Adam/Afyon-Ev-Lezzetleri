@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
 import { temaHafizasiKullan } from '@/src/OrtakHavuz/TemaHafizasi';
-import { useCanliFooterAyarlari, type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
+import { useCanliFooterAyarlari, useCanliTopluSiparisAyarlari, type SozlesmeTuru } from '@/src/MalzemeCekmeceleri';
 import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 import { PaytrGuvenlikRozeti } from './PaytrGuvenlikRozeti';
 
@@ -34,6 +34,7 @@ export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc
   const acikMi = tema === 'acik';
 
   const { footerAyari: ayar } = useCanliFooterAyarlari();
+  const { ayar: topluAyar } = useCanliTopluSiparisAyarlari();
 
   const tepeyeKaydir = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -231,10 +232,10 @@ export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc
                 <span>{ayar.ozelHizmetler.baslik}</span>
               </h5>
               <ul className="space-y-2.5 text-xs text-gray-400 font-medium">
-                {ayar.ozelHizmetler.ihaleAktif && (
+                {ayar.ozelHizmetler.ihaleAktif && topluAyar.aktif_mi && (
                   <li>
                     <button 
-                      onClick={tepeyeKaydir} 
+                      onClick={() => window.dispatchEvent(new CustomEvent('afyon_toplu_siparis_ac'))} 
                       className="hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer text-left"
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>

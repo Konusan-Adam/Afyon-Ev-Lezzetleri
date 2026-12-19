@@ -38,6 +38,7 @@ import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
 import { subeOnceliginiKontrolEt } from '@/src/MalzemeCekmeceleri/Sube/SubeOncelikAlgoritmasi';
 import { PaytrDonusBildirimi } from './Bilesenler/SiparisVeOdeme/PaytrDonusBildirimi';
+import { TopluSiparisModali } from './Bilesenler/TopluSiparis/TopluSiparisModali';
 
 export const AnaSayfaVitrini: React.FC = () => {
   const [aktifSozlesmeTuru, setAktifSozlesmeTuru] = React.useState<SozlesmeTuru | null>(null);
@@ -47,6 +48,7 @@ export const AnaSayfaVitrini: React.FC = () => {
   const [mutfaklarModaliAcik, setMutfaklarModaliAcik] = React.useState<boolean>(false);
   const [subelerModaliAcik, setSubelerModaliAcik] = React.useState<boolean>(false);
   const [seciliSube, setSeciliSube] = React.useState<GelAlSubesi | null>(null);
+  const [topluSiparisModaliAcik, setTopluSiparisModaliAcik] = React.useState<boolean>(false);
 
   const { gelAlSubeleri, seciliAdres } = teslimatHafizasiKullan();
   const { tumUrunler: subeUrunleri } = useSubeUrunleri();
@@ -202,9 +204,14 @@ export const AnaSayfaVitrini: React.FC = () => {
     const anaSayfaHandler = () => {
       anasayfayaDonusYap();
     };
+    const topluSiparisHandler = () => {
+      setTopluSiparisModaliAcik(true);
+    };
     window.addEventListener('afyon_ana_sayfaya_don', anaSayfaHandler);
+    window.addEventListener('afyon_toplu_siparis_ac', topluSiparisHandler);
     return () => {
       window.removeEventListener('afyon_ana_sayfaya_don', anaSayfaHandler);
+      window.removeEventListener('afyon_toplu_siparis_ac', topluSiparisHandler);
     };
   }, [sifirla, goruntulenenPanel, panelDegistir]);
 
@@ -229,6 +236,10 @@ export const AnaSayfaVitrini: React.FC = () => {
           setSeciliSube(sube);
           setSubelerModaliAcik(false);
         }}
+      />
+      <TopluSiparisModali
+        acik={topluSiparisModaliAcik}
+        onKapat={() => setTopluSiparisModaliAcik(false)}
       />
     </>
   );

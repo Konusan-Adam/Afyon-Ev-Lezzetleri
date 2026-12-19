@@ -445,7 +445,7 @@ try {
                 }
             } elseif ($koleksiyon === 'patron_bildirimleri' && empty($yeniVeri['okundu_mu'])) {
                 $baslik = (string)($yeniVeri['baslik'] ?? 'Yeni Yönetim Bildirimi');
-                $mesaj = (string)($yeniVeri['mesaj'] ?? 'Yönetim panelinde yeni bir olay kaydedildi.');
+                $mesaj = (string)($yeniVeri['detay'] ?? ($yeniVeri['mesaj'] ?? 'Yönetim panelinde yeni bir olay kaydedildi.'));
                 yoneticiBildirimFcmGonder($pdo, $baslik, $mesaj, ["bildirim_id" => $belgeId]);
             }
         });
@@ -462,7 +462,7 @@ try {
         arkaPlandaBildirimCalistir(["durum" => "basarili", "id" => $yeniId], function () use ($pdo, $koleksiyon, $yeniId, $yeniVeri) {
             if ($koleksiyon === 'patron_bildirimleri') {
                 $baslik = (string)($yeniVeri['baslik'] ?? 'Yeni Yönetim Bildirimi');
-                $mesaj = (string)($yeniVeri['mesaj'] ?? 'Yeni bir sipariş veya sistem uyarısı var.');
+                $mesaj = (string)($yeniVeri['detay'] ?? ($yeniVeri['mesaj'] ?? 'Yeni bir sipariş veya sistem uyarısı var.'));
                 yoneticiBildirimFcmGonder($pdo, $baslik, $mesaj, ["bildirim_id" => $yeniId]);
             }
         });
@@ -518,9 +518,9 @@ try {
     if ($islem === 'aktif_siparisler_getir') {
         if ($koleksiyon === 'patron_bildirimleri') {
             $sonZaman = isset($_GET['son_zaman']) ? (string)$_GET['son_zaman'] : (isset($govde['son_zaman']) ? (string)$govde['son_zaman'] : '');
-            $kontrolStmt = $pdo->query("SELECT COUNT(*) AS adet, COALESCE(MAX(guncellenme_tarihi), '') AS son_t, COALESCE(MAX(id), '') AS son_id FROM `patron_bildirimleri`");
+            $kontrolStmt = $pdo->query("SELECT COUNT(*) AS adet, COALESCE(MAX(guncellenme_tarihi), '') AS son_t, MD5(COALESCE(GROUP_CONCAT(CONCAT(id, ':', COALESCE(guncellenme_tarihi,'')) ORDER BY id SEPARATOR '|'), '')) AS imza FROM `patron_bildirimleri`");
             $ozet = $kontrolStmt->fetch(PDO::FETCH_ASSOC);
-            $imza = ($ozet['adet'] ?? 0) . '|' . ($ozet['son_t'] ?? '') . '|' . ($ozet['son_id'] ?? '');
+            $imza = ($ozet['adet'] ?? 0) . '|' . ($ozet['son_t'] ?? '') . '|' . ($ozet['imza'] ?? '');
             if ($sonZaman !== '' && $imza === $sonZaman) {
                 yanitVer(["durum" => "basarili", "degisiklik_var" => false, "sunucu_zamani" => $imza]);
             }

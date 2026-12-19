@@ -80,3 +80,6 @@ export * from "./YapayZekaDanismani/LezzetDanismaniVitrini";
 export * from "./YapayZekaDanismani/MesajBaloncugu";
 export * from "./YapayZekaDanismani/MesajSecenekDugmeleri";
 export * from "./YapayZekaDanismani/MesajUrunKarti";
+
+// Toplu Sipariş & Parçalı İhale UI
+export * from "./TopluSiparis";

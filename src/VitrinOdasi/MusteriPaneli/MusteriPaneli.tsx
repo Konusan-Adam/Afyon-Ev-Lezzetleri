@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, MapPin, Heart, Clock, CheckCircle } from 'lucide-react';
+import { ShoppingBag, MapPin, Heart, Clock, CheckCircle, UtensilsCrossed } from 'lucide-react';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { favoriHafizasiKullan } from '@/src/OrtakHavuz/FavoriHafizasi';
 import { useMutfaklar } from '@/src/MalzemeCekmeceleri/MutfakCekmecesi';
 import { useMusteriSiparisleri } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
+import { useMusteriTopluTalepleri } from '@/src/MalzemeCekmeceleri/TopluSiparis';
 import { siparisAktifMi, siparisIptalMi } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
 import { veritabanindanAdresleriGetir } from '@/src/MalzemeCekmeceleri/AdresVeKonum/adresIslemleri';
 import { MusteriAdresi } from '@/src/veritabani/VeriTipleri';
@@ -17,6 +18,7 @@ import { MusteriSiparisKarti, type IptalTetiklemeBilgisi } from './MusteriSipari
 import { AdreslerimSekmesi } from './AdreslerimSekmesi';
 import { FavorilerimSekmesi } from './FavorilerimSekmesi';
 import { MutfakIptalBildirimModal } from './MutfakIptalBildirimModal';
+import { TopluSiparisModali, TopluTaleplerimListesi } from '../Bilesenler/TopluSiparis';
 import { canliDegerlendirmeleriCek } from '@/src/MalzemeCekmeceleri/Degerlendirme/degerlendirmeDeposu';
 
 export const MusteriPaneli: React.FC = () => {
@@ -25,16 +27,18 @@ export const MusteriPaneli: React.FC = () => {
   const { sepeteEkle, sepetPaneliAc, subelerListesi } = sepetHafizasiKullan();
   const { toplamFavoriSayisi } = favoriHafizasiKullan();
 
-  const [aktifSekme, setAktifSekme] = useState<'aktif_siparisler' | 'gecmis_siparisler' | 'adresler' | 'favoriler'>(() => {
+  const [aktifSekme, setAktifSekme] = useState<'aktif_siparisler' | 'toplu_taleplerim' | 'gecmis_siparisler' | 'adresler' | 'favoriler'>(() => {
     if (typeof window !== 'undefined') {
       const kayitli = localStorage.getItem('afyon_musteri_paneli_sekme');
-      if (kayitli === 'favoriler' || kayitli === 'adresler' || kayitli === 'gecmis_siparisler') {
+      if (kayitli === 'favoriler' || kayitli === 'adresler' || kayitli === 'gecmis_siparisler' || kayitli === 'toplu_taleplerim') {
         localStorage.removeItem('afyon_musteri_paneli_sekme');
         return kayitli;
       }
     }
     return 'aktif_siparisler';
   });
+
+  const [topluTalepModaliAcik, setTopluTalepModaliAcik] = useState<boolean>(false);
 
   const [iptalEdilecekSiparis, setIptalEdilecekSiparis] = useState<IptalTetiklemeBilgisi | null>(null);
   const [takipEdilecekSiparisKodu, setTakipEdilecekSiparisKodu] = useState<string | null>(null);
@@ -59,6 +63,11 @@ export const MusteriPaneli: React.FC = () => {
   const { siparisler, yukleniyor, yenile } = useMusteriSiparisleri(
     aktifKullanici?.kimlik,
     aktifKullanici?.telefon || sonMisafirTelefon
+  );
+  const { talepler: topluTalepler, yukleniyor: topluTaleplerYukleniyor } = useMusteriTopluTalepleri(
+    aktifKullanici?.kimlik,
+    aktifKullanici?.telefon || sonMisafirTelefon,
+    aktifSekme === 'toplu_taleplerim'
   );
 
   const [degerlendirmelerSenkronEdildi, setDegerlendirmelerSenkronEdildi] = useState(false);
@@ -129,6 +138,21 @@ export const MusteriPaneli: React.FC = () => {
             {aktifSiparisler.length > 0 && (
               <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-stone-950 font-black animate-pulse">
                 {aktifSiparisler.length}
+              </span>
+            )}
+          </button>
+
+          {/* 1.5 Toplu Taleplerim */}
+          <button
+            type="button"
+            onClick={() => setAktifSekme('toplu_taleplerim')}
+            className={sekmeButonSinifi(aktifSekme === 'toplu_taleplerim')}
+          >
+            <UtensilsCrossed className="w-4 h-4 text-amber-400" />
+            <span>Toplu Taleplerim</span>
+            {topluTalepler.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-purple-900/80 text-purple-200 font-bold tabular-nums">
+                {topluTalepler.length}
               </span>
             )}
           </button>
@@ -223,9 +247,32 @@ export const MusteriPaneli: React.FC = () => {
           </div>
         )}
 
+        {aktifSekme === 'toplu_taleplerim' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-purple-300">
+                Toplu sipariş taleplerinizin hazırlık durumunu buradan canlı izleyebilirsiniz.
+              </p>
+              <button
+                type="button"
+                onClick={() => setTopluTalepModaliAcik(true)}
+                className="px-4 py-2 rounded-xl bg-[#FFB703] hover:bg-[#FFC933] text-[#180A1F] text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                Yeni Toplu Talep
+              </button>
+            </div>
+            <TopluTaleplerimListesi talepler={topluTalepler} yukleniyor={topluTaleplerYukleniyor} />
+          </div>
+        )}
+
         {aktifSekme === 'adresler' && <AdreslerimSekmesi kayitliAdresler={kayitliAdresler} />}
         {aktifSekme === 'favoriler' && <FavorilerimSekmesi />}
       </main>
+
+      <TopluSiparisModali
+        acik={topluTalepModaliAcik}
+        onKapat={() => setTopluTalepModaliAcik(false)}
+      />
 
       {takipEdilecekSiparisKodu && (() => {
         const takipSeciliSiparis = siparisler.find(

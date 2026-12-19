@@ -82,66 +82,68 @@ export const MobilKampanyaSlider: React.FC<MobilKampanyaSliderOzellikleri> = ({ 
         onClick={aktifKampanya.mutfak_id ? mutfakVitriniAc : undefined}
         onTouchStart={dokunmaBasladi}
         onTouchEnd={dokunmaBitti}
-        className="relative w-full max-w-2xl mx-auto flex items-center justify-between min-h-[145px] py-2 cursor-pointer transition-opacity duration-300 bg-transparent"
+        className="relative w-full max-w-2xl mx-auto flex items-center justify-between gap-3 h-[176px] sm:h-[192px] py-2 overflow-hidden cursor-pointer transition-opacity duration-300 bg-transparent"
       >
-        {/* Sol Taraf: Rozet, Başlık, Açıklama ve Buton */}
-        <div className="flex-1 pr-3 z-10 flex flex-col justify-center">
-          <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+        {/* Sol Taraf: Sabit Yükseklikli Rozet, Başlık, Açıklama ve Buton */}
+        <div className="flex-1 min-w-0 h-full z-10 flex flex-col justify-between py-1">
+          <div className="flex items-center gap-1.5 h-5 overflow-hidden shrink-0">
             {aktifKampanya.rozet && (
-              <div className="bg-[#431B47] text-amber-300 text-[10px] font-black px-2.5 py-0.5 rounded-md w-fit uppercase tracking-wider">
+              <div className="bg-[#431B47] text-amber-300 text-[10px] font-black px-2.5 py-0.5 rounded-md w-fit uppercase tracking-wider whitespace-nowrap shrink-0">
                 {aktifKampanya.rozet}
               </div>
             )}
             {aktifKampanya.mutfak_adi && (
-              <div className="bg-amber-500/20 text-amber-200 border border-amber-400/30 text-[10px] font-bold px-2 py-0.5 rounded-md w-fit">
+              <div className="bg-amber-500/20 text-amber-200 border border-amber-400/30 text-[10px] font-bold px-2 py-0.5 rounded-md truncate max-w-[140px]">
                 {aktifKampanya.mutfak_adi}
               </div>
             )}
           </div>
 
-          <h2 className="text-white text-base sm:text-lg font-bold leading-tight mb-1 max-w-[280px] sm:max-w-md">
-            {aktifKampanya.baslik}
-          </h2>
+          <div className="min-w-0 space-y-1 my-auto py-1">
+            <h2 className="text-white text-base sm:text-lg font-bold leading-tight line-clamp-2 max-w-[280px] sm:max-w-md">
+              {aktifKampanya.baslik}
+            </h2>
 
-          {aktifKampanya.aciklama && (
-            <p className="text-purple-200/80 text-[11px] leading-snug mb-2.5 max-w-[260px] sm:max-w-md line-clamp-2">
-              {aktifKampanya.aciklama}
+            <p className="text-purple-200/80 text-[11px] leading-snug max-w-[260px] sm:max-w-md line-clamp-2 min-h-[2rem]">
+              {aktifKampanya.aciklama || '\u00A0'}
             </p>
-          )}
+          </div>
 
-          {aktifKampanya.mutfak_id ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                mutfakVitriniAc();
-              }}
-              className="inline-flex items-center gap-1.5 text-white font-bold text-xs hover:opacity-90 transition-opacity w-fit cursor-pointer"
-            >
-              <span>{aktifKampanya.butonMetni || 'Mutfağa Git'}</span>
-              <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
-                <ChevronRight size={11} className="text-[#1A0A1D] stroke-[3]" />
-              </div>
-            </button>
-          ) : (
-            <a
-              href={aktifKampanya.butonHedefi === 'kayit' ? '#' : aktifKampanya.link || '#'}
-              className="inline-flex items-center gap-1.5 text-white font-bold text-xs hover:opacity-90 transition-opacity"
-            >
-              <span>{aktifKampanya.butonMetni || 'Hemen Keşfet!'}</span>
-              <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
-                <ChevronRight size={11} className="text-[#1A0A1D] stroke-[3]" />
-              </div>
-            </a>
-          )}
+          <div className="shrink-0">
+            {aktifKampanya.mutfak_id ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  mutfakVitriniAc();
+                }}
+                className="inline-flex items-center gap-1.5 text-white font-bold text-xs hover:opacity-90 transition-opacity w-fit cursor-pointer"
+              >
+                <span>{aktifKampanya.butonMetni || 'Mutfağa Git'}</span>
+                <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <ChevronRight size={11} className="text-[#1A0A1D] stroke-[3]" />
+                </div>
+              </button>
+            ) : (
+              <a
+                href={aktifKampanya.butonHedefi === 'kayit' ? '#' : aktifKampanya.link || '#'}
+                className="inline-flex items-center gap-1.5 text-white font-bold text-xs hover:opacity-90 transition-opacity w-fit"
+              >
+                <span>{aktifKampanya.butonMetni || 'Hemen Keşfet!'}</span>
+                <div className="w-4 h-4 rounded-full bg-white flex items-center justify-center shrink-0">
+                  <ChevronRight size={11} className="text-[#1A0A1D] stroke-[3]" />
+                </div>
+              </a>
+            )}
+          </div>
         </div>
 
-        {/* Sağ Taraf: Afiş Görseli */}
-        <div className="relative z-10 shrink-0 flex items-center justify-center">
+        {/* Sağ Taraf: Sabit Kare Görsel Çerçevesi */}
+        <div className="relative z-10 w-28 h-28 sm:w-36 sm:h-36 shrink-0 flex items-center justify-center overflow-hidden">
           <img
             src={gorselKaynagi}
             alt={aktifKampanya.baslik}
-            className={`w-28 h-28 sm:w-36 sm:h-36 select-none pointer-events-none ${
+            className={`w-full h-full select-none pointer-events-none ${
               aktifKampanya.mutfak_id
                 ? 'object-cover rounded-2xl border border-amber-400/30 shadow-lg'
                 : 'object-contain drop-shadow-none bg-transparent'
@@ -152,9 +154,9 @@ export const MobilKampanyaSlider: React.FC<MobilKampanyaSliderOzellikleri> = ({ 
         </div>
       </div>
 
-      {/* Sayfalama Göstergesi */}
-      {toplamKampanya > 1 && (
-        <div className="flex justify-center mt-2 mb-2">
+      {/* Sayfalama Göstergesi (Sabit Yükseklik) */}
+      <div className="h-7 flex items-center justify-center mt-1 mb-1">
+        {toplamKampanya > 1 && (
           <div className="bg-[#2D1233]/90 px-3 py-1 rounded-full flex items-center gap-1.5 shadow-sm">
             {aktifListesi.map((_, index) => {
               const aktif = index === guvenliSira;
@@ -173,8 +175,8 @@ export const MobilKampanyaSlider: React.FC<MobilKampanyaSliderOzellikleri> = ({ 
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

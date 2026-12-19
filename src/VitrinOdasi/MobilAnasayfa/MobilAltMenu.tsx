@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Compass, ShoppingBag, User, UserCheck, LogOut, ArrowRight, X, Building2, ChefHat, Heart } from 'lucide-react';
+import { Compass, ShoppingBag, User, UserCheck, LogOut, ArrowRight, X, Building2, ChefHat, Heart, UtensilsCrossed } from 'lucide-react';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
 import { useAktifSiparisSayisi } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
+import { useCanliTopluSiparisAyarlari } from '@/src/MalzemeCekmeceleri/TopluSiparis';
 import { MobilKesfetPenceresi } from './MobilKesfetPenceresi';
 import { MobilAktifSiparisSeridi } from './MobilAktifSiparisSeridi';
 
@@ -23,6 +24,7 @@ export const MobilAltMenu: React.FC<MobilAltMenuOzellikleri> = ({
   const { toplamUrunSayisi, sepetPaneliAc } = sepetHafizasiKullan();
   const { aktifKullanici, pencereAc, panelDegistir, cikisYap } = kullaniciHafizasiKullan();
   const { } = aramaVeFiltreKullan();
+  const { ayar: topluAyar } = useCanliTopluSiparisAyarlari();
 
   const [gorunur, setGorunur] = useState<boolean>(true);
   const [kesfetAcik, setKesfetAcik] = useState<boolean>(false);
@@ -113,7 +115,9 @@ export const MobilAltMenu: React.FC<MobilAltMenuOzellikleri> = ({
 
       <nav
         aria-label="Mobil Alt Gezinti Menüsü"
-        className={`fixed bottom-0 left-0 right-0 z-40 lg:hidden h-16 bg-[#180A1F]/95 backdrop-blur-md border-t border-purple-900/40 px-2 shadow-2xl grid grid-cols-5 items-center transition-transform duration-300 ease-in-out ${
+        className={`fixed bottom-0 left-0 right-0 z-40 lg:hidden h-16 bg-[#180A1F]/95 backdrop-blur-md border-t border-purple-900/40 px-2 shadow-2xl grid grid-cols-5 ${
+          topluAyar.aktif_mi ? 'md:grid-cols-6' : 'md:grid-cols-5'
+        } items-center transition-transform duration-300 ease-in-out ${
           gorunur ? 'translate-y-0' : 'translate-y-full pointer-events-none'
         }`}
       >
@@ -128,6 +132,21 @@ export const MobilAltMenu: React.FC<MobilAltMenuOzellikleri> = ({
           <Compass className="w-5 h-5 stroke-[2.2]" />
           <span className="text-[10px] font-bold tracking-wide whitespace-nowrap">Keşfet</span>
         </button>
+
+        {/* 1.1 Toplu Sipariş (Tablette Keşfet'in Yanında Alt Menü) */}
+        {topluAyar.aktif_mi && (
+          <button
+            type="button"
+            onClick={() => {
+              setKesfetAcik(false);
+              window.dispatchEvent(new CustomEvent('afyon_toplu_siparis_ac'));
+            }}
+            className="hidden md:flex flex-col items-center justify-center gap-1 text-amber-300 hover:text-amber-200 transition-colors cursor-pointer py-1 px-1 min-w-0"
+          >
+            <UtensilsCrossed className="w-5 h-5 stroke-[2.2]" />
+            <span className="text-[10px] font-bold tracking-wide whitespace-nowrap">Toplu Sipariş</span>
+          </button>
+        )}
 
         {/* 2. Şubeler Butonu */}
         <button

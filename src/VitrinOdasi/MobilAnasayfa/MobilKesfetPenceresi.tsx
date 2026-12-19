@@ -1,7 +1,8 @@
 import React from 'react';
-import { X, Search, Compass, ArrowRight, Utensils } from 'lucide-react';
+import { X, Search, Compass, ArrowRight, Utensils, UtensilsCrossed } from 'lucide-react';
 import { MOBIL_KATEGORI_LISTESI } from './KategoriDaireselKarti';
 import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
+import { useCanliTopluSiparisAyarlari } from '@/src/MalzemeCekmeceleri/TopluSiparis';
 
 interface MobilKesfetPenceresiOzellikleri {
   acik: boolean;
@@ -19,6 +20,7 @@ const POPULER_ARAMALAR = [
 
 export const MobilKesfetPenceresi: React.FC<MobilKesfetPenceresiOzellikleri> = ({ acik, kapat }) => {
   const { aramaMetni, aramaMetniniDegistir, aktifFiltreler, filtreleriUygula } = aramaVeFiltreKullan();
+  const { ayar: topluAyar } = useCanliTopluSiparisAyarlari();
 
   if (!acik) return null;
 
@@ -76,6 +78,27 @@ export const MobilKesfetPenceresi: React.FC<MobilKesfetPenceresiOzellikleri> = (
             className="w-full bg-[#240F2C] border border-purple-900/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-purple-400/60 focus:outline-none focus:border-amber-400 transition-colors"
           />
         </div>
+
+        {/* Toplu Sipariş Girişi */}
+        {topluAyar.aktif_mi && (
+          <button
+            type="button"
+            onClick={() => {
+              kapat();
+              window.dispatchEvent(new CustomEvent('afyon_toplu_siparis_ac'));
+            }}
+            className="w-full rounded-xl border border-amber-500/40 bg-[#260E2F] hover:bg-[#34153F] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <UtensilsCrossed className="w-4 h-4 text-[#FFB703] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white truncate">{topluAyar.kartBaslik}</div>
+                <div className="text-[11px] text-purple-300 truncate">{topluAyar.kartAciklama}</div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
+          </button>
+        )}
 
         {/* Popüler Hızlı Aramalar */}
         <div>

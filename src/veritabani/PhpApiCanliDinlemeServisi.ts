@@ -47,10 +47,10 @@ const SABIT_KATALOG_KOLEKSIYONLAR = new Set([
 ]);
 
 function yenilemeSuresiAl(koleksiyonAdi: string): number | null {
-  if (HIZLI_KOLEKSIYONLAR.has(koleksiyonAdi)) return 1_000;
-  if (ORTA_KOLEKSIYONLAR.has(koleksiyonAdi)) return 10_000;
-  if (SABIT_KATALOG_KOLEKSIYONLAR.has(koleksiyonAdi)) return 30_000;
-  return 2_000;
+  if (HIZLI_KOLEKSIYONLAR.has(koleksiyonAdi)) return 4_000;
+  if (ORTA_KOLEKSIYONLAR.has(koleksiyonAdi)) return 15_000;
+  if (SABIT_KATALOG_KOLEKSIYONLAR.has(koleksiyonAdi)) return 45_000;
+  return 6_000;
 }
 
 function akilliDinleyiciBaslat<T>(
@@ -61,21 +61,28 @@ function akilliDinleyiciBaslat<T>(
   let kapandi = false;
   let sonOzet: string | null = null;
   let devamEden = false;
+  let ardisikHata = 0;
+  let sonrakiDenemeZamani = 0;
   const arkaPlandaSurdur = ARKA_PLANDA_SUREN_KOLEKSIYONLAR.has(koleksiyonAdi);
 
   const calistir = async (zorlaBildir = false) => {
     if (kapandi || devamEden) return;
+    if (!zorlaBildir && Date.now() < sonrakiDenemeZamani) return;
     devamEden = true;
     try {
       const veri = await cekici();
       if (kapandi) return;
+      ardisikHata = 0;
+      sonrakiDenemeZamani = 0;
       const yeniOzet = JSON.stringify(veri);
       if (zorlaBildir || yeniOzet !== sonOzet) {
         sonOzet = yeniOzet;
         geriCagirim(veri);
       }
     } catch {
-      // Bağlantı kesintisinde mevcut veri korunur
+      // Bağlantı kesintisinde mevcut veri korunur, kısa bekleme uygulanır
+      ardisikHata = Math.min(ardisikHata + 1, 5);
+      sonrakiDenemeZamani = Date.now() + Math.min(30_000, 3_000 * ardisikHata);
     } finally {
       devamEden = false;
     }
@@ -134,7 +141,7 @@ export function phpAktifSiparisleriDinle<T>(
     if (kapandi || devamEden) return;
     devamEden = true;
     try {
-      const sonuc = await phpAktifSiparisleriGetir<T>(koleksiyonAdi, sonZaman);
+      const sonuc = await phpAktifSiparisleriGetir<T>(koleksiyonAdi, sonZaman, true);
       if (kapandi) return;
       if (sonuc.sunucuZamani) {
         sonZaman = sonuc.sunucuZamani;
@@ -162,7 +169,7 @@ export function phpAktifSiparisleriDinle<T>(
   // Aktif sipariş dinleyicisinde sekme arka planda olsa bile yoklama kesilmez
   const zamanlayici = setInterval(() => {
     void calistir();
-  }, 1_000);
+  }, 3_000);
 
   const olayCikis = phpDegisiklikDinle(koleksiyonAdi, () => {
     void calistir();
@@ -185,7 +192,7 @@ export function phpKoleksiyonuCanliDinle<T>(
   }
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
-    () => phpKoleksiyonGetir<T>(koleksiyonAdi, maks),
+    () => phpKoleksiyonGetir<T>(koleksiyonAdi, maks, true),
     geriCagirim
   );
 }
@@ -199,7 +206,7 @@ export function phpKoleksiyonuFiltreliDinle<T>(
 ): () => void {
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
-    () => phpKoleksiyonSorgulaGetir<T>(koleksiyonAdi, alan, deger, maks),
+    () => phpKoleksiyonSorgulaGetir<T>(koleksiyonAdi, alan, deger, maks, true),
     geriCagirim
   );
 }
@@ -215,7 +222,7 @@ export function phpKoleksiyonCokluFiltreliDinle<T>(
   if (temiz.length === 0) return () => {};
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
-    () => phpKoleksiyonCokluSorgulaGetir<T>(koleksiyonAdi, alan, temiz, maks),
+    () => phpKoleksiyonCokluSorgulaGetir<T>(koleksiyonAdi, alan, temiz, maks, true),
     geriCagirim
   );
 }
@@ -230,7 +237,7 @@ export function phpKoleksiyonBelgeIdleriyleDinle<T>(
   if (temiz.length === 0) return () => {};
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
-    () => phpKoleksiyonBelgeIdleriyleGetir<T>(koleksiyonAdi, temiz, maks),
+    () => phpKoleksiyonBelgeIdleriyleGetir<T>(koleksiyonAdi, temiz, maks, true),
     geriCagirim
   );
 }
@@ -242,7 +249,7 @@ export function phpBelgeCanliDinle<T>(
 ): () => void {
   return akilliDinleyiciBaslat(
     koleksiyonAdi,
-    () => phpBelgeGetir<T>(koleksiyonAdi, belgeId),
+    () => phpBelgeGetir<T>(koleksiyonAdi, belgeId, true),
     geriCagirim
   );
 }

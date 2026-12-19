@@ -13,6 +13,7 @@ import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
 import { temaHafizasiKullan } from '@/src/OrtakHavuz/TemaHafizasi';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { KareReklamKutusu } from '../ReklamVeDuyuru/KareReklamKutusu';
+import { TopluSiparisKareKarti } from '../Bilesenler/TopluSiparis/TopluSiparisKareKarti';
 import { kategorileriGetir } from '@/src/MalzemeCekmeceleri/kategorileriGetir';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
@@ -103,6 +104,9 @@ export const SagFiltreSutunu: React.FC = () => {
     >
       {/* 1. KARE REKLAM / DUYURU ALANI (QR'sız, Yönetim Panelinden Ayarlanabilir) */}
       <KareReklamKutusu />
+
+      {/* 1.1 TOPLU SİPARİŞ & PARÇALI İHALE KARE KARTI */}
+      <TopluSiparisKareKarti />
 
       {/* FİLTRELEME PANELİ (Yemeksepeti Akış Modeli) */}
       <div

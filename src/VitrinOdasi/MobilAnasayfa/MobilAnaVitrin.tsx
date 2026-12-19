@@ -19,6 +19,7 @@ import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { PaytrGuvenlikRozeti } from '../MasaustuAltBilgi/PaytrGuvenlikRozeti';
 import { CokluMenulerVitrini } from '../Bilesenler/CokluMenu/CokluMenulerVitrini';
 import { GelAlSubelerSeridi } from './GelAlSubelerSeridi';
+import { TopluSiparisMobilButonu } from '../Bilesenler/TopluSiparis/TopluSiparisMobilButonu';
 
 interface MobilAnaVitrinProps {
   anasayfayaGitTiklandi?: () => void;
@@ -70,8 +71,8 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
 
   const adresMetni = teslimatTipi === 'gel_al'
     ? (seciliGelAlSubesi ? `Gel Al: ${seciliGelAlSubesi.ad}` : 'Gel Al Noktası Seçiniz')
-    : (seciliAdres 
-        ? `${seciliAdres.adres_basligi} (${seciliAdres.ilce || 'Afyon'}) • ${seciliAdres.mahalle}` 
+    : (seciliAdres
+        ? `${(seciliAdres.adres_basligi || (seciliAdres as any).baslik || 'Teslimat Adresi').trim()} (${seciliAdres.ilce || 'Afyon'}) • ${(seciliAdres.mahalle || 'Merkez').replace(/\s*Mah(allesi|alle)?\.?\s*$/gi, '').trim()} Mah.`
         : undefined);
 
 
@@ -113,6 +114,9 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
             kampanyalar={kampanyalar} 
           />
         </div>
+
+        {/* Sadece Mobil: Kategorilerin Hemen Üzerinde Toplu Sipariş Butonu */}
+        <TopluSiparisMobilButonu />
 
         {/* Sadece Mobil ve Tablet: Kategoriler (Masaüstünde Gizli — Arama Çubuğunda Mega Menü) */}
         <div className="px-4 lg:hidden">

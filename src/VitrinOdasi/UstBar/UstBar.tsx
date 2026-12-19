@@ -84,7 +84,7 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
 
   // Çift "Mah." hatasını önleyen temiz mahalle metni
   const mahalleAdi = seciliAdres?.mahalle
-    ? seciliAdres.mahalle.replace(/\s*Mah(alle)?\.?/gi, '').trim() + ' Mah.'
+    ? seciliAdres.mahalle.replace(/\s*Mah(allesi|alle)?\.?\s*$/gi, '').trim() + ' Mah.'
     : 'Teslimat Adresi Seçiniz';
 
   return (
