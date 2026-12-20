@@ -327,13 +327,29 @@ export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc
             {ayar.altSozlesmeLinkleri.map((sozlesme, sIdx) => (
               <React.Fragment key={sozlesme.id || sIdx}>
                 {sIdx > 0 && <span>•</span>}
-                <button
-                  type="button"
-                  onClick={() => onSozlesmeAc?.(sozlesme.tur as SozlesmeTuru)}
-                  className="hover:text-gray-300 cursor-pointer"
-                >
-                  {sozlesme.baslik}
-                </button>
+                {sozlesme.tur === 'kvkk_aydinlatma' ? (
+                  <a
+                    href="/gizlilik-politikasi/"
+                    className="hover:text-gray-300 transition-colors"
+                  >
+                    {sozlesme.baslik}
+                  </a>
+                ) : sozlesme.tur === 'kullanim_kosullari' ? (
+                  <a
+                    href="/kullanim-kosullari/"
+                    className="hover:text-gray-300 transition-colors"
+                  >
+                    {sozlesme.baslik}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onSozlesmeAc?.(sozlesme.tur as SozlesmeTuru)}
+                    className="hover:text-gray-300 cursor-pointer"
+                  >
+                    {sozlesme.baslik}
+                  </button>
+                )}
               </React.Fragment>
             ))}
           </div>

@@ -6,6 +6,22 @@
       "destination": "/api/:match*"
     },
     {
+      "source": "/gizlilik-politikasi",
+      "destination": "/gizlilik-politikasi/index.html"
+    },
+    {
+      "source": "/gizlilik-politikasi/",
+      "destination": "/gizlilik-politikasi/index.html"
+    },
+    {
+      "source": "/kullanim-kosullari",
+      "destination": "/kullanim-kosullari/index.html"
+    },
+    {
+      "source": "/kullanim-kosullari/",
+      "destination": "/kullanim-kosullari/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
+import path from 'path';
+import fs from 'fs';
 import gorselSunucu from './src/SunucuIsleri/GorselSunucu';
 import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
@@ -101,6 +103,23 @@ app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
 app.use('/api', kullaniciGuvenlikSunucu);
 
+// Herkese Açık Yasal Sayfalar (Google OAuth Doğrulaması ve Doğrudan Erişim)
+const yasalKokDizin = process.env.NODE_ENV === 'production' ? path.resolve('dist') : path.resolve('public');
+app.get(['/gizlilik-politikasi', '/gizlilik-politikasi/'], (_req, res, next) => {
+  const dosya = path.join(yasalKokDizin, 'gizlilik-politikasi', 'index.html');
+  if (fs.existsSync(dosya)) {
+    return res.sendFile(dosya);
+  }
+  return next();
+});
+app.get(['/kullanim-kosullari', '/kullanim-kosullari/'], (_req, res, next) => {
+  const dosya = path.join(yasalKokDizin, 'kullanim-kosullari', 'index.html');
+  if (fs.existsSync(dosya)) {
+    return res.sendFile(dosya);
+  }
+  return next();
+});
+
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {
   const { createServer } = await import('vite');
@@ -115,8 +134,6 @@ if (process.env.NODE_ENV !== 'production') {
   });
   app.use(vite.middlewares);
 } else {
-  const path = await import('path');
-  const fs = await import('fs');
   const distYolu = path.resolve('dist');
   if (fs.existsSync(distYolu)) {
     app.use(express.static(distYolu));
