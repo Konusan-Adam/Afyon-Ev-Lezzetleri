@@ -133,7 +133,7 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
               <AnaAfisBannerVitrini />
             </div>
 
-            {/* 1. Sıra: Gel-Al & Dağıtım Şubelerimiz (Ürün kartı barındırmaz, doğrudan şube vitrinine yönlendirir) */}
+            {/* 1. Sıra: Gel-Al & Dağıtım Şubelerimiz (3+ Şubede Görünür, doğrudan şube vitrinine yönlendirir) */}
             <GelAlSubelerSeridi
               enYakinSube={enYakinSube}
               subeSecildi={subeSecildi}

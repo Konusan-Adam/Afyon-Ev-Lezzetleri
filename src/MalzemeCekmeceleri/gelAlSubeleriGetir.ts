@@ -6,6 +6,7 @@ import { ortakKoleksiyonDinle, anlikOrtakKoleksiyonVerisiAl } from '@/src/verita
 import { onbellektenVeriAl, onbellegeVeriYaz, tumOnbellegiTemizle } from '@/src/MalzemeCekmeceleri/sistemOnbellekServisi';
 
 export const BASLANGIC_GEL_AL_SUBELERI: GelAlSubesi[] = [];
+export const MIN_VITRIN_SUBE_SAYISI = 3;
 
 export function gelAlSubeleriGetir(): {
   subeler: GelAlSubesi[];

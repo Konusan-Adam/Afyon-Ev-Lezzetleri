@@ -2,6 +2,7 @@ import React from 'react';
 import { Store, ArrowRight, Sparkles } from 'lucide-react';
 import { GelAlSubesi } from '@/src/veritabani/SubeTipleri';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
+import { MIN_VITRIN_SUBE_SAYISI } from '@/src/MalzemeCekmeceleri/gelAlSubeleriGetir';
 import { KompaktSubeKarti } from '../SubeVitrini/KompaktSubeKarti';
 
 interface GelAlSubelerSeridiProps {
@@ -17,7 +18,7 @@ export const GelAlSubelerSeridi: React.FC<GelAlSubelerSeridiProps> = ({
 }) => {
   const { gelAlSubeleri } = teslimatHafizasiKullan();
 
-  if (!gelAlSubeleri || gelAlSubeleri.length === 0) return null;
+  if (!gelAlSubeleri || gelAlSubeleri.length < MIN_VITRIN_SUBE_SAYISI) return null;
 
   return (
     <section className="w-full py-2 px-4 space-y-3">
