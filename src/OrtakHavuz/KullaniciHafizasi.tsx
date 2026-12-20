@@ -30,12 +30,13 @@ interface KullaniciHafizaTipi {
   googleIleGirisYap: () => Promise<GoogleGirisSonucu>;
   googleKayitTamamla: (bilgiler: {
     uid: string;
+    idToken?: string;
     adSoyad: string;
     eposta: string;
     telefon: string;
     guvenlikSorusu?: string;
     guvenlikCevabi?: string;
-  }) => Promise<boolean>;
+  }) => Promise<{ basarili: boolean; hataMesaji?: string }>;
   kayitOl: (bilgiler: {
     ad_soyad: string;
     telefon: string;
@@ -143,21 +144,22 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const googleKayitTamamla = async (bilgiler: {
     uid: string;
+    idToken?: string;
     adSoyad: string;
     eposta: string;
     telefon: string;
     guvenlikSorusu?: string;
     guvenlikCevabi?: string;
-  }): Promise<boolean> => {
+  }): Promise<{ basarili: boolean; hataMesaji?: string }> => {
     setYukleniyor(true);
-    const kaydolunan = await googleKaydiniTamamla(bilgiler);
+    const sonuc = await googleKaydiniTamamla(bilgiler);
     setYukleniyor(false);
 
-    if (kaydolunan) {
-      oturumAcVeYonlendir(kaydolunan);
-      return true;
+    if (sonuc.basarili) {
+      oturumAcVeYonlendir(sonuc.kullanici);
+      return { basarili: true };
     }
-    return false;
+    return { basarili: false, hataMesaji: sonuc.hataMesaji };
   };
 
   const kayitOl = async (bilgiler: {

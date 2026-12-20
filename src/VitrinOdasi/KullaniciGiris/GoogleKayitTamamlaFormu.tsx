@@ -17,7 +17,7 @@ interface GoogleKayitTamamlaFormuOzellikleri {
   onSozlesmeAc: (sozlesme: HukukiSozlesme) => void;
   onGeriDon: () => void;
   onHata: (mesaj: string) => void;
-  onTamamla: (bilgiler: { uid: string; adSoyad: string; eposta: string; telefon: string }) => Promise<void>;
+  onTamamla: (bilgiler: { uid: string; idToken?: string; adSoyad: string; eposta: string; telefon: string }) => Promise<void>;
 }
 
 export const GoogleKayitTamamlaFormu: React.FC<GoogleKayitTamamlaFormuOzellikleri> = ({
@@ -71,6 +71,7 @@ export const GoogleKayitTamamlaFormu: React.FC<GoogleKayitTamamlaFormuOzellikler
     }
     await onTamamla({
       uid: taslak.uid,
+      idToken: taslak.idToken,
       adSoyad: adSoyad.trim(),
       eposta: taslak.eposta,
       telefon: telefon.trim(),

@@ -251,11 +251,14 @@ export const KullaniciGirisPenceresi: React.FC = () => {
               }}
               onHata={setHataMesaji}
               onTamamla={async (bilgiler) => {
-                const ok = await googleKayitTamamla(bilgiler);
-                if (ok) {
+                const sonuc = await googleKayitTamamla(bilgiler);
+                if (sonuc.basarili) {
                   hukukiOnaylariKaydet(bilgiler.telefon, bilgiler.adSoyad);
                 } else {
-                  setHataMesaji('Kayıt tamamlanamadı. Bu telefon numarasına ait bir müşteri hesabı zaten kayıtlı olabilir.');
+                  setHataMesaji(
+                    sonuc.hataMesaji ||
+                      'Kayıt tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyiniz.'
+                  );
                 }
               }}
             />

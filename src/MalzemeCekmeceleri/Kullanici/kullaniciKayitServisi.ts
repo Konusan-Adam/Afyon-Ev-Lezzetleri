@@ -13,28 +13,106 @@ import {
   sunucudaParolaOzetle,
 } from './sifreGuvenlikIstemcisi';
 
+export type MusteriKayitYaniti =
+  | { basarili: true; kullanici: Kullanici }
+  | { basarili: false; hataMesaji: string };
+
+export async function veritabaninaMusteriKaydetDetayli(bilgiler: {
+  ad_soyad: string;
+  telefon: string;
+  eposta?: string;
+  sifre?: string;
+  guvenlik_sorusu?: string;
+  guvenlik_cevabi?: string;
+  firebase_uid?: string;
+  google_id_token?: string;
+}): Promise<MusteriKayitYaniti> {
+  const dogrulama = telefonGecerliMi(bilgiler.telefon);
+  if (!dogrulama.gecerli) {
+    return {
+      basarili: false,
+      hataMesaji: dogrulama.hata || 'Lütfen geçerli bir cep telefonu numarası giriniz.',
+    };
+  }
+
+  try {
+    const yanit = await fetch('/api/kullanici/kayit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ad_soyad: bilgiler.ad_soyad.trim(),
+        telefon: telefonOnluFormat(bilgiler.telefon),
+        eposta: bilgiler.eposta?.trim() || '',
+        sifre: bilgiler.sifre?.trim() || undefined,
+        guvenlik_sorusu: bilgiler.guvenlik_sorusu || '',
+        guvenlik_cevabi: bilgiler.guvenlik_cevabi || '',
+        firebase_uid: bilgiler.firebase_uid || '',
+        google_id_token: bilgiler.google_id_token || '',
+      }),
+    });
+    const veri = await yanit.json();
+    if (yanit.ok && veri?.basarili && veri?.kullanici) {
+      const temiz = kullaniciHassasAlanlariTemizle(veri.kullanici);
+      patronBildirimiEkle(
+        'yeni_musteri',
+        'Yeni Müşteri Kaydı',
+        `${temiz.ad_soyad} (${temiz.telefon}) sisteme üye oldu.`
+      );
+      return { basarili: true, kullanici: temiz };
+    }
+    return {
+      basarili: false,
+      hataMesaji:
+        veri?.mesaj ||
+        veri?.hata ||
+        'Kayıt tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyiniz.',
+    };
+  } catch (hata) {
+    console.warn('Sunucu müşteri kayıt hatası:', hata);
+    return {
+      basarili: false,
+      hataMesaji: 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+    };
+  }
+}
+
 export async function veritabaninaKullaniciKaydet(
-  yeniKullanici: Omit<Kullanici, 'kimlik' | 'onayli_mi' | 'olusturma_tarihi'> & { sifre?: string }
+  yeniKullanici: Omit<Kullanici, 'kimlik' | 'onayli_mi' | 'olusturma_tarihi'> & {
+    sifre?: string;
+    google_id_token?: string;
+  }
 ): Promise<Kullanici | null> {
   if ((yeniKullanici.rol as string) === 'admin') return null;
+
+  const hedefRol = yeniKullanici.rol || 'musteri';
+  if (hedefRol === 'musteri') {
+    const sonuc = await veritabaninaMusteriKaydetDetayli({
+      ad_soyad: yeniKullanici.ad_soyad || '',
+      telefon: yeniKullanici.telefon || '',
+      eposta: yeniKullanici.eposta || '',
+      sifre: yeniKullanici.sifre,
+      guvenlik_sorusu: yeniKullanici.guvenlik_sorusu || '',
+      guvenlik_cevabi: yeniKullanici.guvenlik_cevabi ? String(yeniKullanici.guvenlik_cevabi) : '',
+      firebase_uid: yeniKullanici.firebase_uid || '',
+      google_id_token: yeniKullanici.google_id_token || '',
+    });
+    return sonuc.basarili ? sonuc.kullanici : null;
+  }
 
   const dogrulama = telefonGecerliMi(yeniKullanici.telefon);
   if (!dogrulama.gecerli) return null;
 
   const standartTelefon = telefonStandartCekirdek(yeniKullanici.telefon);
-  const hedefRol = yeniKullanici.rol || 'musteri';
   const duzgunTelefon = telefonOnluFormat(yeniKullanici.telefon);
   const kimlikId = kullaniciBelgeIdOlustur(duzgunTelefon, hedefRol);
 
   if (canliFirebaseAktifMi()) {
     try {
-      // 1. Hızlı tekil doküman kontrolü: 05551234567_musteri
       const mevcutTekil = await belgeGetir<Kullanici>('kullanicilar', kimlikId);
       if (mevcutTekil) {
         return null;
       }
 
-      // 2. Filtreli sorgu ile eski formatlı aynı (telefon + rol) kaydı kontrolü
       const [onluSonuc, cekirdekSonuc] = await Promise.all([
         koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'telefon', duzgunTelefon, 10),
         koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'telefon', standartTelefon, 10),
@@ -80,8 +158,8 @@ export async function veritabaninaKullaniciKaydet(
     ilce: yeniKullanici.ilce || 'Merkez',
     guvenlik_sorusu: yeniKullanici.guvenlik_sorusu || '',
     guvenlik_cevabi: guvenlikCevapOzet,
-    onayli_mi: hedefRol === 'musteri',
-    onay_durumu: hedefRol === 'musteri' ? 'onaylandi' : 'beklemede',
+    onayli_mi: false,
+    onay_durumu: 'beklemede',
     askida_mi: false,
     olusturma_tarihi: new Date().toISOString(),
   };
@@ -124,9 +202,7 @@ export async function veritabaninaKullaniciKaydet(
     }
   }
 
-  if (hedefRol === 'musteri') {
-    patronBildirimiEkle('yeni_musteri', 'Yeni Müşteri Kaydı', `${kullaniciKaydi.ad_soyad} (${kullaniciKaydi.telefon}) sisteme üye oldu.`);
-  } else if (hedefRol === 'ev_mutfagi' || hedefRol === 'ticari_restoran') {
+  if (hedefRol === 'ev_mutfagi' || hedefRol === 'ticari_restoran') {
     patronBildirimiEkle('yeni_mutfak', 'Yeni Mutfak Başvurusu ⚠️', `${kullaniciKaydi.isletme_adi || kullaniciKaydi.ad_soyad} mutfak kaydı oluşturdu. Onay bekliyor.`, kimlikId);
     const gelenBelgeler = ((yeniKullanici as any).belgeler || {}) as MutfakBelgeleriTipi;
     const gercekBelgeVarMi = Boolean(

@@ -6,6 +6,8 @@ import {
   sunucuKullaniciKaydiniBul,
   telefonVaryantlariniUret,
 } from './PhpVeritabaniKopruServisi';
+import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
+import { firebaseGoogleTokenDogrula } from './GoogleTokenDogrulayici';
 
 const router = Router();
 const SCRYPT_ONEK = 'scrypt$';
@@ -229,6 +231,142 @@ router.post('/kullanici/sifre-sifirla', async (req, res) => {
   } catch (hata) {
     console.warn('[Sunucu Şifre Sıfırlama Hatası]:', hata);
     return res.status(500).json({ basarili: false });
+  }
+});
+
+router.post('/kullanici/kayit', async (req, res) => {
+  const {
+    ad_soyad,
+    telefon,
+    eposta,
+    sifre,
+    guvenlik_sorusu,
+    guvenlik_cevabi,
+    firebase_uid,
+    google_id_token,
+  } = req.body || {};
+
+  const temizAd = typeof ad_soyad === 'string' ? ad_soyad.trim() : '';
+  if (!temizAd || temizAd.length > 120) {
+    return res.status(400).json({
+      basarili: false,
+      sebep: 'gecersiz_bilgi',
+      mesaj: 'Lütfen geçerli bir ad soyad giriniz.',
+    });
+  }
+
+  const { standart, belgeId } = telefonVaryantlariniUret(typeof telefon === 'string' ? telefon : '');
+  if (!/^05\d{9}$/.test(standart) || !belgeId) {
+    return res.status(400).json({
+      basarili: false,
+      sebep: 'gecersiz_bilgi',
+      mesaj: 'Lütfen 11 haneli geçerli bir cep telefonu numarası giriniz (05XX XXX XX XX).',
+    });
+  }
+
+  let temizEposta = typeof eposta === 'string' ? eposta.trim().toLowerCase() : '';
+  let dogrulanmisUid = '';
+
+  if (typeof google_id_token === 'string' && google_id_token.trim()) {
+    const googleKullanici = await firebaseGoogleTokenDogrula(google_id_token.trim());
+    if (!googleKullanici) {
+      return res.status(401).json({
+        basarili: false,
+        sebep: 'gecersiz_google_oturumu',
+        mesaj: 'Google oturumu doğrulanamadı. Lütfen Google ile tekrar giriş yapınız.',
+      });
+    }
+    dogrulanmisUid = googleKullanici.uid;
+    temizEposta = googleKullanici.eposta;
+  } else if (typeof firebase_uid === 'string' && firebase_uid.trim()) {
+    return res.status(401).json({
+      basarili: false,
+      sebep: 'gecersiz_google_oturumu',
+      mesaj: 'Google doğrulama bilgisi eksik. Lütfen Google ile tekrar giriş yapınız.',
+    });
+  }
+
+  if (temizEposta && (temizEposta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(temizEposta))) {
+    return res.status(400).json({
+      basarili: false,
+      sebep: 'gecersiz_bilgi',
+      mesaj: 'Geçerli bir e-posta adresi giriniz.',
+    });
+  }
+
+  let sifreOzet = '';
+  if (typeof sifre === 'string' && sifre.trim()) {
+    if (sifre.trim().length < 4 || sifre.trim().length > 128) {
+      return res.status(400).json({
+        basarili: false,
+        sebep: 'gecersiz_bilgi',
+        mesaj: 'Şifreniz en az 4 en fazla 128 karakter olmalıdır.',
+      });
+    }
+    sifreOzet = parolaOzetle(sifre.trim());
+  } else if (!dogrulanmisUid) {
+    return res.status(400).json({
+      basarili: false,
+      sebep: 'gecersiz_bilgi',
+      mesaj: 'Kayıt için şifre veya Google doğrulaması gereklidir.',
+    });
+  }
+
+  const temizSoru = typeof guvenlik_sorusu === 'string' ? guvenlik_sorusu.trim().slice(0, 160) : '';
+  const temizCevap = typeof guvenlik_cevabi === 'string' ? guvenlik_cevabi.trim().slice(0, 120) : '';
+  const guvenlikCevapOzet = temizCevap ? parolaOzetle(temizCevap.toLowerCase()) : '';
+
+  try {
+    const { musteri } = await sunucuKullaniciKaydiniBul(standart);
+    if (musteri) {
+      return res.status(409).json({
+        basarili: false,
+        sebep: 'telefon_kayitli',
+        mesaj: 'Bu telefon numarasına ait bir müşteri hesabı zaten kayıtlı.',
+      });
+    }
+
+    const kullaniciKaydi: Record<string, unknown> = {
+      id: belgeId,
+      kimlik: belgeId,
+      firebase_uid: dogrulanmisUid,
+      ad_soyad: temizAd,
+      telefon: standart,
+      eposta: temizEposta,
+      sifre: sifreOzet,
+      rol: 'musteri',
+      isletme_adi: '',
+      arac_tipi: '',
+      ilce: 'Merkez',
+      guvenlik_sorusu: temizSoru,
+      guvenlik_cevabi: guvenlikCevapOzet,
+      onayli_mi: true,
+      onay_durumu: 'onaylandi',
+      askida_mi: false,
+      olusturma_tarihi: new Date().toISOString(),
+    };
+
+    const yazildi = await phpBelgeKaydet('kullanicilar', belgeId, kullaniciKaydi);
+    if (!yazildi) {
+      console.warn('[Sunucu Kayıt Hatası]: phpBelgeKaydet kullanicilar başarısız (PHP_API_GIZLI_ANAHTARI kontrol edilmeli).');
+      return res.status(502).json({
+        basarili: false,
+        sebep: 'sunucu_hatasi',
+        mesaj: 'Kayıt sunucusuna şu an yazılamıyor. Lütfen kısa süre sonra tekrar deneyiniz.',
+      });
+    }
+
+    return res.status(201).json({
+      basarili: true,
+      kullanici: kullaniciHassasAlanlariAyikla(kullaniciKaydi),
+    });
+  } catch (hata) {
+    console.warn('[Sunucu Kullanıcı Kayıt Hatası]:', hata);
+    return res.status(500).json({
+      basarili: false,
+      sebep: 'sunucu_hatasi',
+      mesaj: 'Kayıt işlemi sırasında sunucu hatası oluştu.',
+    });
   }
 });
 

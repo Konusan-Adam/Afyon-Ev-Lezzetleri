@@ -4,12 +4,13 @@ import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { FCM_FIREBASE_AYARLARI } from '@/src/veritabani/FirebaseIstemcisi';
 import { koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
-import { veritabaninaKullaniciKaydet } from './kullaniciKayitServisi';
+import { veritabaninaMusteriKaydetDetayli, type MusteriKayitYaniti } from './kullaniciKayitServisi';
 import { PERSONEL_HESABI_UYARISI } from './kullaniciGirisServisi';
 import { kullaniciHassasAlanlariTemizle } from './sifreGuvenlikIstemcisi';
 
 export interface GoogleKullaniciTaslagi {
   uid: string;
+  idToken: string;
   adSoyad: string;
   eposta: string;
   telefon?: string;
@@ -39,6 +40,7 @@ export async function googleIleOturumAc(): Promise<GoogleGirisSonucu> {
       return { durum: 'hata', hataMesaji: 'Google hesabından kullanıcı bilgisi alınamadı.' };
     }
 
+    const idToken = await user.getIdToken();
     const epostaTemiz = user.email.trim().toLowerCase();
     const [uidEslesenler, epostaEslesenler, orijinalEpostaEslesenler] = await Promise.all([
       koleksiyonSorgulaGetir<Kullanici>('kullanicilar', 'firebase_uid', user.uid, 10),
@@ -72,38 +74,54 @@ export async function googleIleOturumAc(): Promise<GoogleGirisSonucu> {
       durum: 'telefon_gerekli',
       taslak: {
         uid: user.uid,
+        idToken,
         adSoyad: user.displayName?.trim() || '',
         eposta: user.email.trim(),
         telefon: user.phoneNumber || '',
       },
     };
   } catch (hata: any) {
-    const kod = hata?.code || '';
+    const kod = String(hata?.code || '');
     if (kod === 'auth/popup-closed-by-user' || kod === 'auth/cancelled-popup-request') {
       return { durum: 'hata', hataMesaji: 'Google giriş penceresi kapatıldı.' };
     }
     if (kod === 'auth/popup-blocked') {
       return { durum: 'hata', hataMesaji: 'Tarayıcı açılır pencereyi engelledi. Lütfen izin verip tekrar deneyiniz.' };
     }
+    if (kod === 'auth/unauthorized-domain') {
+      return { durum: 'hata', hataMesaji: 'Bu alan adı Google girişi için henüz yetkilendirilmemiş.' };
+    }
+    if (kod === 'auth/operation-not-allowed') {
+      return { durum: 'hata', hataMesaji: 'Google giriş yöntemi henüz etkinleştirilmemiş.' };
+    }
+    if (kod === 'auth/network-request-failed') {
+      return { durum: 'hata', hataMesaji: 'Bağlantı hatası oluştu. İnternetinizi kontrol edip tekrar deneyiniz.' };
+    }
     console.warn('Google giriş hatası:', hata);
-    return { durum: 'hata', hataMesaji: 'Google ile giriş yapılamadı. Lütfen tekrar deneyiniz.' };
+    return {
+      durum: 'hata',
+      hataMesaji: kod
+        ? `Google ile giriş yapılamadı (${kod}).`
+        : 'Google ile giriş yapılamadı. Lütfen tekrar deneyiniz.',
+    };
   }
 }
 
 export async function googleKaydiniTamamla(bilgiler: {
   uid: string;
+  idToken?: string;
   adSoyad: string;
   eposta: string;
   telefon: string;
   guvenlikSorusu?: string;
   guvenlikCevabi?: string;
-}): Promise<Kullanici | null> {
-  return veritabaninaKullaniciKaydet({
+}): Promise<MusteriKayitYaniti> {
+  return veritabaninaMusteriKaydetDetayli({
     firebase_uid: bilgiler.uid,
+    google_id_token: bilgiler.idToken || '',
     ad_soyad: bilgiler.adSoyad.trim(),
     telefon: bilgiler.telefon.trim(),
     eposta: bilgiler.eposta.trim(),
-    rol: 'musteri',
     guvenlik_sorusu: bilgiler.guvenlikSorusu || '',
     guvenlik_cevabi: bilgiler.guvenlikCevabi || '',
   });

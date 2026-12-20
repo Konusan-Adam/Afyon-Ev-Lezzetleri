@@ -72,7 +72,7 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
   const adresMetni = teslimatTipi === 'gel_al'
     ? (seciliGelAlSubesi ? `Gel Al: ${seciliGelAlSubesi.ad}` : 'Gel Al Noktası Seçiniz')
     : (seciliAdres
-        ? `${(seciliAdres.adres_basligi || (seciliAdres as any).baslik || 'Teslimat Adresi').trim()} (${seciliAdres.ilce || 'Afyon'}) • ${(seciliAdres.mahalle || 'Merkez').replace(/\s*Mah(allesi|alle)?\.?\s*$/gi, '').trim()} Mah.`
+        ? `${(seciliAdres.mahalle || 'Merkez').replace(/\s*Mah(allesi|alle)?\.?\s*$/gi, '').trim()} Mah.`
         : undefined);
 
 
