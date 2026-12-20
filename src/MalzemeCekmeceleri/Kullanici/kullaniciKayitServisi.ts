@@ -1,6 +1,7 @@
 import { Kullanici, MutfakBelgeleriTipi } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
+import { phpPostIstegi } from '@/src/veritabani/PhpApiIstekYardimcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 import {
@@ -35,45 +36,81 @@ export async function veritabaninaMusteriKaydetDetayli(bilgiler: {
     };
   }
 
+  const istekGovdesi = {
+    ad_soyad: bilgiler.ad_soyad.trim(),
+    telefon: telefonOnluFormat(bilgiler.telefon),
+    eposta: bilgiler.eposta?.trim() || '',
+    sifre: bilgiler.sifre?.trim() || undefined,
+    guvenlik_sorusu: bilgiler.guvenlik_sorusu || '',
+    guvenlik_cevabi: bilgiler.guvenlik_cevabi || '',
+    firebase_uid: bilgiler.firebase_uid || '',
+    google_id_token: bilgiler.google_id_token || '',
+  };
+
+  let nodeMevcut = true;
   try {
     const yanit = await fetch('/api/kullanici/kayit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ad_soyad: bilgiler.ad_soyad.trim(),
-        telefon: telefonOnluFormat(bilgiler.telefon),
-        eposta: bilgiler.eposta?.trim() || '',
-        sifre: bilgiler.sifre?.trim() || undefined,
-        guvenlik_sorusu: bilgiler.guvenlik_sorusu || '',
-        guvenlik_cevabi: bilgiler.guvenlik_cevabi || '',
-        firebase_uid: bilgiler.firebase_uid || '',
-        google_id_token: bilgiler.google_id_token || '',
-      }),
+      body: JSON.stringify(istekGovdesi),
     });
-    const veri = await yanit.json();
-    if (yanit.ok && veri?.basarili && veri?.kullanici) {
-      const temiz = kullaniciHassasAlanlariTemizle(veri.kullanici);
-      patronBildirimiEkle(
-        'yeni_musteri',
-        'Yeni Müşteri Kaydı',
-        `${temiz.ad_soyad} (${temiz.telefon}) sisteme üye oldu.`
-      );
-      return { basarili: true, kullanici: temiz };
+    const icerikTipi = yanit.headers.get('content-type') || '';
+    if (yanit.status === 404 || !icerikTipi.includes('application/json')) {
+      nodeMevcut = false;
+    } else {
+      const veri = await yanit.json();
+      if (yanit.ok && veri?.basarili && veri?.kullanici) {
+        const temiz = kullaniciHassasAlanlariTemizle(veri.kullanici);
+        patronBildirimiEkle(
+          'yeni_musteri',
+          'Yeni Müşteri Kaydı',
+          `${temiz.ad_soyad} (${temiz.telefon}) sisteme üye oldu.`
+        );
+        return { basarili: true, kullanici: temiz };
+      }
+      return {
+        basarili: false,
+        hataMesaji:
+          veri?.mesaj ||
+          veri?.hata ||
+          'Kayıt tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyiniz.',
+      };
     }
-    return {
-      basarili: false,
-      hataMesaji:
-        veri?.mesaj ||
-        veri?.hata ||
-        'Kayıt tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyiniz.',
-    };
-  } catch (hata) {
-    console.warn('Sunucu müşteri kayıt hatası:', hata);
-    return {
-      basarili: false,
-      hataMesaji: 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
-    };
+  } catch {
+    nodeMevcut = false;
   }
+
+  if (!nodeMevcut) {
+    try {
+      const phpYanit = await phpPostIstegi<Kullanici>('musteri_kayit_ol', {
+        koleksiyon: 'kullanicilar',
+        ...istekGovdesi,
+      });
+      const hamKullanici = (phpYanit as unknown as { kullanici?: Kullanici })?.kullanici;
+      if (phpYanit.durum === 'basarili' && hamKullanici) {
+        const temiz = kullaniciHassasAlanlariTemizle(hamKullanici);
+        patronBildirimiEkle(
+          'yeni_musteri',
+          'Yeni Müşteri Kaydı',
+          `${temiz.ad_soyad} (${temiz.telefon}) sisteme üye oldu.`
+        );
+        return { basarili: true, kullanici: temiz };
+      }
+      return {
+        basarili: false,
+        hataMesaji:
+          phpYanit.mesaj ||
+          'Kayıt tamamlanamadı. Lütfen bilgilerinizi kontrol edip tekrar deneyiniz.',
+      };
+    } catch (hata) {
+      console.warn('PHP API müşteri kayıt hatası:', hata);
+    }
+  }
+
+  return {
+    basarili: false,
+    hataMesaji: 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+  };
 }
 
 export async function veritabaninaKullaniciKaydet(
