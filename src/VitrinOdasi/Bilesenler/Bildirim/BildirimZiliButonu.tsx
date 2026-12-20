@@ -13,8 +13,12 @@ export const BildirimZiliButonu: React.FC<BildirimZiliButonuProps> = ({
   kompakt = false,
   onClick,
 }) => {
-  const { okunmamisSayisi } = useSistemBildirimleri();
+  const { bildirimler, okunmamisSayisi } = useSistemBildirimleri();
   const acikMi = tema === 'acik';
+
+  if (!bildirimler || bildirimler.length === 0) {
+    return null;
+  }
 
   const ac = () => {
     if (onClick) {
