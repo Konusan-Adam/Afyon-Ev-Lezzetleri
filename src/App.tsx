@@ -10,6 +10,7 @@ import { OnSiparisSaglayici } from './OrtakHavuz/OnSiparisHafizasi';
 import { OturumZamanlayicisiServisi } from './OrtakHavuz/OturumZamanlayicisiServisi';
 import { AnaSayfaVitrini } from './VitrinOdasi/AnaSayfaVitrini';
 import { CanliSistemUyariBandi } from './VitrinOdasi/ReklamVeDuyuru/CanliSistemUyariBandi';
+import { BildirimCekmecesiModali } from './VitrinOdasi/Bilesenler/Bildirim/BildirimCekmecesiModali';
 import { useCanliTrafikBildirici } from './MalzemeCekmeceleri/canliTrafikBildirici';
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
                     <OturumZamanlayicisiServisi />
                     <CanliSistemUyariBandi />
                     <AnaSayfaVitrini />
+                    <BildirimCekmecesiModali />
                   </OnSiparisSaglayici>
                 </OrtakSepetSaglayici>
               </TeslimatSaglayici>

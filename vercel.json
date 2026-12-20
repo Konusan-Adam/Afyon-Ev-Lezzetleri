@@ -6,6 +6,14 @@
       "destination": "/api/:match*"
     },
     {
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=sitemap_xml"
+    },
+    {
       "source": "/gizlilik-politikasi",
       "destination": "/gizlilik-politikasi/index.html"
     },

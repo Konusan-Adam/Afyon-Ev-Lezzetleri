@@ -16,7 +16,8 @@ import {
   Flame,
   Award,
   ArrowRight,
-  MessageCircle
+  MessageCircle,
+  Mail
 } from 'lucide-react';
 import { aramaVeFiltreKullan } from '@/src/OrtakHavuz/AramaVeFiltreHafizasi';
 import { temaHafizasiKullan } from '@/src/OrtakHavuz/TemaHafizasi';
@@ -303,6 +304,15 @@ export const MasaustuAltBilgi: React.FC<MasaustuAltBilgiProps> = ({ onSozlesmeAc
                 <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
                 <span>{ayar.iletisim.adres}</span>
               </div>
+              {ayar.iletisim.eposta && (
+                <a
+                  href={`mailto:${ayar.iletisim.eposta}`}
+                  className="flex items-center gap-2 text-[11px] text-purple-200 hover:text-[#FFB703] transition-colors pt-1 border-t border-purple-950 break-all"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#FFB703] shrink-0" />
+                  <span>{ayar.iletisim.eposta}</span>
+                </a>
+              )}
             </div>
 
             {ayar.iletisim.canliDurumAktif && (

@@ -22,9 +22,13 @@ export function mevcutUrlPaneliniBul(): PanelTipi {
 export function urlVeBasligiGuncelle(panel: PanelTipi): void {
   if (typeof window === 'undefined') return;
 
-  const hedefYol = panel === 'musteri' ? '/musteri' : '/';
-  if (window.location.pathname !== hedefYol && !window.location.hash) {
-    window.history.pushState({ panel }, '', hedefYol);
+  const simdikiYol = window.location.pathname.toLowerCase();
+  if (panel === 'musteri') {
+    if (simdikiYol !== '/musteri' && !window.location.hash) {
+      window.history.pushState({ panel }, '', '/musteri');
+    }
+  } else if (simdikiYol.startsWith('/musteri') && !window.location.hash) {
+    window.history.pushState({ panel }, '', '/');
   }
 
   const basliklar: Record<PanelTipi, string> = {
@@ -32,5 +36,7 @@ export function urlVeBasligiGuncelle(panel: PanelTipi): void {
     musteri: 'Afyon Ev Lezzetleri — Müşteri Hesabım',
   };
 
-  document.title = basliklar[panel] || 'Afyon Ev Lezzetleri';
+  if (panel === 'musteri' || simdikiYol === '/' || simdikiYol.startsWith('/musteri')) {
+    document.title = basliklar[panel] || 'Afyon Ev Lezzetleri';
+  }
 }

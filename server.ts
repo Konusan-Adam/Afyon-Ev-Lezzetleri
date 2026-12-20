@@ -7,6 +7,7 @@ import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
+import seoSiteHaritasiSunucu from './src/SunucuIsleri/SeoSiteHaritasiSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
 import { phpApiSunucuBaslikSaglayiciAyarla } from './src/veritabani/PhpApiIstekYardimcisi';
 
@@ -115,6 +116,16 @@ app.get(['/gizlilik-politikasi', '/gizlilik-politikasi/'], (_req, res, next) => 
 app.get(['/kullanim-kosullari', '/kullanim-kosullari/'], (_req, res, next) => {
   const dosya = path.join(yasalKokDizin, 'kullanim-kosullari', 'index.html');
   if (fs.existsSync(dosya)) {
+    return res.sendFile(dosya);
+  }
+  return next();
+});
+
+app.use('/', seoSiteHaritasiSunucu);
+app.get('/robots.txt', (_req, res, next) => {
+  const dosya = path.join(yasalKokDizin, 'robots.txt');
+  if (fs.existsSync(dosya)) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     return res.sendFile(dosya);
   }
   return next();

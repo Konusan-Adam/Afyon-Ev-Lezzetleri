@@ -8,12 +8,18 @@ export const geriTusuKorumasiniBaslat = () => {
   korumaAktifMi = true;
 
   try {
-    // Geçmişe emniyet kilidi ekle
-    window.history.pushState({ kilit: 'afyon_aktif' }, '', window.location.href);
+    const pwaBagimsizMi =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
-    window.addEventListener('popstate', (olay) => {
-      // Geri tuşuna basıldığında Android'in uygulamayı kapatmasını engellemek için kilidi tazele
+    if (pwaBagimsizMi && window.location.pathname === '/') {
       window.history.pushState({ kilit: 'afyon_aktif' }, '', window.location.href);
+    }
+
+    window.addEventListener('popstate', () => {
+      if (pwaBagimsizMi && window.location.pathname === '/') {
+        window.history.pushState({ kilit: 'afyon_aktif' }, '', window.location.href);
+      }
       window.dispatchEvent(new CustomEvent('afyon_geri_tusu_tetiklendi'));
     });
 

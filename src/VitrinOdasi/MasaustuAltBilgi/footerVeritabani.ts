@@ -45,6 +45,7 @@ export interface FooterIletisim {
   baslik: string;
   noktaRengi: string;
   telefon: string;
+  eposta?: string;
   calismaSaatleri: string;
   adres: string;
   canliDurumAktif: boolean;
@@ -121,6 +122,7 @@ export const VARSAYILAN_FOOTER_AYARI: FooterAyar = {
     baslik: 'İLETİŞİM & SİPARİŞ HATTI',
     noktaRengi: '#10B981',
     telefon: '0850 303 03 03',
+    eposta: 'admin@afyonevlezzetleri.com.tr',
     calismaSaatleri: 'Her Gün: 09:00 - 22:30',
     adres: 'Dumlupınar Mah. Yeşilyol Cad. No:14/A Afyonkarahisar',
     canliDurumAktif: true,
@@ -169,6 +171,10 @@ export function footerAyariniBirlestir(gelen?: Partial<FooterAyar> | null): Foot
     iletisim: {
       ...VARSAYILAN_FOOTER_AYARI.iletisim,
       ...(gelen.iletisim || {}),
+      eposta:
+        typeof gelen.iletisim?.eposta === 'string' && gelen.iletisim.eposta.trim()
+          ? gelen.iletisim.eposta.trim()
+          : VARSAYILAN_FOOTER_AYARI.iletisim.eposta,
     },
     sosyalMedya: Array.isArray(gelen.sosyalMedya)
       ? gelen.sosyalMedya

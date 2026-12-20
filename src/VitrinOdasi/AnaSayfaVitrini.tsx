@@ -39,6 +39,7 @@ import { useSubeUrunleri } from '@/src/MalzemeCekmeceleri/Sube/useSubeUrunleri';
 import { subeOnceliginiKontrolEt } from '@/src/MalzemeCekmeceleri/Sube/SubeOncelikAlgoritmasi';
 import { PaytrDonusBildirimi } from './Bilesenler/SiparisVeOdeme/PaytrDonusBildirimi';
 import { TopluSiparisModali } from './Bilesenler/TopluSiparis/TopluSiparisModali';
+import { useUrlSenkronizasyonu } from '@/src/MalzemeCekmeceleri/useUrlSenkronizasyonu';
 
 export const AnaSayfaVitrini: React.FC = () => {
   const [aktifSozlesmeTuru, setAktifSozlesmeTuru] = React.useState<SozlesmeTuru | null>(null);
@@ -66,6 +67,22 @@ export const AnaSayfaVitrini: React.FC = () => {
 
   const { sepetPaneliAc, sepeteEkle, sepetUyarisi, sepetUyarisiTemizle, mutfaklarListesi } = sepetHafizasiKullan();
   const { goruntulenenPanel, panelDegistir } = kullaniciHafizasiKullan();
+
+  useUrlSenkronizasyonu({
+    goruntulenenPanel,
+    panelDegistir,
+    seciliMutfak,
+    setSeciliMutfak,
+    seciliYemekModal,
+    setSeciliYemekModal,
+    seciliSube,
+    setSeciliSube,
+    aktifKategori: aktifFiltreler?.kategori,
+    kategoriSec: (kategoriAdi) =>
+      filtreleriUygula({ ...(aktifFiltreler || {}), kategori: kategoriAdi, altKategori: undefined }),
+    mutfaklarListesi,
+    gelAlSubeleri,
+  });
 
   // Şube Müdürü doğrudan kendi şubesinin vitrinini müşteri gözüyle açtığında tetiklenir
   React.useEffect(() => {

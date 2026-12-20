@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
+import { BildirimZiliButonu } from '../Bilesenler/Bildirim/BildirimZiliButonu';
 
 interface MusteriPanelUstBaslikOzellikleri {
   aktifKullanici: Kullanici | null;
@@ -48,6 +49,7 @@ export const MusteriPanelUstBaslik: React.FC<MusteriPanelUstBaslikOzellikleri> =
         </div>
 
         <div className="flex items-center gap-2">
+          <BildirimZiliButonu kompakt />
           <button
             type="button"
             onClick={onYenile}

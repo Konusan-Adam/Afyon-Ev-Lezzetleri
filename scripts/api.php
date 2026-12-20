@@ -20,7 +20,7 @@ function hizSiniriKontrol($islem) {
     } else {
         $kayit['toplam']++;
     }
-    if (in_array($islem, ['siparis_olustur_atomik', 'belge_ekle', 'musteri_kayit_ol'], true)) {
+    if (in_array($islem, ['siparis_olustur_atomik', 'belge_ekle', 'musteri_kayit_ol', 'sistem_bildirimi_yayinla'], true)) {
         $kayit['siparis']++;
     }
     @file_put_contents($dosya, json_encode($kayit), LOCK_EX);
@@ -80,7 +80,9 @@ $TABLO_SUTUNLARI = [
     'kurye_konumlari' => ['siparis_id', 'kurye_id', 'enlem', 'boylam'],
     'sistem_uyari_bandi' => ['aktif_mi', 'metin'],
     'toplu_siparis_talepleri' => ['talep_kodu', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'urun_id', 'urun_adi', 'kategori', 'olcu_birimi', 'standart_aciklama', 'min_gramaj', 'toplam_miktar', 'kalan_miktar', 'ustlenilen_miktar', 'birim_fiyat', 'toplam_tutar', 'teslim_tarihi', 'teslim_saati', 'teslimat_mahalle', 'durum', 'olusturma_tarihi'],
-    'toplu_siparis_paylari' => ['talep_id', 'talep_kodu', 'mutfak_id', 'mutfak_adi', 'alinan_miktar', 'birim_fiyat', 'toplam_hakedis', 'olcu_birimi', 'standart_onaylandi_mi', 'durum', 'olusturma_tarihi']
+    'toplu_siparis_paylari' => ['talep_id', 'talep_kodu', 'mutfak_id', 'mutfak_adi', 'alinan_miktar', 'birim_fiyat', 'toplam_hakedis', 'olcu_birimi', 'standart_onaylandi_mi', 'durum', 'olusturma_tarihi'],
+    'sistem_bildirimleri' => ['baslik', 'mesaj', 'tur', 'oncelik', 'hedef_rol', 'hedef_id', 'gonderen_rol', 'gonderen_adi', 'tiklama_eylemi', 'hedef_url', 'fcm_gonderildi_mi', 'aktif_mi', 'bitis_tarihi', 'olusturma_tarihi'],
+    'sistem_bildirim_okumalari' => ['bildirim_id', 'kullanici_id', 'okunma_tarihi']
 ];
 
 $HASSAS_KOLEKSIYONLAR = [
@@ -93,7 +95,7 @@ $MUSTERI_YAZABILIR_KOLEKSIYONLAR = [
     'canli_trafik', 'sepet_elemanlari', 'ortak_sepetler', 'ortak_sepet_elemanlari',
     'ortak_sepet_katilimcilari', 'kacirilan_siparisler', 'siparisler', 'sube_siparisleri',
     'musteri_adresleri', 'misafir_kullanicilar', 'musteri_favorileri', 'degerlendirmeler',
-    'patron_bildirimleri', 'kupon_kullanimlari', 'toplu_siparis_talepleri'
+    'patron_bildirimleri', 'kupon_kullanimlari', 'toplu_siparis_talepleri', 'sistem_bildirim_okumalari'
 ];
 
 function yanitVer($veri, $kod = 200) {
@@ -127,6 +129,133 @@ function yoneticiBildirimFcmGonder($pdo, $baslik, $icerik, $veri = []) {
             }
         }
     } catch (Exception $e) {}
+}
+
+function turkceSlugPhp($metin) {
+    $harita = [
+        'Ğ' => 'g', 'ğ' => 'g', 'Ü' => 'u', 'ü' => 'u',
+        'Ş' => 's', 'ş' => 's', 'İ' => 'i', 'I' => 'i', 'ı' => 'i',
+        'Ö' => 'o', 'ö' => 'o', 'Ç' => 'c', 'ç' => 'c',
+    ];
+    $donusmus = strtr((string)$metin, $harita);
+    $donusmus = strtolower($donusmus);
+    $donusmus = preg_replace('/[^a-z0-9]+/', '-', $donusmus);
+    return trim((string)$donusmus, '-');
+}
+
+function bildirimMusteriyeUygunMu($belge) {
+    $aktif = $belge['aktif_mi'] ?? true;
+    if ($aktif === false || $aktif === 0 || $aktif === '0') return false;
+    $hedefRol = strtolower(trim((string)($belge['hedef_rol'] ?? 'tumu')));
+    if ($hedefRol !== 'tumu' && $hedefRol !== 'musteri') return false;
+    $bitis = trim((string)($belge['bitis_tarihi'] ?? ''));
+    if ($bitis !== '') {
+        $bitisTs = strtotime($bitis);
+        if ($bitisTs !== false && $bitisTs < time()) return false;
+    }
+    return true;
+}
+
+function hedefFcmTokenleriniTopla($pdo, $hedefRol, $hedefId = '') {
+    $tokenler = [];
+    $ekle = function ($t) use (&$tokenler) {
+        $temiz = trim((string)$t);
+        if ($temiz !== '') $tokenler[$temiz] = true;
+    };
+
+    try {
+        if ($hedefId !== '') {
+            if ($hedefRol === 'mutfak') {
+                $s = $pdo->prepare("SELECT fcm_token FROM `mutfaklar` WHERE id = ? LIMIT 1");
+                $s->execute([$hedefId]);
+                $ekle($s->fetchColumn());
+            } elseif ($hedefRol === 'sube') {
+                $s = $pdo->prepare("SELECT fcm_token FROM `gel_al_subeleri` WHERE id = ? LIMIT 1");
+                $s->execute([$hedefId]);
+                $ekle($s->fetchColumn());
+            }
+            $s2 = $pdo->prepare("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE (id = ? OR telefon = ? OR isletme_id = ?) AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 10");
+            $s2->execute([$hedefId, $hedefId, $hedefId]);
+            while ($r = $s2->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+            return array_keys($tokenler);
+        }
+
+        if ($hedefRol === 'admin') {
+            $s = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol IN ('admin', 'patron') AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 30");
+            while ($r = $s->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        } elseif ($hedefRol === 'mutfak') {
+            $s1 = $pdo->query("SELECT DISTINCT fcm_token FROM `mutfaklar` WHERE fcm_token IS NOT NULL AND fcm_token != '' LIMIT 200");
+            while ($r = $s1->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+            $s2 = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol IN ('ev_mutfagi', 'ticari_restoran', 'mutfak', 'asci') AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 200");
+            while ($r = $s2->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        } elseif ($hedefRol === 'sube') {
+            $s1 = $pdo->query("SELECT DISTINCT fcm_token FROM `gel_al_subeleri` WHERE fcm_token IS NOT NULL AND fcm_token != '' LIMIT 100");
+            while ($r = $s1->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+            $s2 = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol IN ('sube', 'gel_al_sube', 'sube_admin', 'sube_yetkilisi') AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 100");
+            while ($r = $s2->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        } elseif ($hedefRol === 'kurye') {
+            $s = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol = 'kurye' AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 150");
+            while ($r = $s->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        } elseif ($hedefRol === 'musteri') {
+            $s = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol = 'musteri' AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 300");
+            while ($r = $s->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        } else {
+            $s1 = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE fcm_token IS NOT NULL AND fcm_token != '' LIMIT 300");
+            while ($r = $s1->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+            $s2 = $pdo->query("SELECT DISTINCT fcm_token FROM `mutfaklar` WHERE fcm_token IS NOT NULL AND fcm_token != '' LIMIT 150");
+            while ($r = $s2->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+            $s3 = $pdo->query("SELECT DISTINCT fcm_token FROM `gel_al_subeleri` WHERE fcm_token IS NOT NULL AND fcm_token != '' LIMIT 100");
+            while ($r = $s3->fetch(PDO::FETCH_ASSOC)) $ekle($r['fcm_token'] ?? '');
+        }
+    } catch (Exception $e) {}
+
+    return array_keys($tokenler);
+}
+
+function sistemBildirimiOlusturVeFcmAt($pdo, $sutunHaritasi, $alanlar, $fcmGonder = true) {
+    try {
+        $id = isset($alanlar['id']) && $alanlar['id'] !== ''
+            ? (string)$alanlar['id']
+            : ('sb_' . str_replace('.', '', uniqid('', true)));
+        $hedefRol = strtolower(trim((string)($alanlar['hedef_rol'] ?? 'tumu')));
+        $hedefId = trim((string)($alanlar['hedef_id'] ?? ''));
+        $baslik = trim((string)($alanlar['baslik'] ?? 'Afyon Ev Lezzetleri'));
+        $mesaj = trim((string)($alanlar['mesaj'] ?? ''));
+        if ($baslik === '' || $mesaj === '') return null;
+
+        $kayit = [
+            'id' => $id,
+            'baslik' => $baslik,
+            'mesaj' => $mesaj,
+            'tur' => (string)($alanlar['tur'] ?? 'sistem'),
+            'oncelik' => (string)($alanlar['oncelik'] ?? 'normal'),
+            'hedef_rol' => $hedefRol,
+            'hedef_id' => $hedefId,
+            'gonderen_rol' => (string)($alanlar['gonderen_rol'] ?? 'sistem'),
+            'gonderen_adi' => (string)($alanlar['gonderen_adi'] ?? 'Afyon Ev Lezzetleri'),
+            'tiklama_eylemi' => (string)($alanlar['tiklama_eylemi'] ?? ''),
+            'hedef_url' => (string)($alanlar['hedef_url'] ?? ''),
+            'fcm_gonderildi_mi' => $fcmGonder ? 1 : 0,
+            'aktif_mi' => 1,
+            'bitis_tarihi' => (string)($alanlar['bitis_tarihi'] ?? ''),
+            'olusturma_tarihi' => (string)($alanlar['olusturma_tarihi'] ?? date('c')),
+        ];
+        tabloyaKaydet($pdo, 'sistem_bildirimleri', $id, $kayit, $sutunHaritasi);
+
+        if ($fcmGonder) {
+            $tokenler = hedefFcmTokenleriniTopla($pdo, $hedefRol, $hedefId);
+            foreach ($tokenler as $token) {
+                fcmBildirimGonder($token, $baslik, $mesaj, [
+                    'bildirim_id' => $id,
+                    'tur' => $kayit['tur'],
+                    'hedef_rol' => $hedefRol,
+                ]);
+            }
+        }
+        return $id;
+    } catch (Exception $e) {
+        return null;
+    }
 }
 
 function gecerliKoleksiyonMu($ad, $tablolar) {
@@ -241,6 +370,100 @@ try {
         yanitVer(["durum" => "basarili", "mesaj" => "Iliskisel MySQL API aktif"]);
     }
 
+    if ($islem === 'sitemap_xml') {
+        header("Content-Type: application/xml; charset=utf-8");
+        header("Cache-Control: public, max-age=1800");
+        $taban = "https://afyonevlezzetleri.com.tr";
+        $xmlKacis = function ($v) {
+            return htmlspecialchars((string)$v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        };
+        $adresler = [
+            [$taban . '/', 'daily', '1.0'],
+            [$taban . '/gizlilik-politikasi/', 'monthly', '0.3'],
+            [$taban . '/kullanim-kosullari/', 'monthly', '0.3'],
+        ];
+        $gorulen = [];
+        foreach ($adresler as $a) $gorulen[$a[0]] = true;
+        $ekleUrl = function ($yol, $freq, $prio) use ($taban, &$adresler, &$gorulen) {
+            $tam = $taban . $yol;
+            if (!isset($gorulen[$tam])) {
+                $gorulen[$tam] = true;
+                $adresler[] = [$tam, $freq, $prio];
+            }
+        };
+
+        try {
+            $katStmt = $pdo->query("SELECT id, ad, slug, ek_veri FROM `kategoriler` LIMIT 100");
+            while ($r = $katStmt->fetch(PDO::FETCH_ASSOC)) {
+                $b = satirCoz($r);
+                $slug = turkceSlugPhp($b['slug'] ?? ($b['ad'] ?? ''));
+                if ($slug !== '' && $slug !== 'tumu' && $slug !== 'hepsi') {
+                    $ekleUrl('/kategori/' . $slug, 'daily', '0.8');
+                }
+            }
+        } catch (Exception $e) {}
+
+        try {
+            $mutStmt = $pdo->query("SELECT id, ad, mutfak_adi, ek_veri FROM `mutfaklar` LIMIT 400");
+            $mutListe = [];
+            $mutSayac = [];
+            while ($r = $mutStmt->fetch(PDO::FETCH_ASSOC)) {
+                $b = satirCoz($r);
+                if (!empty($b['askida_mi']) || ($b['onayli_mi'] ?? true) === false || ($b['onay_durumu'] ?? '') === 'reddedildi') continue;
+                $temel = turkceSlugPhp($b['slug'] ?? ($b['mutfak_adi'] ?? ($b['ad'] ?? '')));
+                if ($temel !== '') {
+                    $mutSayac[$temel] = ($mutSayac[$temel] ?? 0) + 1;
+                    $mutListe[] = [$b, $temel];
+                }
+            }
+            foreach ($mutListe as [$b, $temel]) {
+                $slug = (empty($b['slug']) && ($mutSayac[$temel] ?? 0) > 1)
+                    ? ($temel . '-' . substr(str_replace('-', '', turkceSlugPhp($b['id'] ?? '')), -4))
+                    : $temel;
+                $ekleUrl('/mutfak/' . $slug, 'daily', '0.85');
+            }
+        } catch (Exception $e) {}
+
+        try {
+            $yemStmt = $pdo->query("SELECT id, baslik, ek_veri FROM `yemekler` LIMIT 800");
+            $yemListe = [];
+            $yemSayac = [];
+            while ($r = $yemStmt->fetch(PDO::FETCH_ASSOC)) {
+                $b = satirCoz($r);
+                if (($b['stokta_var_mi'] ?? true) === false || !empty($b['tukendi_mi']) || ($b['onayli_mi'] ?? true) === false || in_array(($b['onay_durumu'] ?? ''), ['beklemede', 'reddedildi'], true)) continue;
+                $temel = turkceSlugPhp($b['slug'] ?? ($b['baslik'] ?? ''));
+                if ($temel !== '') {
+                    $yemSayac[$temel] = ($yemSayac[$temel] ?? 0) + 1;
+                    $yemListe[] = [$b, $temel];
+                }
+            }
+            foreach ($yemListe as [$b, $temel]) {
+                $slug = (empty($b['slug']) && ($yemSayac[$temel] ?? 0) > 1)
+                    ? ($temel . '-' . substr(str_replace('-', '', turkceSlugPhp($b['id'] ?? '')), -4))
+                    : $temel;
+                $ekleUrl('/yemek/' . $slug, 'daily', '0.9');
+            }
+        } catch (Exception $e) {}
+
+        try {
+            $subStmt = $pdo->query("SELECT id, ad, ek_veri FROM `gel_al_subeleri` LIMIT 100");
+            while ($r = $subStmt->fetch(PDO::FETCH_ASSOC)) {
+                $b = satirCoz($r);
+                if (($b['acik_mi'] ?? true) === false) continue;
+                $slug = turkceSlugPhp($b['slug'] ?? ($b['ad'] ?? ($b['id'] ?? '')));
+                if ($slug !== '') $ekleUrl('/sube/' . $slug, 'weekly', '0.75');
+            }
+        } catch (Exception $e) {}
+
+        echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        echo "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+        foreach ($adresler as $a) {
+            echo "  <url>\n    <loc>" . $xmlKacis($a[0]) . "</loc>\n    <changefreq>" . $a[1] . "</changefreq>\n    <priority>" . $a[2] . "</priority>\n  </url>\n";
+        }
+        echo "</urlset>\n";
+        exit();
+    }
+
     if ($islem === 'fcm_token_kaydet' && $koleksiyon === '' && isset($govde['hedef_tablo'])) {
         $koleksiyon = (string)$govde['hedef_tablo'];
     }
@@ -256,17 +479,17 @@ try {
             yanitVer(["durum" => "hata", "mesaj" => "Bu tabloya erisim icin yetki anahtari gereklidir"], 403);
         }
 
-        $topluOkumaYasakli = ['kullanicilar', 'musteri_adresleri', 'misafir_kullanicilar', 'siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari'];
+        $topluOkumaYasakli = ['kullanicilar', 'musteri_adresleri', 'misafir_kullanicilar', 'siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari', 'sistem_bildirim_okumalari'];
         if ($islem === 'koleksiyon_getir' && in_array($koleksiyon, $topluOkumaYasakli, true)) {
             yanitVer(["durum" => "hata", "mesaj" => "Toplu veri okuma yetkisi yok"], 403);
         }
 
-        if ($islem === 'belge_sil' && in_array($koleksiyon, ['siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari'], true)) {
-            yanitVer(["durum" => "hata", "mesaj" => "Siparis silme islemi icin yetki anahtari gereklidir"], 403);
+        if ($islem === 'belge_sil' && in_array($koleksiyon, ['siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari', 'sistem_bildirimleri'], true)) {
+            yanitVer(["durum" => "hata", "mesaj" => "Bu tablodan silme islemi icin yetki anahtari gereklidir"], 403);
         }
 
-        if ($islem === 'toplu_siparis_pay_al') {
-            yanitVer(["durum" => "hata", "mesaj" => "Toplu siparis pay alma islemi icin yetki anahtari gereklidir"], 403);
+        if (in_array($islem, ['toplu_siparis_pay_al', 'sistem_bildirimi_yayinla'], true)) {
+            yanitVer(["durum" => "hata", "mesaj" => "Bu islem icin yetki anahtari gereklidir"], 403);
         }
 
         if ($islem === 'fcm_token_kaydet') {
@@ -315,7 +538,11 @@ try {
         $stmt->execute();
         $liste = [];
         while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $liste[] = satirCoz($satir);
+            $cozulen = satirCoz($satir);
+            if ($koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($cozulen)) {
+                continue;
+            }
+            $liste[] = $cozulen;
         }
         yanitVer(["durum" => "basarili", "veriler" => $liste]);
     }
@@ -333,7 +560,11 @@ try {
             $stmt = $pdo->prepare("SELECT * FROM `$koleksiyon` WHERE id IN ($yerTutucular) LIMIT " . (int)$maks);
             $stmt->execute($temizIdler);
             $liste = [];
-            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) $liste[] = satirCoz($satir);
+            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $cozulen = satirCoz($satir);
+                if ($koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($cozulen)) continue;
+                $liste[] = $cozulen;
+            }
             yanitVer(["durum" => "basarili", "veriler" => $liste]);
         }
 
@@ -349,7 +580,11 @@ try {
             $stmt = $pdo->prepare("SELECT * FROM `$koleksiyon` WHERE `$sqlSutun` IN ($yerTutucular) ORDER BY guncellenme_tarihi DESC LIMIT " . (int)$maks);
             $stmt->execute($temizDegerler);
             $liste = [];
-            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) $liste[] = satirCoz($satir);
+            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $cozulen = satirCoz($satir);
+                if ($koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($cozulen)) continue;
+                $liste[] = $cozulen;
+            }
             yanitVer(["durum" => "basarili", "veriler" => $liste]);
         }
 
@@ -357,7 +592,11 @@ try {
             $stmt = $pdo->prepare("SELECT * FROM `$koleksiyon` WHERE `$sqlSutun` = ? ORDER BY guncellenme_tarihi DESC LIMIT " . (int)$maks);
             $stmt->execute([$deger]);
             $liste = [];
-            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) $liste[] = satirCoz($satir);
+            while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $cozulen = satirCoz($satir);
+                if ($koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($cozulen)) continue;
+                $liste[] = $cozulen;
+            }
             yanitVer(["durum" => "basarili", "veriler" => $liste]);
         }
 
@@ -366,6 +605,7 @@ try {
         $liste = [];
         while ($satir = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $belge = satirCoz($satir);
+            if ($koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($belge)) continue;
             $kayitDeger = ($alan === 'id' || $alan === '__name__') ? $satir['id'] : (isset($belge[$alan]) ? $belge[$alan] : null);
             $eslesiyor = false;
             if ($degerler !== null) {
@@ -388,7 +628,11 @@ try {
         $stmt = $pdo->prepare("SELECT * FROM `$koleksiyon` WHERE id = ? LIMIT 1");
         $stmt->execute([$belgeId]);
         $satir = $stmt->fetch(PDO::FETCH_ASSOC);
-        yanitVer(["durum" => "basarili", "veri" => $satir ? satirCoz($satir) : null]);
+        $cozulen = $satir ? satirCoz($satir) : null;
+        if ($cozulen && $koleksiyon === 'sistem_bildirimleri' && !$yetkiliSunucuMu && !bildirimMusteriyeUygunMu($cozulen)) {
+            $cozulen = null;
+        }
+        yanitVer(["durum" => "basarili", "veri" => $cozulen]);
     }
 
     if ($islem === 'belge_kaydet') {
@@ -449,11 +693,12 @@ try {
             } catch (Exception $e) {}
         }
 
-        arkaPlandaBildirimCalistir(["durum" => "basarili", "id" => $belgeId], function () use ($pdo, $koleksiyon, $belgeId, $yeniVeri, $oncekiDurum, $oncekiKuryeId) {
+        arkaPlandaBildirimCalistir(["durum" => "basarili", "id" => $belgeId], function () use ($pdo, $TABLO_SUTUNLARI, $koleksiyon, $belgeId, $yeniVeri, $oncekiDurum, $oncekiKuryeId, $mevcutSatir) {
             if ($koleksiyon === 'siparisler' || $koleksiyon === 'sube_siparisleri') {
                 $yeniDurum = (string)($yeniVeri['durum'] ?? '');
                 $yeniKuryeId = (string)($yeniVeri['kurye_id'] ?? '');
                 $siparisKodu = (string)($yeniVeri['siparis_kodu'] ?? $belgeId);
+                $musteriHedef = (string)($yeniVeri['musteri_id'] ?? ($yeniVeri['musteri_telefon'] ?? ''));
 
                 if ($yeniKuryeId !== '' && $yeniKuryeId !== $oncekiKuryeId) {
                     $kStmt = $pdo->prepare("SELECT fcm_token FROM `kullanicilar` WHERE id = ? LIMIT 1");
@@ -462,6 +707,15 @@ try {
                     if ($kToken !== '') {
                         fcmBildirimGonder($kToken, "Yeni Kurye Görevi!", "#{$siparisKodu} nolu teslimat size atandı.", ["siparis_id" => $belgeId]);
                     }
+                    sistemBildirimiOlusturVeFcmAt($pdo, $TABLO_SUTUNLARI, [
+                        'baslik' => 'Yeni Kurye Görevi',
+                        'mesaj' => "#{$siparisKodu} nolu teslimat size atandı.",
+                        'tur' => 'siparis',
+                        'oncelik' => 'onemli',
+                        'hedef_rol' => 'kurye',
+                        'hedef_id' => $yeniKuryeId,
+                        'tiklama_eylemi' => 'siparislerim',
+                    ], false);
                 } elseif ($yeniDurum === 'teslime_hazir' && $oncekiDurum !== 'teslime_hazir' && $yeniKuryeId === '') {
                     $kuryelerStmt = $pdo->query("SELECT DISTINCT fcm_token FROM `kullanicilar` WHERE rol = 'kurye' AND fcm_token IS NOT NULL AND fcm_token != '' LIMIT 50");
                     while ($kSatir = $kuryelerStmt->fetch(PDO::FETCH_ASSOC)) {
@@ -469,9 +723,44 @@ try {
                     }
                 }
 
+                if ($yeniDurum !== '' && $yeniDurum !== $oncekiDurum) {
+                    $durumEtiketleri = [
+                        'hazirlaniyor' => 'hazırlanmaya başlandı',
+                        'teslime_hazir' => 'teslime hazır',
+                        'kuryede' => 'kuryeye teslim edildi, yola çıktı',
+                        'teslim_edildi' => 'teslim edildi',
+                        'iptal' => 'iptal edildi',
+                    ];
+                    if ($musteriHedef !== '' && isset($durumEtiketleri[$yeniDurum])) {
+                        sistemBildirimiOlusturVeFcmAt($pdo, $TABLO_SUTUNLARI, [
+                            'baslik' => "Sipariş Durumu: #{$siparisKodu}",
+                            'mesaj' => "#{$siparisKodu} kodlu siparişiniz {$durumEtiketleri[$yeniDurum]}.",
+                            'tur' => 'siparis',
+                            'oncelik' => ($yeniDurum === 'iptal' ? 'onemli' : 'normal'),
+                            'hedef_rol' => 'musteri',
+                            'hedef_id' => $musteriHedef,
+                            'tiklama_eylemi' => 'siparislerim',
+                        ], in_array($yeniDurum, ['teslime_hazir', 'kuryede', 'teslim_edildi', 'iptal'], true));
+                    }
+                }
+
                 if ($yeniDurum !== '' && $yeniDurum !== $oncekiDurum && in_array($yeniDurum, ['iptal', 'kuryede', 'teslim_edildi'], true)) {
                     yoneticiBildirimFcmGonder($pdo, "Sipariş Güncellendi", "#{$siparisKodu} durumu '{$yeniDurum}' oldu.", ["siparis_id" => $belgeId]);
                 }
+            } elseif ($koleksiyon === 'toplu_siparis_talepleri' && empty($mevcutSatir)) {
+                $kod = (string)($yeniVeri['talep_kodu'] ?? $belgeId);
+                $urun = (string)($yeniVeri['urun_adi'] ?? 'Toplu Sipariş');
+                $miktar = (int)($yeniVeri['toplam_miktar'] ?? 0);
+                $birim = (string)($yeniVeri['olcu_birimi'] ?? 'adet');
+                $mahalle = (string)($yeniVeri['teslimat_mahalle'] ?? 'Afyon');
+                sistemBildirimiOlusturVeFcmAt($pdo, $TABLO_SUTUNLARI, [
+                    'baslik' => "Yeni Toplu Sipariş İhalesi (#{$kod})",
+                    'mesaj' => "{$mahalle} bölgesi için {$miktar} {$birim} {$urun} talebi açıldı. Pay üstlenmek için İhale Panosunu açın.",
+                    'tur' => 'toplu_ihale',
+                    'oncelik' => 'onemli',
+                    'hedef_rol' => 'mutfak',
+                    'tiklama_eylemi' => 'toplu_siparis',
+                ], true);
             } elseif ($koleksiyon === 'patron_bildirimleri' && empty($yeniVeri['okundu_mu'])) {
                 $baslik = (string)($yeniVeri['baslik'] ?? 'Yeni Yönetim Bildirimi');
                 $mesaj = (string)($yeniVeri['detay'] ?? ($yeniVeri['mesaj'] ?? 'Yönetim panelinde yeni bir olay kaydedildi.'));
@@ -821,7 +1110,7 @@ try {
             "pay_id" => $payId,
             "kalan_miktar" => $yeniKalan,
             "talep_durum" => $yeniDurum
-        ], function () use ($pdo, $talepVeri, $cozulenMutfakAdi, $alinanMiktar, $yeniKalan, $yeniDurum) {
+        ], function () use ($pdo, $TABLO_SUTUNLARI, $talepVeri, $cozulenMutfakAdi, $alinanMiktar, $yeniKalan, $yeniDurum) {
             $kod = (string)($talepVeri['talep_kodu'] ?? '');
             $birim = (string)($talepVeri['olcu_birimi'] ?? 'adet');
             $urun = (string)($talepVeri['urun_adi'] ?? 'Toplu Sipariş');
@@ -830,7 +1119,55 @@ try {
                 : "Toplu Sipariş Payı Alındı";
             $mesaj = "{$cozulenMutfakAdi}, #{$kod} ({$urun}) için {$alinanMiktar} {$birim} üstlendi. Kalan: {$yeniKalan} {$birim}.";
             yoneticiBildirimFcmGonder($pdo, $baslik, $mesaj, ["talep_kodu" => $kod]);
+
+            $musteriHedef = (string)($talepVeri['musteri_id'] ?? ($talepVeri['musteri_telefon'] ?? ''));
+            if ($musteriHedef !== '') {
+                $musteriMesaj = ($yeniDurum === 'hedef_doldu')
+                    ? "#{$kod} ({$urun}) toplu siparişiniz %100 üstlenildi ve üretime alındı."
+                    : "#{$kod} ({$urun}) talebinizin {$alinanMiktar} {$birim} bölümü {$cozulenMutfakAdi} tarafından üstlenildi. Kalan: {$yeniKalan} {$birim}.";
+                sistemBildirimiOlusturVeFcmAt($pdo, $TABLO_SUTUNLARI, [
+                    'baslik' => ($yeniDurum === 'hedef_doldu') ? "Toplu Siparişiniz Tamamlandı (#{$kod})" : "Toplu Siparişinize Yeni Pay Alındı (#{$kod})",
+                    'mesaj' => $musteriMesaj,
+                    'tur' => 'toplu_ihale',
+                    'oncelik' => ($yeniDurum === 'hedef_doldu' ? 'onemli' : 'normal'),
+                    'hedef_rol' => 'musteri',
+                    'hedef_id' => $musteriHedef,
+                    'tiklama_eylemi' => 'toplu_siparis',
+                ], $yeniDurum === 'hedef_doldu');
+            }
         });
+    }
+
+    if ($islem === 'sistem_bildirimi_yayinla') {
+        if (!$yetkiliSunucuMu) {
+            yanitVer(["durum" => "hata", "mesaj" => "Bildirim yayinlamak icin yetki anahtari gereklidir"], 403);
+        }
+        $baslik = trim((string)($govde['baslik'] ?? ''));
+        $mesaj = trim((string)($govde['mesaj'] ?? ''));
+        if ($baslik === '' || $mesaj === '') {
+            yanitVer(["durum" => "hata", "mesaj" => "Baslik ve mesaj alanlari zorunludur"], 400);
+        }
+        $izinliRoller = ['tumu', 'musteri', 'mutfak', 'sube', 'kurye', 'admin'];
+        $hedefRol = strtolower(trim((string)($govde['hedef_rol'] ?? 'tumu')));
+        if (!in_array($hedefRol, $izinliRoller, true)) {
+            yanitVer(["durum" => "hata", "mesaj" => "Gecersiz hedef_rol"], 400);
+        }
+        $fcmGonder = !isset($govde['fcm_gonder_mi']) || (bool)$govde['fcm_gonder_mi'];
+        $yeniBildirimId = sistemBildirimiOlusturVeFcmAt($pdo, $TABLO_SUTUNLARI, [
+            'id' => isset($govde['id']) ? (string)$govde['id'] : '',
+            'baslik' => $baslik,
+            'mesaj' => $mesaj,
+            'tur' => (string)($govde['tur'] ?? 'sistem'),
+            'oncelik' => (string)($govde['oncelik'] ?? 'normal'),
+            'hedef_rol' => $hedefRol,
+            'hedef_id' => (string)($govde['hedef_id'] ?? ''),
+            'gonderen_rol' => (string)($govde['gonderen_rol'] ?? 'admin'),
+            'gonderen_adi' => (string)($govde['gonderen_adi'] ?? 'Afyon Ev Lezzetleri'),
+            'tiklama_eylemi' => (string)($govde['tiklama_eylemi'] ?? ''),
+            'hedef_url' => (string)($govde['hedef_url'] ?? ''),
+            'bitis_tarihi' => (string)($govde['bitis_tarihi'] ?? ''),
+        ], $fcmGonder);
+        yanitVer(["durum" => "basarili", "bildirim_id" => $yeniBildirimId]);
     }
 
     if ($islem === 'musteri_kayit_ol') {

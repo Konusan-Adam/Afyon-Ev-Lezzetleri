@@ -9,6 +9,7 @@ import { AramaSonuclariKutusu } from '../AramaFiltre/AramaSonuclariKutusu';
 import { AramaKategoriPaneli } from './AramaKategoriPaneli';
 import { UstBarProfilMenusu } from './UstBarProfilMenusu';
 import { UstBarSubeMenusu } from './UstBarSubeMenusu';
+import { BildirimZiliButonu } from '../Bilesenler/Bildirim/BildirimZiliButonu';
 import { Yemek, Mutfak, GelAlSubesi, CokluMenuTipi } from '@/src/veritabani/VeriTipleri';
 import { SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { CokluMenuDetayModali } from '../Bilesenler/CokluMenu/CokluMenuDetayModali';
@@ -277,6 +278,9 @@ export const UstBar: React.FC<UstBarOzellikleri> = ({
             <Moon className="w-4 h-4 text-purple-600" />
           )}
         </button>
+
+        {/* 4.1 Bildirim Kutusu Butonu */}
+        <BildirimZiliButonu tema={tema} />
 
         {/* 5. Giriş Yap / Profil Menüsü */}
         <div className="shrink-0">

@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /mutfak/
+Allow: /yemek/
+Allow: /kategori/
+Allow: /sube/
+Allow: /gizlilik-politikasi/
+Allow: /kullanim-kosullari/
+Disallow: /api/
+Disallow: /musteri
+
+Sitemap: https://afyonevlezzetleri.com.tr/sitemap.xml

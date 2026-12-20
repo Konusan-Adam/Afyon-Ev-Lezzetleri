@@ -32,6 +32,7 @@ const ORTA_KOLEKSIYONLAR = new Set([
   'mutfaklar',
   'yemekler',
   'coklu_menuler',
+  'sistem_bildirimleri',
 ]);
 
 const SABIT_KATALOG_KOLEKSIYONLAR = new Set([
@@ -116,6 +117,14 @@ function akilliDinleyiciBaslat<T>(
     void calistir(false);
   });
 
+  const fcmYenileDinleyici = () => {
+    void calistir(false);
+  };
+
+  if (typeof window !== 'undefined' && koleksiyonAdi === 'sistem_bildirimleri') {
+    window.addEventListener('afyon_fcm_bildirim', fcmYenileDinleyici);
+  }
+
   return () => {
     kapandi = true;
     if (zamanlayici !== null) {
@@ -123,6 +132,9 @@ function akilliDinleyiciBaslat<T>(
     }
     if (typeof document !== 'undefined' && !arkaPlandaSurdur) {
       document.removeEventListener('visibilitychange', gorunurlukDinle);
+    }
+    if (typeof window !== 'undefined' && koleksiyonAdi === 'sistem_bildirimleri') {
+      window.removeEventListener('afyon_fcm_bildirim', fcmYenileDinleyici);
     }
     olayCikis();
   };
