@@ -9,7 +9,15 @@ export type CozulenUrlHedefi =
   | { tur: 'kategori'; slug: string }
   | { tur: 'sube'; slug: string };
 
-const KORUNAN_YOLLAR = ['/gizlilik-politikasi', '/kullanim-kosullari', '/api', '/sitemap.xml', '/robots.txt'];
+const KORUNAN_YOLLAR = [
+  '/gizlilik-politikasi',
+  '/kullanim-kosullari',
+  '/api',
+  '/sitemap.xml',
+  '/robots.txt',
+  '/llms.txt',
+  '/urun-seo',
+];
 
 export function turkceSlugOlustur(metin?: string): string {
   if (!metin) return '';
@@ -92,8 +100,12 @@ export function mutfakYoluOlustur(mutfak: Mutfak, tumMutfaklar?: Mutfak[]): stri
   return `/mutfak/${mutfakSlugAl(mutfak, tumMutfaklar)}`;
 }
 
+export function urunYoluOlustur(yemek: Yemek, tumYemekler?: Yemek[]): string {
+  return `/urun/${yemekSlugAl(yemek, tumYemekler)}`;
+}
+
 export function yemekYoluOlustur(yemek: Yemek, tumYemekler?: Yemek[]): string {
-  return `/yemek/${yemekSlugAl(yemek, tumYemekler)}`;
+  return urunYoluOlustur(yemek, tumYemekler);
 }
 
 export function subeYoluOlustur(sube: GelAlSubesi): string {
@@ -128,7 +140,7 @@ export function mevcutAdresiCoz(pathname?: string): CozulenUrlHedefi {
     const bolum = parcalar[0].toLowerCase();
     const hedefSlug = decodeURIComponent(parcalar.slice(1).join('-'));
     if (bolum === 'mutfak') return { tur: 'mutfak', slug: turkceSlugOlustur(hedefSlug) };
-    if (bolum === 'yemek') return { tur: 'yemek', slug: turkceSlugOlustur(hedefSlug) };
+    if (bolum === 'urun' || bolum === 'yemek') return { tur: 'yemek', slug: turkceSlugOlustur(hedefSlug) };
     if (bolum === 'kategori') return { tur: 'kategori', slug: turkceSlugOlustur(hedefSlug) };
     if (bolum === 'sube') return { tur: 'sube', slug: turkceSlugOlustur(hedefSlug) };
   }

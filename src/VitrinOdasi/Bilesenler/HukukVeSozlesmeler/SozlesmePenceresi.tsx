@@ -63,7 +63,7 @@ export const SozlesmePenceresi: React.FC<SozlesmePenceresiProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-[10080] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
       <div className="bg-[#1A081D] border border-[#521E5C] rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-scaleUp">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#3D1445] bg-[#240C28]">
           <div className="flex items-center gap-2.5">

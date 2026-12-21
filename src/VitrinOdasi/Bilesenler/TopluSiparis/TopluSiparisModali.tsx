@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, UtensilsCrossed } from 'lucide-react';
+import { X, UtensilsCrossed, LogIn, UserCheck } from 'lucide-react';
 import {
   TopluSiparisTalebi,
   useCanliTopluSiparisAyarlari,
@@ -21,7 +21,7 @@ export const TopluSiparisModali: React.FC<TopluSiparisModaliOzellikleri> = ({
   onKapat,
   baslangicSekmesi = 'yeni',
 }) => {
-  const { aktifKullanici } = kullaniciHafizasiKullan();
+  const { aktifKullanici, pencereAc } = kullaniciHafizasiKullan();
   const { ayar } = useCanliTopluSiparisAyarlari();
   const sonMisafirTelefon =
     typeof window !== 'undefined' ? localStorage.getItem('afyon_son_misafir_telefon') || '' : '';
@@ -118,6 +118,46 @@ export const TopluSiparisModali: React.FC<TopluSiparisModaliOzellikleri> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {!aktifKullanici ? (
+            <div className="rounded-2xl border border-amber-500/35 bg-[#230E2A] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-purple-100 leading-relaxed min-w-0">
+                <span className="font-bold text-amber-300">Üye girişi ile devam edin</span>
+                <span className="text-purple-300 block">
+                  Kayıtlı adresleriniz ve geçmiş toplu talepleriniz otomatik getirilir; dilerseniz misafir olarak da talep açabilirsiniz.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => pencereAc('giris', 'musteri')}
+                  className="px-3.5 py-2 rounded-xl bg-[#FFB703] hover:bg-[#FFC933] text-[#180A1F] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Giriş Yap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pencereAc('kayit', 'musteri')}
+                  className="px-3 py-2 rounded-xl border border-purple-700/70 bg-[#1A0920] hover:border-amber-400 text-purple-100 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                >
+                  Üye Ol
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/25 px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-emerald-100">
+              <div className="flex items-center gap-2 min-w-0">
+                <UserCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="truncate">
+                  <span className="font-bold">{aktifKullanici.ad_soyad}</span> hesabıyla işlem yapılıyor
+                </span>
+              </div>
+              {aktifKullanici.telefon && (
+                <span className="text-emerald-300/90 tabular-nums shrink-0">{aktifKullanici.telefon}</span>
+              )}
+            </div>
+          )}
+
           {sonOlusanTalep && aktifSekme === 'taleplerim' && (
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 px-4 py-3 text-xs text-emerald-100">
               <span className="font-bold">#{sonOlusanTalep.talep_kodu}</span> nolu toplu sipariş talebiniz

@@ -213,7 +213,9 @@ export function useUrlSenkronizasyonu({
       window.history.pushState({ yol: hedefYol }, '', hedefYol);
     }
 
-    sayfaSeoBilgisiniUygula(seoVerisi);
+    if (!seciliYemekModal) {
+      sayfaSeoBilgisiniUygula(seoVerisi);
+    }
   }, [
     goruntulenenPanel,
     seciliMutfak,

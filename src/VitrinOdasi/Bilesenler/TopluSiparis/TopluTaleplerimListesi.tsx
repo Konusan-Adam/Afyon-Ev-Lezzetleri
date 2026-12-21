@@ -12,21 +12,38 @@ interface TopluTaleplerimListesiOzellikleri {
   yukleniyor: boolean;
 }
 
-function durumEtiketiGetir(durum: TopluSiparisDurumu): { metin: string; renkSinifi: string } {
-  switch (durum) {
-    case 'hedef_doldu':
-    case 'uretimde':
-      return { metin: 'Onaylandı · Hazırlanıyor', renkSinifi: 'text-emerald-300' };
-    case 'kismi_alindi':
-      return { metin: 'Hazırlık Planlanıyor', renkSinifi: 'text-amber-300' };
-    case 'teslim_edildi':
-      return { metin: 'Teslim Edildi', renkSinifi: 'text-emerald-400' };
-    case 'iptal':
-      return { metin: 'İptal Edildi', renkSinifi: 'text-rose-300' };
-    case 'acik':
-    default:
-      return { metin: 'Planlama Aşamasında', renkSinifi: 'text-purple-200' };
+function odemeOnayliMi(odemeDurumu?: string): boolean {
+  const temiz = String(odemeDurumu || '').trim().toLowerCase();
+  return temiz === 'odendi' || temiz === 'onaylandi';
+}
+
+function durumEtiketiGetir(
+  durum: TopluSiparisDurumu,
+  odemeDurumu?: string,
+  kotaDolduMu: boolean = false
+): { metin: string; renkSinifi: string } {
+  if (durum === 'teslim_edildi') {
+    return { metin: 'Teslim Edildi', renkSinifi: 'text-emerald-400' };
   }
+  if (durum === 'iptal') {
+    return { metin: 'İptal Edildi', renkSinifi: 'text-rose-300' };
+  }
+
+  if (durum === 'hedef_doldu' || durum === 'uretimde' || kotaDolduMu) {
+    if (!odemeOnayliMi(odemeDurumu)) {
+      return {
+        metin: 'Kota doldu — ödeme onayı sonrası hazırlığa başlanacaktır',
+        renkSinifi: 'text-amber-300',
+      };
+    }
+    return { metin: 'Üretime alındı · Hazırlanıyor', renkSinifi: 'text-emerald-300' };
+  }
+
+  if (durum === 'kismi_alindi') {
+    return { metin: 'Hazırlık Planlanıyor', renkSinifi: 'text-amber-300' };
+  }
+
+  return { metin: 'Planlama Aşamasında', renkSinifi: 'text-purple-200' };
 }
 
 export const TopluTaleplerimListesi: React.FC<TopluTaleplerimListesiOzellikleri> = ({
@@ -76,9 +93,13 @@ export const TopluTaleplerimListesi: React.FC<TopluTaleplerimListesiOzellikleri>
       {talepler.map((talep) => {
         const olcuEtiket = KATEGORI_OLCU_KURALLARI[talep.olcu_birimi]?.birimEtiketi || talep.olcu_birimi;
         const toplam = Math.max(1, Number(talep.toplam_miktar) || 1);
-        const ustlenilen = Math.min(toplam, Math.max(0, Number(talep.ustlenilen_miktar) || 0));
+        const ustlenilen = Math.min(
+          toplam,
+          Math.max(0, Number(talep.alinan_miktar ?? talep.ustlenilen_miktar) || 0)
+        );
         const yuzde = Math.round((ustlenilen / toplam) * 100);
-        const durumBilgi = durumEtiketiGetir(talep.durum);
+        const kotaDolduMu = ustlenilen >= toplam;
+        const durumBilgi = durumEtiketiGetir(talep.durum, talep.odeme_durumu, kotaDolduMu);
 
         return (
           <div
@@ -87,7 +108,7 @@ export const TopluTaleplerimListesi: React.FC<TopluTaleplerimListesiOzellikleri>
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs text-purple-300/90">
+                <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-purple-300/90">
                   <span className="font-mono font-semibold text-amber-400">#{talep.talep_kodu}</span>
                   <span aria-hidden="true">·</span>
                   <span className={`font-semibold ${durumBilgi.renkSinifi}`}>{durumBilgi.metin}</span>

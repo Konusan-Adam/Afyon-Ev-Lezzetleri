@@ -1,0 +1,9 @@
+# Afyon Ev Lezzetleri
+
+> Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış ev mutfaklarından adrese teslimat veya Gel-Al olarak sunan yerel sipariş platformu.
+
+## Temel Bağlantılar
+- [Ana Sayfa](https://afyonevlezzetleri.com.tr/)
+- [Site Haritası](https://afyonevlezzetleri.com.tr/sitemap.xml)
+- [Gizlilik Politikası](https://afyonevlezzetleri.com.tr/gizlilik-politikasi/)
+- [Kullanım Koşulları](https://afyonevlezzetleri.com.tr/kullanim-kosullari/)

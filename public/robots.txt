@@ -1,9 +1,12 @@
 User-agent: *
 Allow: /
-Allow: /mutfak/
+Allow: /urun/
+Allow: /urun-seo/
 Allow: /yemek/
+Allow: /mutfak/
 Allow: /kategori/
 Allow: /sube/
+Allow: /llms.txt
 Allow: /gizlilik-politikasi/
 Allow: /kullanim-kosullari/
 Disallow: /api/

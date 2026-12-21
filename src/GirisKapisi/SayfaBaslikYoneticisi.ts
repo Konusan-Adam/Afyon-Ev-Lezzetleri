@@ -3,8 +3,13 @@ import { GelAlSubesi, Mutfak, Yemek } from '@/src/veritabani/VeriTipleri';
 export interface SayfaSeoVerisi {
   baslik: string;
   aciklama: string;
+  ogBaslik?: string;
+  ogAciklama?: string;
+  ogTip?: string;
   gorsel?: string;
   kanonikYol?: string;
+  kanonikUrl?: string;
+  anahtarKelimeler?: string[];
   sema?: Record<string, unknown> | null;
 }
 
@@ -13,6 +18,16 @@ const VARSAYILAN_ACIKLAMA =
   'Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış ev mutfaklarından kapınıza sipariş edin.';
 const VARSAYILAN_GORSEL = '/marka_logosu.jpg';
 const SEMA_SCRIPT_ID = 'afyon-dinamik-seo-sema';
+
+function guvenliDisUrlCoz(hamDeger: string | undefined, varsayilan: string): string {
+  const temiz = String(hamDeger || '').trim();
+  if (!temiz) return `${window.location.origin}${varsayilan}`;
+  if (temiz.startsWith('https://') || temiz.startsWith('http://')) return temiz;
+  if (temiz.startsWith('/') && !temiz.startsWith('//')) {
+    return `${window.location.origin}${temiz}`;
+  }
+  return `${window.location.origin}${varsayilan}`;
+}
 
 function metaEtiketiGuncelle(secici: string, nitelikAdi: 'name' | 'property', anahtar: string, deger: string): void {
   if (typeof document === 'undefined') return;
@@ -57,23 +72,30 @@ export function sayfaSeoBilgisiniUygula(veri: SayfaSeoVerisi): void {
 
   const baslik = veri.baslik || VARSAYILAN_BASLIK;
   const aciklama = (veri.aciklama || VARSAYILAN_ACIKLAMA).slice(0, 160);
-  const gorsel = veri.gorsel && veri.gorsel.startsWith('http')
-    ? veri.gorsel
-    : `${window.location.origin}${veri.gorsel || VARSAYILAN_GORSEL}`;
+  const ogBaslik = veri.ogBaslik || baslik;
+  const ogAciklama = (veri.ogAciklama || aciklama).slice(0, 180);
+  const ogTip = veri.ogTip || 'website';
+  const gorsel = guvenliDisUrlCoz(veri.gorsel, VARSAYILAN_GORSEL);
   const kanonikYol = veri.kanonikYol || window.location.pathname || '/';
-  const kanonikUrl = `${window.location.origin}${kanonikYol}`;
+  const kanonikUrl = veri.kanonikUrl && (veri.kanonikUrl.startsWith('https://') || veri.kanonikUrl.startsWith('http://'))
+    ? veri.kanonikUrl
+    : `${window.location.origin}${kanonikYol.startsWith('/') ? kanonikYol : `/${kanonikYol}`}`;
 
   document.title = baslik;
   metaEtiketiGuncelle('meta[name="description"]', 'name', 'description', aciklama);
-  metaEtiketiGuncelle('meta[property="og:type"]', 'property', 'og:type', 'website');
+  if (Array.isArray(veri.anahtarKelimeler) && veri.anahtarKelimeler.length > 0) {
+    metaEtiketiGuncelle('meta[name="keywords"]', 'name', 'keywords', veri.anahtarKelimeler.join(', '));
+  }
+  metaEtiketiGuncelle('meta[property="og:type"]', 'property', 'og:type', ogTip);
   metaEtiketiGuncelle('meta[property="og:site_name"]', 'property', 'og:site_name', 'Afyon Ev Lezzetleri');
-  metaEtiketiGuncelle('meta[property="og:title"]', 'property', 'og:title', baslik);
-  metaEtiketiGuncelle('meta[property="og:description"]', 'property', 'og:description', aciklama);
+  metaEtiketiGuncelle('meta[property="og:title"]', 'property', 'og:title', ogBaslik);
+  metaEtiketiGuncelle('meta[property="og:description"]', 'property', 'og:description', ogAciklama);
   metaEtiketiGuncelle('meta[property="og:url"]', 'property', 'og:url', kanonikUrl);
   metaEtiketiGuncelle('meta[property="og:image"]', 'property', 'og:image', gorsel);
   metaEtiketiGuncelle('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
-  metaEtiketiGuncelle('meta[name="twitter:title"]', 'name', 'twitter:title', baslik);
-  metaEtiketiGuncelle('meta[name="twitter:description"]', 'name', 'twitter:description', aciklama);
+  metaEtiketiGuncelle('meta[name="twitter:title"]', 'name', 'twitter:title', ogBaslik);
+  metaEtiketiGuncelle('meta[name="twitter:description"]', 'name', 'twitter:description', ogAciklama);
+  metaEtiketiGuncelle('meta[name="twitter:image"]', 'name', 'twitter:image', gorsel);
   kanonikBaglantiyiGuncelle(kanonikUrl);
   yapisalVeriGuncelle(veri.sema);
 }

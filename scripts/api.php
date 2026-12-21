@@ -82,7 +82,8 @@ $TABLO_SUTUNLARI = [
     'toplu_siparis_talepleri' => ['talep_kodu', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'urun_id', 'urun_adi', 'kategori', 'olcu_birimi', 'standart_aciklama', 'min_gramaj', 'toplam_miktar', 'kalan_miktar', 'ustlenilen_miktar', 'birim_fiyat', 'toplam_tutar', 'teslim_tarihi', 'teslim_saati', 'teslimat_mahalle', 'durum', 'olusturma_tarihi'],
     'toplu_siparis_paylari' => ['talep_id', 'talep_kodu', 'mutfak_id', 'mutfak_adi', 'alinan_miktar', 'birim_fiyat', 'toplam_hakedis', 'olcu_birimi', 'standart_onaylandi_mi', 'durum', 'olusturma_tarihi'],
     'sistem_bildirimleri' => ['baslik', 'mesaj', 'tur', 'oncelik', 'hedef_rol', 'hedef_id', 'gonderen_rol', 'gonderen_adi', 'tiklama_eylemi', 'hedef_url', 'fcm_gonderildi_mi', 'aktif_mi', 'bitis_tarihi', 'olusturma_tarihi'],
-    'sistem_bildirim_okumalari' => ['bildirim_id', 'kullanici_id', 'okunma_tarihi']
+    'sistem_bildirim_okumalari' => ['bildirim_id', 'kullanici_id', 'okunma_tarihi'],
+    'urun_seo_kayitlari' => ['urun_id', 'slug', 'seo_baslik', 'seo_aciklama', 'og_baslik', 'og_aciklama', 'og_gorsel', 'kanonik_url', 'anahtar_kelimeler', 'sss_json', 'aktif_mi']
 ];
 
 $HASSAS_KOLEKSIYONLAR = [
@@ -370,6 +371,35 @@ try {
         yanitVer(["durum" => "basarili", "mesaj" => "Iliskisel MySQL API aktif"]);
     }
 
+    if ($islem === 'robots_txt') {
+        if (file_exists(__DIR__ . '/seo_bot_yardimcisi.php')) {
+            require_once __DIR__ . '/seo_bot_yardimcisi.php';
+            seoRobotsTxtYanitla();
+        }
+        header("Content-Type: text/plain; charset=utf-8");
+        echo "User-agent: *\nAllow: /\nAllow: /urun/\nAllow: /llms.txt\nDisallow: /api/\nDisallow: /musteri\n\nSitemap: https://afyonevlezzetleri.com.tr/sitemap.xml\n";
+        exit();
+    }
+
+    if ($islem === 'llms_txt') {
+        if (file_exists(__DIR__ . '/seo_bot_yardimcisi.php')) {
+            require_once __DIR__ . '/seo_bot_yardimcisi.php';
+            seoLlmsTxtYanitla($pdo);
+        }
+        header("Content-Type: text/plain; charset=utf-8");
+        echo "# Afyon Ev Lezzetleri\n\n> Afyonkarahisar yöresel ev yemekleri sipariş platformu.\n";
+        exit();
+    }
+
+    if ($islem === 'urun_seo_sayfasi') {
+        if (file_exists(__DIR__ . '/seo_bot_yardimcisi.php')) {
+            require_once __DIR__ . '/seo_bot_yardimcisi.php';
+            $seoSlug = isset($_GET['slug']) ? (string)$_GET['slug'] : (isset($govde['slug']) ? (string)$govde['slug'] : '');
+            seoUrunSayfasiYanitla($pdo, $seoSlug);
+        }
+        yanitVer(["durum" => "hata", "mesaj" => "SEO modulu yuklu degil"], 503);
+    }
+
     if ($islem === 'sitemap_xml') {
         header("Content-Type: application/xml; charset=utf-8");
         header("Cache-Control: public, max-age=1800");
@@ -379,6 +409,7 @@ try {
         };
         $adresler = [
             [$taban . '/', 'daily', '1.0'],
+            [$taban . '/llms.txt', 'weekly', '0.5'],
             [$taban . '/gizlilik-politikasi/', 'monthly', '0.3'],
             [$taban . '/kullanim-kosullari/', 'monthly', '0.3'],
         ];
@@ -441,7 +472,7 @@ try {
                 $slug = (empty($b['slug']) && ($yemSayac[$temel] ?? 0) > 1)
                     ? ($temel . '-' . substr(str_replace('-', '', turkceSlugPhp($b['id'] ?? '')), -4))
                     : $temel;
-                $ekleUrl('/yemek/' . $slug, 'daily', '0.9');
+                $ekleUrl('/urun/' . $slug, 'daily', '0.9');
             }
         } catch (Exception $e) {}
 
@@ -484,7 +515,7 @@ try {
             yanitVer(["durum" => "hata", "mesaj" => "Toplu veri okuma yetkisi yok"], 403);
         }
 
-        if ($islem === 'belge_sil' && in_array($koleksiyon, ['siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari', 'sistem_bildirimleri'], true)) {
+        if ($islem === 'belge_sil' && in_array($koleksiyon, ['siparisler', 'sube_siparisleri', 'tamamlanan_siparisler', 'kacirilan_siparisler', 'toplu_siparis_talepleri', 'toplu_siparis_paylari', 'sistem_bildirimleri', 'urun_seo_kayitlari'], true)) {
             yanitVer(["durum" => "hata", "mesaj" => "Bu tablodan silme islemi icin yetki anahtari gereklidir"], 403);
         }
 

@@ -1,0 +1,33 @@
+# Afyon Ev Lezzetleri — Apache / LiteSpeed SEO, Bot Karşılama ve SPA Yönlendirme Kuralları
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1) Kök dizin /sitemap.xml, /robots.txt ve /llms.txt canlı PHP uç noktalarına bağla
+  RewriteRule ^sitemap\.xml$ https://api.afyonevlezzetleri.com.tr/api.php?islem=sitemap_xml [P,L]
+  RewriteRule ^robots\.txt$ https://api.afyonevlezzetleri.com.tr/api.php?islem=robots_txt [P,L]
+  RewriteRule ^llms\.txt$ https://api.afyonevlezzetleri.com.tr/api.php?islem=llms_txt [P,L]
+
+  # 2) Doğrudan /urun-seo/:slug bot karşılama sayfası
+  RewriteRule ^urun-seo/([^/]+)/?$ https://api.afyonevlezzetleri.com.tr/api.php?islem=urun_seo_sayfasi&slug=$1 [P,QSA,L]
+
+  # 3) Arama motoru, AI botları ve sosyal önizleme botlarını /urun-seo/:slug sayfasına yönlendir
+  RewriteCond %{HTTP_USER_AGENT} (Googlebot|Bingbot|Yandex|GPTBot|PerplexityBot|ClaudeBot|WhatsApp|FacebookExternalHit) [NC]
+  RewriteRule ^(?:urun|yemek)/([^/]+)/?$ /urun-seo/$1 [R=302,L]
+
+  # 4) Yasal statik sayfalar
+  RewriteRule ^gizlilik-politikasi/?$ /gizlilik-politikasi/index.html [L]
+  RewriteRule ^kullanim-kosullari/?$ /kullanim-kosullari/index.html [L]
+
+  # 5) Var olan dosya veya klasörleri doğrudan sun
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 6) Diğer tüm rotalar SPA index.html dosyasına gider
+  RewriteRule ^ /index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header append Vary User-Agent
+</IfModule>

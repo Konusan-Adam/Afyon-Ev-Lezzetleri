@@ -7,11 +7,41 @@
     },
     {
       "source": "/robots.txt",
-      "destination": "/robots.txt"
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=robots_txt"
     },
     {
       "source": "/sitemap.xml",
       "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=sitemap_xml"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=llms_txt"
+    },
+    {
+      "source": "/urun-seo/:slug",
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=urun_seo_sayfasi&slug=:slug"
+    },
+    {
+      "source": "/urun/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Gg]ooglebot|[Bb]ingbot|[Yy]andex|GPTBot|PerplexityBot|ClaudeBot|[Ww]hats[Aa]pp|[Ff]acebook[Ee]xternal[Hh]it).*"
+        }
+      ],
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=urun_seo_sayfasi&slug=:slug"
+    },
+    {
+      "source": "/yemek/:slug",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Gg]ooglebot|[Bb]ingbot|[Yy]andex|GPTBot|PerplexityBot|ClaudeBot|[Ww]hats[Aa]pp|[Ff]acebook[Ee]xternal[Hh]it).*"
+        }
+      ],
+      "destination": "https://api.afyonevlezzetleri.com.tr/api.php?islem=urun_seo_sayfasi&slug=:slug"
     },
     {
       "source": "/gizlilik-politikasi",

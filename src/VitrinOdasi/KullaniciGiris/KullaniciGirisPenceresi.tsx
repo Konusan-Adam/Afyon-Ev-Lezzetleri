@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { kullaniciHafizasiKullan, type GoogleKullaniciTaslagi } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
@@ -197,8 +198,10 @@ export const KullaniciGirisPenceresi: React.FC = () => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto select-none bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[10050] overflow-y-auto select-none bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-[#180A1F] border border-[#521E5C] text-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="p-4 border-b border-[#3E1646] bg-[#1A0A1D] flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -361,6 +364,7 @@ export const KullaniciGirisPenceresi: React.FC = () => {
           setAktifSozlesme(null);
         }}
       />
-    </div>
+    </div>,
+    document.body
   );
 };

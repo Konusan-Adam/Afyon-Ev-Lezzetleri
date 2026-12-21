@@ -8,6 +8,7 @@ import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
 import seoSiteHaritasiSunucu from './src/SunucuIsleri/SeoSiteHaritasiSunucu';
+import urunBotKarsilamaSunucu from './src/SunucuIsleri/UrunBotKarsilamaSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
 import { phpApiSunucuBaslikSaglayiciAyarla } from './src/veritabani/PhpApiIstekYardimcisi';
 
@@ -121,15 +122,8 @@ app.get(['/kullanim-kosullari', '/kullanim-kosullari/'], (_req, res, next) => {
   return next();
 });
 
+app.use('/', urunBotKarsilamaSunucu);
 app.use('/', seoSiteHaritasiSunucu);
-app.get('/robots.txt', (_req, res, next) => {
-  const dosya = path.join(yasalKokDizin, 'robots.txt');
-  if (fs.existsSync(dosya)) {
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    return res.sendFile(dosya);
-  }
-  return next();
-});
 
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {

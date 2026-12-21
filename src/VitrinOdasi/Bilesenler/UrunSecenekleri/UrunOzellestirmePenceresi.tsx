@@ -11,6 +11,8 @@ import { mutfakMolaDurumuGetir, yemekStokDurumuHesapla } from '@/src/MalzemeCekm
 import { TamEkranGorselModali } from '../TamEkranGorselModali';
 import { UrunAlerjenVeBesinRozetleri, AlerjenBesinSekmeTipi } from './UrunAlerjenVeBesinRozetleri';
 import { AlerjenVeBesinDetayCekmecesi } from './AlerjenVeBesinDetayCekmecesi';
+import { useUrunDinamikSeo } from '@/src/MalzemeCekmeceleri/Seo/useUrunDinamikSeo';
+import { yemekSlugAl } from '@/src/GirisKapisi/AdresUretici';
 
 interface UrunOzellestirmePenceresiOzellikleri {
   yemek: Yemek;
@@ -47,6 +49,26 @@ export const UrunOzellestirmePenceresi: React.FC<UrunOzellestirmePenceresiOzelli
 
   const molaBilgisi = mutfakMolaDurumuGetir(mutfak);
   const stokBilgisi = yemekStokDurumuHesapla(yemek, mutfak);
+
+  const seoUrunBilgisi = useMemo(() => ({
+    id: yemek.id,
+    baslik: yemek.baslik,
+    aciklama: yemek.aciklama,
+    kategori: yemek.kategori,
+    fiyat: yemek.fiyat,
+    birim: yemek.birim,
+    gorsel_url: yemek.gorsel_url,
+    mutfak_adi: mutfak?.mutfak_adi || mutfak?.ad,
+    puan: yemek.puan,
+    degerlendirme_sayisi: mutfak?.degerlendirme_sayisi,
+    tukendi_mi: stokBilgisi.tukendiMi,
+    alerjenler: yemek.alerjenler,
+    kalori: yemek.kalori_bilgisi?.kalori,
+    hazirlanma_suresi: yemek.hazirlanma_suresi,
+    slug: yemekSlugAl(yemek),
+  }), [yemek, mutfak, stokBilgisi.tukendiMi]);
+
+  useUrunDinamikSeo(seoUrunBilgisi);
 
   const sepettekiToplamAdet = sepetElemanlari
     .filter((e) => e.yemek_id === yemek.id)

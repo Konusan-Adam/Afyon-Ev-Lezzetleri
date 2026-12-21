@@ -42,6 +42,8 @@ export interface TopluSiparisTalebi {
   toplam_miktar: number;
   kalan_miktar: number;
   ustlenilen_miktar: number;
+  alinan_miktar?: number;
+  odeme_durumu?: string;
   birim_fiyat: number;
   ara_toplam?: number;
   teslimat_ucreti?: number;

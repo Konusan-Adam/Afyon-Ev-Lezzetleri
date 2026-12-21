@@ -50,6 +50,9 @@ export async function topluSiparisTalebiOlustur(
   if (!girdi.musteri_adi.trim()) {
     return { basarili: false, hata: 'Lütfen ad soyad bilginizi giriniz.' };
   }
+  if (!girdi.urun_adi.trim()) {
+    return { basarili: false, hata: 'Lütfen sipariş verilecek ürün adını giriniz.' };
+  }
 
   const olcuKurali = olcuKurallari[girdi.olcu_birimi] || KATEGORI_OLCU_KURALLARI[girdi.olcu_birimi];
   if (!olcuKurali) {
@@ -143,7 +146,8 @@ export async function topluSiparisTalebiOlustur(
 export async function topluTalepIptalEt(
   talep: TopluSiparisTalebi
 ): Promise<{ basarili: boolean; hata?: string }> {
-  if (talep.ustlenilen_miktar > 0 || talep.durum !== 'acik') {
+  const doluMiktar = Number(talep.alinan_miktar ?? talep.ustlenilen_miktar ?? 0);
+  if (doluMiktar > 0 || talep.durum !== 'acik') {
     return {
       basarili: false,
       hata: 'Mutfaklar pay almaya başladığı için iptal işlemi yönetim destek hattı üzerinden yapılır.',

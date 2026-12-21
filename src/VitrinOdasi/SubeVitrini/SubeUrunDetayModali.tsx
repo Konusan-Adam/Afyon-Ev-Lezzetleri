@@ -10,6 +10,8 @@ import { TamEkranGorselModali } from '../Bilesenler/TamEkranGorselModali';
 import { UrunAlerjenVeBesinRozetleri, AlerjenBesinSekmeTipi } from '../Bilesenler/UrunSecenekleri/UrunAlerjenVeBesinRozetleri';
 import { AlerjenVeBesinDetayCekmecesi } from '../Bilesenler/UrunSecenekleri/AlerjenVeBesinDetayCekmecesi';
 import { Yemek } from '@/src/veritabani/VeriTipleri';
+import { useUrunDinamikSeo } from '@/src/MalzemeCekmeceleri/Seo/useUrunDinamikSeo';
+import { turkceSlugOlustur } from '@/src/GirisKapisi/AdresUretici';
 
 interface SubeUrunDetayModaliProps {
   urun: SubeUrunu | null;
@@ -29,6 +31,25 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
   const [tamEkranGorselAcik, setTamEkranGorselAcik] = useState<boolean>(false);
   const [aktifAlerjenBesinSekme, setAktifAlerjenBesinSekme] = useState<AlerjenBesinSekmeTipi | null>(null);
   const anlikDakika = useCanliDakika();
+  const bagliSubeErken = urun
+    ? gelAlSubeleri.find((s) => s.id === urun.sube_id || s.kimlik === urun.sube_id)
+    : undefined;
+
+  useUrunDinamikSeo(
+    urun
+      ? {
+          id: urun.id,
+          baslik: urun.ad,
+          aciklama: urun.aciklama,
+          kategori: urun.kategori,
+          fiyat: urun.fiyat,
+          gorsel_url: urun.gorsel_url,
+          mutfak_adi: bagliSubeErken?.ad,
+          tukendi_mi: urun.stok_adedi <= 0,
+          slug: turkceSlugOlustur(urun.ad) || urun.id,
+        }
+      : null
+  );
 
   if (!urun) return null;
 
