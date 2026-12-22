@@ -105,13 +105,13 @@ export const SubeUrunKarti: React.FC<SubeUrunKartiProps> = ({
               className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-md ${
                 stokTukendi
                   ? 'bg-rose-950 text-rose-300 border border-rose-600/60'
-                  : urun.stok_adedi < 5
-                  ? 'bg-amber-500 text-black font-black animate-pulse'
-                  : 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/50'
+                  : urun.stok_adedi < 10
+                  ? 'bg-rose-950 text-rose-200 border border-rose-500/80 animate-pulse'
+                  : 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/60'
               }`}
             >
               <Flame className="w-3 h-3 fill-current" />
-              <span>{stokTukendi ? 'Tükendi' : `Son ${urun.stok_adedi} Adet Stokta`}</span>
+              <span>{stokTukendi ? 'Tükendi' : `${urun.stok_adedi} Adet Stokta`}</span>
             </span>
           )}
         </div>
