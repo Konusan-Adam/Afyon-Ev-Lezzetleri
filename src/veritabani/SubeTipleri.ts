@@ -69,7 +69,9 @@ export interface SubeSiparisi {
   durum: 'hazirlaniyor' | 'teslime_hazir' | 'teslim_edildi' | 'iptal';
   toplam_tutar: number;
   teslimat_ucreti?: number;
+  kurye_payi?: number;
   urun_tutari?: number;
+  komisyon_orani?: number;
   komisyon_tutari?: number;
   platform_bedeli?: number;
   net_hakedis?: number;

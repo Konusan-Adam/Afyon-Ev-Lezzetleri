@@ -59,13 +59,16 @@ export async function veritabaninaSiparisOlustur(
     throw new Error(dogrulama.hataMesaji || 'Güvenlik hatası: Tutar uyuşmazlığı');
   }
 
-  // Komisyon Hesaplama (Kesinlikle kurye ücreti hariç ürün bedeli üzerinden)
-  const urunTutari = urunBedeliHesapla(dogrulama.hesaplananToplam, teslimatUcreti);
+  const subeSiparisiMi = await subeSiparisiMiBelirle(girdi.mutfakId, girdi.elemanlar);
+  const gercekMutfakId = subeSiparisiMi ? '' : girdi.mutfakId;
+  const kuryePayi = teslimatUcreti;
+
+  // Komisyon Hesaplama (Kesinlikle kurye ücreti hariç ürün bedeli üzerinden; şube siparişlerinde mutfak hakedişi hesaplanmaz)
   const komisyonAyarlari = await koleksiyonGetir<KomisyonAyarTipi>('komisyon_ayarlari');
   const komisyonDetaylari = komisyonHesapla(
     dogrulama.hesaplananToplam,
     komisyonAyarlari,
-    girdi.mutfakId,
+    gercekMutfakId,
     teslimatUcreti
   );
 
@@ -73,8 +76,6 @@ export async function veritabaninaSiparisOlustur(
   const siparisId = 'sip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const pinKodu = String(Math.floor(1000 + Math.random() * 9000));
   const odemeDurumu = girdi.odemeDurumu || (girdi.odemeYontemi === 'online_cuzdan' ? 'bekliyor' : 'kapida');
-
-  const subeSiparisiMi = await subeSiparisiMiBelirle(girdi.mutfakId, girdi.elemanlar);
 
   const cozulenBirimAdi = subeSiparisiMi
     ? await subeAdiniCoz(girdi.mutfakId, girdi.subeAdi)
@@ -112,8 +113,8 @@ export async function veritabaninaSiparisOlustur(
     teslimat_tipi: girdi.teslimatTipi || 'teslimat',
     teslimat_adresi_metni: girdi.teslimatAdresiMetni || '',
     teslimat_mahalle: teslimatMahalle,
-    mutfak_id: girdi.mutfakId,
-    mutfak_adi: cozulenBirimAdi,
+    mutfak_id: gercekMutfakId,
+    mutfak_adi: subeSiparisiMi ? '' : cozulenBirimAdi,
     siparis_kaynagi: subeSiparisiMi ? 'sube' : 'mutfak',
     ...(subeSiparisiMi ? { sube_id: girdi.mutfakId, sube_adi: cozulenBirimAdi } : {}),
     durum: subeSiparisiMi ? 'hazirlaniyor' : 'beklemede',
@@ -129,9 +130,11 @@ export async function veritabaninaSiparisOlustur(
     tutar: dogrulama.hesaplananToplam,
     toplamTutar: dogrulama.hesaplananToplam,
     teslimat_ucreti: teslimatUcreti,
+    kurye_payi: kuryePayi,
     urun_tutari: komisyonDetaylari.urunTutari,
     kupon_kodu: girdi.kuponKodu || '',
     kupon_indirimi: kuponIndirimi,
+    komisyon_orani: komisyonDetaylari.komisyonOrani,
     komisyon_tutari: komisyonDetaylari.komisyonTutari,
     platform_bedeli: komisyonDetaylari.platformBedeli,
     net_hakedis: komisyonDetaylari.netHakedis,
@@ -146,7 +149,7 @@ export async function veritabaninaSiparisOlustur(
     siparisId,
     siparisKodu,
     musteriId: girdi.musteriId,
-    mutfakId: girdi.mutfakId,
+    mutfakId: gercekMutfakId || girdi.mutfakId,
     toplamTutar: dogrulama.hesaplananToplam,
     odemeYontemi: girdi.odemeYontemi,
     teslimatTipi: girdi.teslimatTipi || 'teslimat',
@@ -177,10 +180,12 @@ export async function veritabaninaSiparisOlustur(
         adresNotu: girdi.adresNotu || '',
         toplamTutar: dogrulama.hesaplananToplam,
         teslimatUcreti,
+        kuryePayi,
         urunTutari: komisyonDetaylari.urunTutari,
-        komisyonTutari: komisyonDetaylari.komisyonTutari,
-        platformBedeli: komisyonDetaylari.platformBedeli,
-        netHakedis: komisyonDetaylari.netHakedis,
+        komisyonOrani: 0,
+        komisyonTutari: 0,
+        platformBedeli: 0,
+        netHakedis: 0,
         odemeYontemi: girdi.odemeYontemi,
         odemeDurumu,
         paytrOid: girdi.paytrOid,

@@ -62,6 +62,7 @@ export interface TestMusteri {
 
 export interface HakedisCekimTalebi {
   id: string;
+  rol_tipi?: 'mutfak' | 'kurye' | string;
   mutfak_id?: string;
   kurye_id?: string;
   mutfak_adi?: string;

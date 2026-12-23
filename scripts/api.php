@@ -45,8 +45,8 @@ $TABLO_SUTUNLARI = [
     'mutfaklar' => ['ad', 'mutfak_adi', 'aciklama', 'adres', 'ilce', 'mahalle', 'min_siparis_tutari', 'teslimat_ucreti', 'puan', 'degerlendirme_sayisi', 'gorsel_url', 'onayli_mi', 'onay_durumu', 'acik_mi', 'askida_mi', 'tip'],
     'yemekler' => ['mutfak_id', 'baslik', 'aciklama', 'fiyat', 'birim', 'gunluk_stok', 'kalan_stok', 'sinirsiz_stok', 'kategori', 'alt_kategori', 'gorsel_url', 'populer', 'puan', 'stokta_var_mi', 'tukendi_mi', 'onayli_mi'],
     'coklu_menuler' => ['mutfak_id', 'mutfak_adi', 'baslik', 'aciklama', 'fiyat_tipi', 'fiyat', 'stokta_var_mi', 'tukendi_mi', 'onayli_mi'],
-    'siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'kurye_id', 'durum', 'toplam_tutar', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'olusturma_tarihi'],
-    'sube_siparisleri' => ['siparis_kodu', 'sube_id', 'sube_adi', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'durum', 'toplam_tutar', 'odeme_yontemi', 'odeme_durumu', 'pin_kodu', 'olusturma_tarihi'],
+    'siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'olusturma_tarihi'],
+    'sube_siparisleri' => ['siparis_kodu', 'sube_id', 'sube_adi', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'pin_kodu', 'olusturma_tarihi'],
     'kacirilan_siparisler' => ['musteri_id', 'mutfak_id', 'sebep', 'olusturma_tarihi'],
     'gel_al_subeleri' => ['ad', 'adres', 'ilce', 'mahalle', 'telefon', 'acik_mi'],
     'sube_stoklari' => ['sube_id', 'yemek_id', 'ad', 'fiyat', 'stok_adedi', 'satilan_adet', 'kategori', 'hazir_mi', 'tedarikci_id'],
@@ -61,8 +61,8 @@ $TABLO_SUTUNLARI = [
     'degerlendirmeler' => ['siparis_id', 'mutfak_id', 'puan', 'yorum'],
     'kupon_kullanimlari' => ['musteri_id', 'kupon_kodu'],
     'tedarikci_hakedisleri' => ['sube_id', 'tedarikci_id', 'urun_id', 'toplam_hakedis', 'durum', 'tarih'],
-    'hakedis_talepleri' => ['mutfak_id', 'tutar', 'durum'],
-    'hakedis_hareketleri' => ['mutfak_id', 'tutar'],
+    'hakedis_talepleri' => ['mutfak_id', 'kurye_id', 'rol_tipi', 'tutar', 'durum'],
+    'hakedis_hareketleri' => ['siparis_id', 'mutfak_id', 'sube_id', 'kurye_id', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'tutar', 'durum'],
     'faturalar' => ['siparis_id'],
     'paytr_oturumlari' => ['siparis_id', 'durum'],
     'hukuki_onay_loglari' => ['kullanici_id'],
@@ -76,7 +76,7 @@ $TABLO_SUTUNLARI = [
     'mutfak_afisleri' => ['mutfak_id', 'mutfak_adi', 'baslik', 'aktif_mi', 'onayli_mi'],
     'kampanyalar' => ['baslik', 'aktif_mi'],
     'patron_bildirimleri' => ['tur'],
-    'tamamlanan_siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'kurye_id', 'durum', 'toplam_tutar', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'olusturma_tarihi'],
+    'tamamlanan_siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'teslim_tarihi', 'olusturma_tarihi'],
     'kurye_konumlari' => ['siparis_id', 'kurye_id', 'enlem', 'boylam'],
     'sistem_uyari_bandi' => ['aktif_mi', 'metin'],
     'toplu_siparis_talepleri' => ['talep_kodu', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'urun_id', 'urun_adi', 'kategori', 'olcu_birimi', 'standart_aciklama', 'min_gramaj', 'toplam_miktar', 'kalan_miktar', 'ustlenilen_miktar', 'alinan_miktar', 'birim_fiyat', 'toplam_tutar', 'teslim_tarihi', 'teslim_saati', 'teslimat_mahalle', 'durum', 'odeme_durumu', 'olusturma_tarihi'],
@@ -628,7 +628,7 @@ try {
 
         if ($islem === 'belge_kaydet' && in_array($koleksiyon, ['siparisler', 'sube_siparisleri'], true)) {
             $gelenVeri = isset($govde['veri']) && is_array($govde['veri']) ? $govde['veri'] : [];
-            $korumaliAlanlar = ['toplam_tutar', 'urun_tutari', 'odeme_durumu', 'komisyon_tutari', 'net_hakedis', 'paytr_oid'];
+            $korumaliAlanlar = ['toplam_tutar', 'urun_tutari', 'kurye_payi', 'odeme_durumu', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'paytr_oid'];
             foreach ($korumaliAlanlar as $kAlan) {
                 if (array_key_exists($kAlan, $gelenVeri)) {
                     yanitVer(["durum" => "hata", "mesaj" => "Finansal siparis alanlari disaridan degistirilemez"], 403);

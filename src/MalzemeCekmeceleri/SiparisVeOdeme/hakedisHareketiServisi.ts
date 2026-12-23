@@ -6,9 +6,12 @@ export interface HakedisHareketVerisi {
   siparisKodu: string;
   mutfakId: string;
   subeId?: string;
+  kuryeId?: string;
   toplamTutar: number;
   teslimatUcreti: number;
+  kuryePayi?: number;
   urunTutari: number;
+  komisyonOrani?: number;
   komisyonTutari: number;
   platformBedeli: number;
   netHakedis: number;
@@ -23,9 +26,12 @@ export async function hakedisHareketiYazVeyaGuncelle(veri: HakedisHareketVerisi)
     siparis_kodu: veri.siparisKodu,
     mutfak_id: veri.mutfakId,
     ...(veri.subeId ? { sube_id: veri.subeId } : {}),
+    ...(veri.kuryeId ? { kurye_id: veri.kuryeId } : {}),
     toplam_tutar: veri.toplamTutar,
     teslimat_ucreti: veri.teslimatUcreti,
+    kurye_payi: veri.kuryePayi ?? veri.teslimatUcreti,
     urun_tutari: veri.urunTutari,
+    komisyon_orani: veri.komisyonOrani ?? 0,
     komisyon_tutari: veri.komisyonTutari,
     platform_bedeli: veri.platformBedeli,
     net_hakedis: veri.netHakedis,

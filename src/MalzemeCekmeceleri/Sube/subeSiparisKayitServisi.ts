@@ -21,7 +21,9 @@ export interface SubeSiparisKayitVerisi {
   adresNotu?: string;
   toplamTutar: number;
   teslimatUcreti?: number;
+  kuryePayi?: number;
   urunTutari?: number;
+  komisyonOrani?: number;
   komisyonTutari?: number;
   platformBedeli?: number;
   netHakedis?: number;
@@ -105,7 +107,8 @@ export async function subeSiparisiVeStokIsle(
 ): Promise<string> {
   const gercekSubeAdi = await subeAdiniCoz(veri.subeId, veri.subeAdi);
 
-  const teslimatUcreti = Math.max(0, Number(veri.teslimatUcreti) || 0);
+  const teslimatUcreti = veri.teslimatTipi === 'gel_al' ? 0 : Math.max(0, Number(veri.teslimatUcreti) || 0);
+  const kuryePayi = veri.teslimatTipi === 'gel_al' ? 0 : Math.max(0, Number(veri.kuryePayi ?? teslimatUcreti) || 0);
   const urunTutari =
     veri.urunTutari !== undefined
       ? veri.urunTutari
@@ -128,10 +131,12 @@ export async function subeSiparisiVeStokIsle(
     durum: 'hazirlaniyor',
     toplam_tutar: veri.toplamTutar,
     teslimat_ucreti: teslimatUcreti,
+    kurye_payi: kuryePayi,
     urun_tutari: urunTutari,
+    komisyon_orani: veri.komisyonOrani ?? 0,
     komisyon_tutari: veri.komisyonTutari ?? 0,
     platform_bedeli: veri.platformBedeli ?? 0,
-    net_hakedis: veri.netHakedis ?? urunTutari,
+    net_hakedis: veri.netHakedis ?? 0,
     odeme_yontemi: veri.odemeYontemi,
     odeme_durumu: veri.odemeDurumu,
     paytr_oid: veri.paytrOid || '',

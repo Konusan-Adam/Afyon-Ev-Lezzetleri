@@ -187,7 +187,7 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
 
         {(tamamlandi || iptal) && (
           <TekrarSiparisButonu
-            mutfakId={sip.mutfak_id || ''}
+            mutfakId={sip.sube_id || sip.mutfak_id || ''}
             elemanlar={sip.elemanlar}
             sepeteEkleFonksiyonu={sepeteEkle}
             sepetPaneliAc={sepetPaneliAc}
@@ -206,7 +206,7 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
               onClick={() => onDegerlendir({
                 siparisKimligi: sip.id,
                 siparisKodu: sip.siparis_kodu || sip.siparisKodu || sip.id,
-                mutfakId: sip.mutfak_id || '',
+                mutfakId: sip.mutfak_id || sip.sube_id || '',
                 mutfakAdi: birimAdi,
                 yemekler: (sip.elemanlar || []).map((e: { yemek_baslik?: string; baslik?: string }) => e.yemek_baslik || e.baslik || ''),
               })}
