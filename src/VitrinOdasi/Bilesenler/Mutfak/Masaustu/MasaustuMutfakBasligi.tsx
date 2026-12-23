@@ -66,7 +66,7 @@ export const MasaustuMutfakBasligi: React.FC<{ mutfak: Mutfak }> = ({ mutfak }) 
           {yasalOnayli ? (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-950/85 backdrop-blur-md text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Onaylı Ev Mutfağı</span>
+              <span>Onaylı Mutfak</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-black/50 backdrop-blur-md text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg">

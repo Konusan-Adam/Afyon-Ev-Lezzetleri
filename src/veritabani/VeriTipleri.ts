@@ -1,5 +1,17 @@
 export type BelgeOnayDurumu = 'yuklenmedi' | 'beklemede' | 'onaylandi' | 'reddedildi';
 export type BelgeBeyanTipi = 'var' | 'alacagim';
+export type VergiBelgeTipi = 'vergi_levhali' | 'gvk_onayli';
+export type SaticiTuru = 'ticari_isletme' | 'sube_alti_uretici';
+
+export const VERGI_BELGE_TIPI_ETIKETLERI: Record<VergiBelgeTipi, string> = {
+  vergi_levhali: 'Vergi Levhalı',
+  gvk_onayli: 'GVK Onaylı',
+};
+
+export const SATICI_TURU_ETIKETLERI: Record<SaticiTuru, string> = {
+  ticari_isletme: 'Ticari İşletme / Belgeli Mutfak',
+  sube_alti_uretici: 'Şube Altı Üretici / Şef',
+};
 
 export interface MutfakBelgeleriTipi {
   // MEB Hijyen Eğitimi Sertifikası
@@ -11,7 +23,10 @@ export interface MutfakBelgeleriTipi {
   hijyenBelgeGorseliUrl?: string;
   hijyenOnayDurumu?: BelgeOnayDurumu;
 
-  // GVK 9/10 Esnaf Vergi Muafiyeti
+  // Vergi / Muafiyet (Vergi Levhalı veya GVK 9/10 Esnaf Vergi Muafiyeti)
+  vergiBelgeTipi?: VergiBelgeTipi;
+  vergiLevhasiVarMi?: boolean;
+  vergiNo?: string;
   muafiyetBeyan?: BelgeBeyanTipi;
   esnafMuafiyetVarMi?: boolean;
   vergiMuafiyetNo?: string;
@@ -46,6 +61,9 @@ export interface MutfakTipi {
   gorsel_url?: string;
   hijyen_onayli_mi?: boolean;
   esnaf_muafiyet_onayli_mi?: boolean;
+  vergi_levhasi_onayli_mi?: boolean;
+  vergi_belge_tipi?: VergiBelgeTipi;
+  satici_turu?: SaticiTuru;
   gida_kayit_onayli_mi?: boolean;
   onayli_mi?: boolean;
   onay_durumu?: string;

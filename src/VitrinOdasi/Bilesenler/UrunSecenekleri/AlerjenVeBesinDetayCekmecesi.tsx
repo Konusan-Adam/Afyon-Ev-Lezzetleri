@@ -111,7 +111,7 @@ export const AlerjenVeBesinDetayCekmecesi: React.FC<AlerjenVeBesinDetayCekmecesi
           <div className="bg-amber-950/40 border border-amber-600/40 p-2.5 rounded-xl flex items-start gap-2 text-[11px] text-amber-200 leading-snug">
             <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              <strong>Türk Gıda Kodeksi</strong> uyarınca ev mutfağımız tarafından beyan edilen 14
+              <strong>Türk Gıda Kodeksi</strong> uyarınca onaylı mutfağımız tarafından beyan edilen 14
               yasal alerjen bilgisidir.
             </span>
           </div>
@@ -141,7 +141,7 @@ export const AlerjenVeBesinDetayCekmecesi: React.FC<AlerjenVeBesinDetayCekmecesi
           ) : (
             <div className="p-3 rounded-xl bg-emerald-950/50 border border-emerald-500/50 text-emerald-200 text-xs flex items-center gap-2">
               <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Ev mutfağımız bu ürün için herhangi bir yasal alerjen bildirmemiştir.</span>
+              <span>Onaylı mutfağımız bu ürün için herhangi bir yasal alerjen bildirmemiştir.</span>
             </div>
           )}
 
@@ -191,7 +191,7 @@ export const AlerjenVeBesinDetayCekmecesi: React.FC<AlerjenVeBesinDetayCekmecesi
           </div>
 
           <p className="text-[10px] text-gray-400 italic leading-relaxed pt-1">
-            * Çapraz bulaşma riski: Ev mutfağında aynı tezgâhta hazırlık yapıldığından hassas
+            * Çapraz bulaşma riski: Üretim mutfağında aynı tezgâhta hazırlık yapıldığından hassas
             alerjiniz varsa lütfen sipariş notunda belirtiniz.
           </p>
         </div>

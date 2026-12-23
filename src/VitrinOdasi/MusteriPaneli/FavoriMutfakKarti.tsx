@@ -47,7 +47,7 @@ export const FavoriMutfakKarti: React.FC<FavoriMutfakKartiProps> = ({
               <span>{mutfak.puan?.toFixed(1) || '5.0'}</span>
             </span>
             <span>•</span>
-            <span className="truncate">{mutfak.aciklama || 'Afyon Ev Mutfağı'}</span>
+            <span className="truncate">{mutfak.aciklama || 'Afyon Yöresel Mutfak'}</span>
           </div>
         </div>
       </div>

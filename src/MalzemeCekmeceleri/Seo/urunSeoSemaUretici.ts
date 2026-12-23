@@ -100,7 +100,7 @@ export function urunSssListesiCoz(
   const fiyatMetni = Number(urun.fiyat || 0) > 0
     ? `${Number(urun.fiyat).toFixed(2).replace('.', ',')} TL (${urun.birim || 'porsiyon'})`
     : 'güncel fiyat ürün sayfasında yer almaktadır';
-  const mutfakMetni = urun.mutfak_adi || 'doğrulanmış Afyonkarahisar ev mutfakları';
+  const mutfakMetni = urun.mutfak_adi || 'doğrulanmış Afyonkarahisar yöresel mutfakları';
   const sureMetni = urun.hazirlanma_suresi || 'günlük taze hazırlık süresine göre';
 
   return [
@@ -182,6 +182,7 @@ export function urunSeoPaketiOlustur(
     seller: {
       '@type': 'FoodEstablishment',
       name: mutfakAdi,
+      servesCuisine: 'Yöresel Mutfak / Ev Lezzetleri',
     },
   };
 

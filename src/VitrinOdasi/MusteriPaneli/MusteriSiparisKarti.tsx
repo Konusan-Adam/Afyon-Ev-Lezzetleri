@@ -9,6 +9,7 @@ import { tarihSaatFormatla } from '@/src/MalzemeCekmeceleri/Ortak/tarihFormatlay
 import {
   siparisIptalMi,
   siparisTamamlandiMi,
+  siparisYoldaMi,
   siparisMusteriTarafindanIptalEdilebilirMi,
 } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
 
@@ -43,13 +44,13 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
   onDegerlendir,
 }) => {
   const iptalEdilebilir = siparisMusteriTarafindanIptalEdilebilirMi(sip);
-  const yolda = sip.durum === 'yolda';
+  const yolda = siparisYoldaMi(sip.durum, sip.asama, sip.kurye_teslim_aldi_mi);
   const gelAlMi = sip.teslimat_tipi === 'gel_al';
   const tamamlandi = siparisTamamlandiMi(sip.durum);
   const iptal = siparisIptalMi(sip.durum);
   const aktifSiparisMi = !tamamlandi && !iptal;
   const puanlandi = siparisDegerlendirildiMi(sip.id);
-  const birimAdi = mutfak?.ad || sip.sube_adi || sip.mutfak_adi || 'Afyon Ev Mutfağı';
+  const birimAdi = mutfak?.ad || sip.sube_adi || sip.mutfak_adi || 'Afyon Yöresel Mutfak';
 
   const whatsappLink = `https://wa.me/905423334455?text=${encodeURIComponent(
     `Merhaba, #${sip.siparis_kodu} kodlu siparişim ile ilgili bilgi ve destek almak istiyorum.`
@@ -134,6 +135,8 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
 
       <SiparisDurumCubugu
         durum={sip.durum || 'beklemede'}
+        asama={sip.asama}
+        kuryeTeslimAldiMi={sip.kurye_teslim_aldi_mi}
         durumAciklamasi={sip.durum_aciklamasi}
         tahminiTeslimat={sip.tahmini_teslimat}
       />

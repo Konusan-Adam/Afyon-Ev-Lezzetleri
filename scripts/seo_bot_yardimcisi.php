@@ -74,7 +74,7 @@ function seoSssListesiCoz($yemek, $seoKaydi, $mutfakAdi) {
         ],
         [
             'soru' => $ad . ' nerede hazırlanır?',
-            'cevap' => 'Ürün ' . ($mutfakAdi !== '' ? $mutfakAdi : 'doğrulanmış Afyonkarahisar ev mutfakları') . ' tarafından günlük ve taze olarak hazırlanır.',
+            'cevap' => 'Ürün ' . ($mutfakAdi !== '' ? $mutfakAdi : 'doğrulanmış Afyonkarahisar yöresel mutfakları') . ' tarafından günlük ve taze olarak hazırlanır.',
         ],
         [
             'soru' => $ad . ' teslimat kapsamı nedir?',
@@ -110,7 +110,7 @@ function seoLlmsTxtYanitla($pdo) {
     $taban = "https://afyonevlezzetleri.com.tr";
 
     echo "# Afyon Ev Lezzetleri\n\n";
-    echo "> Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış ev mutfaklarından adrese teslimat veya Gel-Al olarak sunan yerel sipariş platformu.\n\n";
+    echo "> Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış yöresel mutfaklardan adrese teslimat veya Gel-Al olarak sunan yerel sipariş platformu.\n\n";
     echo "## Temel Bağlantılar\n";
     echo "- [Ana Sayfa]({$taban}/)\n";
     echo "- [Site Haritası]({$taban}/sitemap.xml)\n";
@@ -146,7 +146,7 @@ function seoLlmsTxtYanitla($pdo) {
             }
         }
         if (count($mutSatirlari) > 0) {
-            echo "## Ev Mutfakları ve İşletmeler\n" . implode("\n", $mutSatirlari) . "\n\n";
+            echo "## Yöresel Mutfaklar ve İşletmeler\n" . implode("\n", $mutSatirlari) . "\n\n";
         }
     } catch (Exception $e) {}
 
@@ -289,6 +289,7 @@ function seoUrunSayfasiYanitla($pdo, $hamSlug) {
         'seller' => [
             '@type' => 'FoodEstablishment',
             'name' => $mutfakAdi,
+            'servesCuisine' => 'Yöresel Mutfak / Ev Lezzetleri',
         ],
     ];
 

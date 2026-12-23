@@ -72,7 +72,7 @@ export function useCokluMenuler(hedefMutfakId?: string) {
         );
         return {
           ...menu,
-          mutfak_adi: menu.mutfak_adi || eslesenMutfak?.ad || 'Afyon Ev Mutfağı',
+          mutfak_adi: menu.mutfak_adi || eslesenMutfak?.ad || 'Afyon Yöresel Mutfak',
         };
       });
   }, [hamMenuler, mutfaklar, hedefMutfakId]);

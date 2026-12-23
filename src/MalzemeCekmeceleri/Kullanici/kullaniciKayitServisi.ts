@@ -228,6 +228,9 @@ export async function veritabaninaKullaniciKaydet(
           askida_mi: false,
           hijyen_onayli_mi: false,
           esnaf_muafiyet_onayli_mi: false,
+          vergi_levhasi_onayli_mi: false,
+          vergi_belge_tipi: gelenBelgeler.vergiBelgeTipi || (hedefRol === 'ticari_restoran' ? 'vergi_levhali' : 'gvk_onayli'),
+          satici_turu: hedefRol === 'ticari_restoran' ? 'ticari_isletme' : 'sube_alti_uretici',
           gida_kayit_onayli_mi: false,
           belgeler: gelenBelgeler,
           olusturma_tarihi: new Date().toISOString(),
@@ -245,6 +248,7 @@ export async function veritabaninaKullaniciKaydet(
     const gercekBelgeVarMi = Boolean(
       gelenBelgeler.hijyenBarkodNo?.trim() ||
       gelenBelgeler.hijyenBelgeGorseliUrl?.trim() ||
+      gelenBelgeler.vergiNo?.trim() ||
       gelenBelgeler.vergiMuafiyetNo?.trim() ||
       gelenBelgeler.muafiyetBelgeGorseliUrl?.trim() ||
       gelenBelgeler.gidaKayitNo?.trim() ||

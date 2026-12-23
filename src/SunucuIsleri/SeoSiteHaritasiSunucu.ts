@@ -222,7 +222,7 @@ seoSiteHaritasiRouter.get('/llms.txt', async (_req, res: Response) => {
   const satirlar: string[] = [
     '# Afyon Ev Lezzetleri',
     '',
-    '> Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış ev mutfaklarından adrese teslimat veya Gel-Al olarak sunan yerel sipariş platformu.',
+    '> Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış yöresel mutfaklardan adrese teslimat veya Gel-Al olarak sunan yerel sipariş platformu.',
     '',
     '## Temel Bağlantılar',
     `- [Ana Sayfa](${SITE_TABAN}/)`,
@@ -251,7 +251,7 @@ seoSiteHaritasiRouter.get('/llms.txt', async (_req, res: Response) => {
       .filter((m) => m.askida_mi !== true && m.onayli_mi !== false && m.onay_durumu !== 'reddedildi')
       .slice(0, 40);
     if (aktifMutfaklar.length > 0) {
-      satirlar.push('## Ev Mutfakları ve İşletmeler');
+      satirlar.push('## Yöresel Mutfaklar ve İşletmeler');
       for (const m of aktifMutfaklar) {
         const ad = String(m.mutfak_adi || m.ad || '').trim();
         const slug = turkceSlugOlustur(String(m.slug || ad || m.id || ''));

@@ -2,7 +2,10 @@ import React from 'react';
 import { Star, ShieldCheck, HeartHandshake, Award } from 'lucide-react';
 import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { MutfakYorumListesi } from '@/src/VitrinOdasi/Bilesenler';
-import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
+import {
+  mutfakVergiBelgeEtiketiGetir,
+  mutfakYasalOnayliMi,
+} from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
 
 interface MutfakHakkindaVeYorumlarOzellikleri {
   mutfak: Mutfak;
@@ -10,6 +13,7 @@ interface MutfakHakkindaVeYorumlarOzellikleri {
 
 export const MutfakHakkindaVeYorumlar: React.FC<MutfakHakkindaVeYorumlarOzellikleri> = ({ mutfak }) => {
   const yasalOnayli = mutfakYasalOnayliMi(mutfak);
+  const vergiBelgeEtiketi = mutfakVergiBelgeEtiketiGetir(mutfak) || 'Vergi / Muafiyet';
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
@@ -33,7 +37,7 @@ export const MutfakHakkindaVeYorumlar: React.FC<MutfakHakkindaVeYorumlarOzellikl
               </div>
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-[11px] text-purple-200 font-medium">Hijyen, Muafiyet ve Gıda Kayıt Onaylı</span>
+                <span className="text-[11px] text-purple-200 font-medium">Hijyen, {vergiBelgeEtiketi} ve Gıda Kayıt Onaylı</span>
               </div>
             </>
           ) : (

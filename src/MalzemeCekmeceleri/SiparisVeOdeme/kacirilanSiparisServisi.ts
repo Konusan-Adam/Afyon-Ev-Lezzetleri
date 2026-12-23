@@ -41,7 +41,7 @@ export async function kacirilanSiparisBildirVeKaydet(
     const toplamTutar = Math.max(0, Math.round((tabanTutar - grupIndirimi) * 100) / 100);
 
     const subeMi = grup.mutfakId.startsWith('sube') || grup.mutfak?.tip === 'sube';
-    const mutfakAdi = (grup.mutfak?.ad || (subeMi ? 'Afyon Ev Lezzetleri Şubesi' : 'Ev Mutfağı')).slice(0, 150);
+    const mutfakAdi = (grup.mutfak?.ad || (subeMi ? 'Afyon Ev Lezzetleri Şubesi' : 'Afyon Yöresel Mutfak')).slice(0, 150);
     const kayitId = `kacirilan_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
     const urunler = grup.elemanlar.slice(0, 50).map((e: any) => ({

@@ -19,7 +19,7 @@ export const SubeHakkindaVeYorumlar: React.FC<SubeHakkindaVeYorumlarProps> = ({ 
           <h3 className="font-extrabold text-sm text-white">{sube.ad} • Şube Güvencesi</h3>
         </div>
         <p className="text-xs text-purple-200/90 leading-relaxed">
-          {sube.aciklama || 'Afyon Ev Lezzetleri resmi dağıtım ve gel-al şubemizdir. Ev mutfaklarımızdan günlük taze teslim alınan bükmeler, ağzıaçıklar ve yöresel yemekler özel sıcak muhafaza tezgahlarımızda steril koşullarda müşterilerimize sunulur.'}
+          {sube.aciklama || 'Afyon Ev Lezzetleri resmi dağıtım ve gel-al şubemizdir. Onaylı mutfaklarımızdan günlük taze teslim alınan bükmeler, ağzıaçıklar ve yöresel yemekler özel sıcak muhafaza tezgahlarımızda steril koşullarda müşterilerimize sunulur.'}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-purple-900/40 text-xs">

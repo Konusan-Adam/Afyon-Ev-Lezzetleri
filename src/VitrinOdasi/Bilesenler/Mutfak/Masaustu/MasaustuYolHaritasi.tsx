@@ -25,7 +25,7 @@ export const MasaustuYolHaritasi: React.FC<YolHaritasiOzellikleri> = ({
           </button>
 
           <ChevronRight className="w-3.5 h-3.5 text-purple-500" />
-          <span className="text-purple-300">Afyon Ev Mutfakları</span>
+          <span className="text-purple-300">Afyon Ev Lezzetleri</span>
           <ChevronRight className="w-3.5 h-3.5 text-purple-500" />
           <span className="font-bold text-amber-300">{mutfak.ad}</span>
         </div>

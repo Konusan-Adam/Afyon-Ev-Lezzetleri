@@ -328,7 +328,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
       const kacirilanImza = `eksik_belge_${evrakiEksikGruplar.map((g) => `${g.mutfakId}:${g.araToplam}`).join('|')}_${gelAlMi}_${odemeYontemi}`;
       const eksikMutfakAdlari = evrakiEksikGruplar.map((g) => {
         const canli = mutfaklarListesi.find((m) => m.id === g.mutfakId || m.kimlik === g.mutfakId) || g.mutfak;
-        return canli?.ad || 'Ev Mutfağı';
+        return canli?.ad || 'Afyon Yöresel Mutfak';
       });
       const engelliMutfakIdleri = evrakiEksikGruplar.map((g) => g.mutfakId);
       const engelliUrunler: EngelliUrunOzeti[] = evrakiEksikGruplar.flatMap((g) =>

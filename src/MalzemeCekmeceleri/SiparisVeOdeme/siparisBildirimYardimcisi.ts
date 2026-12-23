@@ -23,22 +23,22 @@ interface MutfakOzetBelgesi {
 }
 
 export async function mutfakAdiniCoz(mutfakId: string): Promise<string> {
-  if (!canliFirebaseAktifMi() || !mutfakId) return 'Ev Mutfağı';
+  if (!canliFirebaseAktifMi() || !mutfakId) return 'Afyon Yöresel Mutfak';
   const onbellek = anlikOrtakKoleksiyonVerisiAl<MutfakOzetBelgesi>('mutfaklar');
   const onbellekEslesen = onbellek?.find((m) => m.id === mutfakId || m.kimlik === mutfakId);
   if (onbellekEslesen) {
-    return onbellekEslesen.isletme_adi || onbellekEslesen.ad || 'Ev Mutfağı';
+    return onbellekEslesen.isletme_adi || onbellekEslesen.ad || 'Afyon Yöresel Mutfak';
   }
   try {
     const mutfak = await belgeGetir<MutfakOzetBelgesi>('mutfaklar', mutfakId);
     if (mutfak) {
-      return mutfak.isletme_adi || mutfak.ad || 'Ev Mutfağı';
+      return mutfak.isletme_adi || mutfak.ad || 'Afyon Yöresel Mutfak';
     }
     const tumMutfaklar = await koleksiyonGetir<MutfakOzetBelgesi>('mutfaklar', 300);
     const eslesen = (tumMutfaklar || []).find((m) => m.id === mutfakId || m.kimlik === mutfakId);
-    return eslesen?.isletme_adi || eslesen?.ad || 'Ev Mutfağı';
+    return eslesen?.isletme_adi || eslesen?.ad || 'Afyon Yöresel Mutfak';
   } catch {
-    return 'Ev Mutfağı';
+    return 'Afyon Yöresel Mutfak';
   }
 }
 

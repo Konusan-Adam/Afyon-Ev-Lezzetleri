@@ -93,7 +93,7 @@ export function benzerSatisUrunleriBul(
     adaylar.push({
       yemek: y as YemekTipi,
       mutfakId: mutfak.id || mutfak.kimlik || y.mutfak_id,
-      mutfakAdi: mutfak.ad || 'Onaylı Ev Mutfağı',
+      mutfakAdi: mutfak.ad || 'Onaylı Mutfak',
       puan,
     });
   }

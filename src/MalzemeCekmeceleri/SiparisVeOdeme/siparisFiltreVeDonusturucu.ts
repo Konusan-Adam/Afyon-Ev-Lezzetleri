@@ -1,12 +1,19 @@
 import { TestSiparis } from '@/src/veritabani/CanliVeriYardimcisi';
 import { yerelSiparisleriGetir } from './yerelSiparisDeposu';
-import { standartSiparisDurumuGetir, siparisIptalMi } from './siparisDurumYardimcisi';
+import {
+  standartSiparisDurumuGetir,
+  siparisIptalMi,
+  siparisTamamlandiMi,
+  siparisYoldaMi,
+} from './siparisDurumYardimcisi';
 
 export function firestoreSiparisiniDonustur(d: any): TestSiparis {
   const kod = d.siparis_kodu || d.siparisKodu || d.id;
   const gercekPin = d.pinKodu || d.pin_kodu || d.teslimat_kodu || d.pin || '';
-  const normalizeDurum = standartSiparisDurumuGetir(d.durum, d.asama);
+  const normalizeDurum = standartSiparisDurumuGetir(d.durum, d.asama, d.kurye_teslim_aldi_mi);
   const iptalMi = siparisIptalMi(normalizeDurum);
+  const teslimEdildiMi = siparisTamamlandiMi(normalizeDurum);
+  const yoldaMi = siparisYoldaMi(normalizeDurum, d.asama, d.kurye_teslim_aldi_mi);
   const ozelAciklama = d.durum_aciklamasi || d.durumAciklamasi;
 
   return {
@@ -40,6 +47,12 @@ export function firestoreSiparisiniDonustur(d: any): TestSiparis {
         ? d.iptal_kaynagi === 'mutfak'
           ? 'Mutfak Tarafından İptal Edildi.'
           : 'Sipariş İptal Edildi.'
+        : teslimEdildiMi
+        ? 'Sipariş teslim edildi. Afiyet olsun!'
+        : normalizeDurum === 'kapida'
+        ? 'Kurye kapınızda!'
+        : yoldaMi
+        ? 'Kurye yolda, siparişiniz adresinize getiriliyor.'
         : 'Siparişiniz hazırlanıyor.'),
     toplam_tutar: Number(d.toplam_tutar || d.tutar) || 0,
     teslimat_ucreti: Number(d.teslimat_ucreti) || 0,

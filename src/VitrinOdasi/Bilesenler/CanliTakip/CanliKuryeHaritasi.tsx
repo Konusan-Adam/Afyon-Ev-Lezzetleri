@@ -71,8 +71,13 @@ export const CanliKuryeHaritasi: React.FC<CanliKuryeHaritasiProps> = ({ bilgi })
   return (
     <div className="relative w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-[#521E5C] shadow-inner">
       <div ref={haritaKutusuRef} className="w-full h-full" />
-      <div className="absolute top-3 left-3 z-[400] bg-[#140616]/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-amber-500/40 text-[11px] font-bold text-amber-300 flex items-center gap-1.5 shadow-lg">
-        <span className={`w-2 h-2 rounded-full ${bilgi.gps_aktif_mi ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
+      <div className="absolute top-3 left-3 z-[400] bg-[#140616]/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-amber-500/40 text-[11px] font-bold text-amber-300 flex items-center gap-2 shadow-lg">
+        <span className="relative flex w-2.5 h-2.5 shrink-0">
+          {bilgi.gps_aktif_mi && (
+            <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+          )}
+          <span className={`relative inline-flex w-2.5 h-2.5 rounded-full ${bilgi.gps_aktif_mi ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+        </span>
         <span>{bilgi.gps_aktif_mi ? 'Canlı GPS Yayını Aktif' : 'GPS Sinyali Aranıyor...'}</span>
       </div>
     </div>

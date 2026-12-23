@@ -283,6 +283,8 @@ export const MusteriPaneli: React.FC = () => {
             siparisKodu={takipEdilecekSiparisKodu}
             siparisId={takipSeciliSiparis?.id}
             kuryeId={takipSeciliSiparis?.kurye_id}
+            siparisDurumu={takipSeciliSiparis?.durum}
+            siparisAsamasi={takipSeciliSiparis?.asama}
             musteriKoordinat={(() => {
               const adr = kayitliAdresler.find((a) => a.varsayilan_mi) || kayitliAdresler[0];
               return adr && adr.enlem && adr.boylam

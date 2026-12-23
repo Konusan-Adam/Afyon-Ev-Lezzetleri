@@ -35,7 +35,7 @@ export const MobilTumMutfaklarListesi: React.FC<MobilTumMutfaklarListesiOzellikl
         <div className="flex items-center gap-2">
           <Store className="w-4 h-4 text-amber-400" />
           <h3 className="text-white text-xs sm:text-sm font-bold tracking-wide">
-            Afyon Ev Mutfakları & Aşçıları
+            Afyon Yöresel Mutfaklar & Aşçıları
           </h3>
         </div>
         <span className="text-[11px] text-purple-300/80 bg-purple-900/40 px-2 py-0.5 rounded-full border border-purple-800/40">

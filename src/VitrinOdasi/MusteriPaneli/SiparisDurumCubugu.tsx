@@ -1,21 +1,29 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
-import { siparisIptalMi, siparisTamamlandiMi } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
+import {
+  siparisIptalMi,
+  siparisTamamlandiMi,
+  siparisYoldaMi,
+} from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
 
 interface SiparisDurumCubuguOzellikleri {
   durum: string;
+  asama?: string;
+  kuryeTeslimAldiMi?: boolean;
   durumAciklamasi?: string;
   tahminiTeslimat?: string;
 }
 
 export const SiparisDurumCubugu: React.FC<SiparisDurumCubuguOzellikleri> = ({
   durum,
+  asama,
+  kuryeTeslimAldiMi,
   durumAciklamasi,
   tahminiTeslimat,
 }) => {
   const iptal = siparisIptalMi(durum);
   const tamamlandi = siparisTamamlandiMi(durum);
-  const yolda = durum === 'yolda' || durum === 'kapida';
+  const yolda = siparisYoldaMi(durum, asama, kuryeTeslimAldiMi);
   const hazirVeyaPaketlendi =
     durum === 'hazir' ||
     durum === 'teslime_hazir' ||
@@ -25,13 +33,23 @@ export const SiparisDurumCubugu: React.FC<SiparisDurumCubuguOzellikleri> = ({
     durum === 'onaylandi' ||
     durum === 'hazirlaniyor';
 
+  const gosterilenAciklama =
+    durumAciklamasi ||
+    (tamamlandi
+      ? 'Teslim Edildi'
+      : durum === 'kapida' || asama === 'kapida'
+      ? 'Kurye Kapınızda'
+      : yolda
+      ? 'Kurye Yolda'
+      : 'İşleniyor');
+
   return (
     <div className="pt-2 border-t border-purple-900/40">
       <div className="flex items-center justify-between text-[11px] mb-1.5">
         <span className="text-purple-300">
           Durum:{' '}
-          <strong className={iptal ? 'text-red-400' : 'text-white'}>
-            {durumAciklamasi || 'İşleniyor'}
+          <strong className={iptal ? 'text-red-400' : yolda ? 'text-amber-300' : 'text-white'}>
+            {gosterilenAciklama}
           </strong>
         </span>
         {!iptal && (

@@ -275,7 +275,7 @@ export const AramaSonuclariKutusu: React.FC<AramaSonuclariKutusuOzellikleri> = (
                             {menu.baslik}
                           </h4>
                           <p className="text-[11px] text-[#A872B5] truncate">
-                            {menu.mutfak_adi || 'Ev Mutfağı'}
+                            {menu.mutfak_adi || 'Afyon Yöresel Mutfak'}
                           </p>
                         </div>
                       </div>

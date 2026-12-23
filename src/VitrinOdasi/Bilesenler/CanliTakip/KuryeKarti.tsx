@@ -47,7 +47,7 @@ export const KuryeKarti: React.FC<KuryeKartiProps> = ({ bilgi }) => {
             <Clock className="w-3 h-3 text-amber-400" /> Kalan Süre
           </span>
           <span className="text-xs font-black text-[#F5D28A]">
-            {bilgi.tamamlandi_mi ? 'Kapınızda' : `${bilgi.kalan_dakika} dk`}
+            {bilgi.tamamlandi_mi ? 'Teslim Edildi' : bilgi.kapida_mi ? 'Kapınızda' : `${bilgi.kalan_dakika} dk`}
           </span>
         </div>
         <div className="bg-[#120414] p-2 rounded-xl border border-purple-950">
@@ -55,7 +55,7 @@ export const KuryeKarti: React.FC<KuryeKartiProps> = ({ bilgi }) => {
             <Navigation className="w-3 h-3 text-blue-400" /> Mesafe
           </span>
           <span className="text-xs font-black text-white">
-            {bilgi.tamamlandi_mi ? '0 m' : `${bilgi.kalan_metre} m`}
+            {bilgi.tamamlandi_mi || bilgi.kapida_mi ? '0 m' : `${bilgi.kalan_metre} m`}
           </span>
         </div>
         <div className="bg-[#120414] p-2 rounded-xl border border-purple-950">

@@ -10,6 +10,8 @@ interface CanliSiparisTakipModaliProps {
   siparisKodu: string;
   siparisId?: string;
   kuryeId?: string;
+  siparisDurumu?: string;
+  siparisAsamasi?: string;
   musteriKoordinat?: { enlem: number; boylam: number };
   onKapat: () => void;
 }
@@ -18,10 +20,17 @@ export const CanliSiparisTakipModali: React.FC<CanliSiparisTakipModaliProps> = (
   siparisKodu,
   siparisId,
   kuryeId,
+  siparisDurumu,
+  siparisAsamasi,
   musteriKoordinat,
   onKapat,
 }) => {
-  const { bilgi, adim } = useCanliKuryeTakip(siparisKodu, musteriKoordinat, { siparisId, kuryeId });
+  const { bilgi, adim } = useCanliKuryeTakip(siparisKodu, musteriKoordinat, {
+    siparisId,
+    kuryeId,
+    siparisDurumu,
+    siparisAsamasi,
+  });
   const [qrModaliAcik, setQrModaliAcik] = useState(false);
 
   return (
@@ -70,7 +79,11 @@ export const CanliSiparisTakipModali: React.FC<CanliSiparisTakipModaliProps> = (
 
         {/* Gövde */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          <SiparisDurumCizgisi adimIndeksi={adim} tamamlandiMi={bilgi.tamamlandi_mi} />
+          <SiparisDurumCizgisi
+            adimIndeksi={adim}
+            tamamlandiMi={bilgi.tamamlandi_mi}
+            kapidaMi={bilgi.kapida_mi}
+          />
           <CanliKuryeHaritasi bilgi={bilgi} />
           <KuryeKarti bilgi={bilgi} />
         </div>

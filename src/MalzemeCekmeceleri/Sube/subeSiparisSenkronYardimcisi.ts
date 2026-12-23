@@ -1,4 +1,5 @@
 import { SubeSiparisi } from '@/src/veritabani/SubeTipleri';
+import { siparisYoldaMi } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
 
 export function subeDurumunuGenelSipariseEsle(
   subeDurum: SubeSiparisi['durum'],
@@ -72,12 +73,11 @@ export function subeSiparisKaydiniBirlestir(genelSiparis: any, subeSiparis?: Sub
   }
 
   // Kurye zaten yola çıktıysa veya kapıdaysa şube 'teslime_hazir' bilgisi kurye aşamasını geri almaz
-  const kuryedeVeyaKapida =
-    genelDurum === 'yolda' ||
-    genelDurum === 'kapida' ||
-    genelAsama === 'kuryede' ||
-    genelAsama === 'kurye_geliyor' ||
-    Boolean(genelSiparis.kurye_teslim_aldi_mi);
+  const kuryedeVeyaKapida = siparisYoldaMi(
+    genelDurum,
+    genelAsama,
+    Boolean(genelSiparis.kurye_teslim_aldi_mi)
+  );
 
   if (subeDurum === 'teslime_hazir' && !kuryedeVeyaKapida) {
     const eslenen = subeDurumunuGenelSipariseEsle('teslime_hazir', teslimatTipi);

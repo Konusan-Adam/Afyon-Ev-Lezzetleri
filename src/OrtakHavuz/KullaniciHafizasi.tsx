@@ -50,6 +50,9 @@ interface KullaniciHafizaTipi {
     guvenlik_cevabi?: string;
     hijyen_onayli_mi?: boolean;
     esnaf_muafiyet_onayli_mi?: boolean;
+    vergi_levhasi_onayli_mi?: boolean;
+    vergi_belge_tipi?: 'vergi_levhali' | 'gvk_onayli';
+    satici_turu?: 'ticari_isletme' | 'sube_alti_uretici';
     gida_kayit_onayli_mi?: boolean;
     belgeler?: any;
   }) => Promise<boolean>;

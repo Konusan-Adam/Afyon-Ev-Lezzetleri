@@ -23,6 +23,7 @@ export interface KuryeCanliKonumBilgisi {
   anlik_hiz_kmh: number;
   adim_indeksi: number;
   tamamlandi_mi: boolean;
+  kapida_mi?: boolean;
   gps_aktif_mi: boolean;
   son_guncelleme?: string;
 }

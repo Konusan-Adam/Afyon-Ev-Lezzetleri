@@ -15,7 +15,7 @@ export interface SayfaSeoVerisi {
 
 const VARSAYILAN_BASLIK = 'Afyon Ev Lezzetleri - Afyonkarahisar Ev Yemekleri, Bükme, Katmer ve Tatlı Siparişi';
 const VARSAYILAN_ACIKLAMA =
-  'Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış ev mutfaklarından kapınıza sipariş edin.';
+  'Afyonkarahisar yöresel ev yemekleri, haşhaşlı ve mercimekli bükme, katmer, keşkek ve ekmek kadayıfını doğrulanmış yöresel mutfaklardan kapınıza sipariş edin.';
 const VARSAYILAN_GORSEL = '/marka_logosu.jpg';
 const SEMA_SCRIPT_ID = 'afyon-dinamik-seo-sema';
 
@@ -114,9 +114,10 @@ export function mutfakSeoVerisiOlustur(mutfak: Mutfak, yol: string): SayfaSeoVer
     kanonikYol: yol,
     sema: {
       '@context': 'https://schema.org',
-      '@type': 'Restaurant',
+      '@type': 'FoodEstablishment',
       name: mutfakAdi,
       description: aciklama,
+      servesCuisine: 'Yöresel Mutfak / Ev Lezzetleri',
       image: mutfak.gorsel_url || VARSAYILAN_GORSEL,
       address: {
         '@type': 'PostalAddress',
@@ -201,7 +202,7 @@ export function subeSeoVerisiOlustur(sube: GelAlSubesi, yol: string): SayfaSeoVe
 export function kategoriSeoVerisiOlustur(kategoriAdi: string, yol: string): SayfaSeoVerisi {
   return {
     baslik: `${kategoriAdi} Çeşitleri — Afyon Ev Lezzetleri`,
-    aciklama: `Afyonkarahisar ev mutfaklarından en taze ${kategoriAdi.toLowerCase()} çeşitlerini keşfedin ve hemen sipariş verin.`,
+    aciklama: `Afyonkarahisar yöresel mutfaklarından en taze ${kategoriAdi.toLowerCase()} çeşitlerini keşfedin ve hemen sipariş verin.`,
     kanonikYol: yol,
     sema: {
       '@context': 'https://schema.org',

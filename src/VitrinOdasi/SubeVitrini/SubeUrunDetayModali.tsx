@@ -206,7 +206,7 @@ export const SubeUrunDetayModali: React.FC<SubeUrunDetayModaliProps> = ({
           })()}
 
           <p className="text-xs text-purple-200/80 leading-relaxed bg-[#230D2C] p-3.5 rounded-2xl border border-purple-900/50">
-            {urun.aciklama || 'Afyonkarahisar’ın geleneksel ev mutfağından günlük taze hazırlanan özel lezzet.'}
+            {urun.aciklama || 'Afyonkarahisar’ın geleneksel yöresel mutfağından günlük taze hazırlanan özel lezzet.'}
           </p>
 
           {/* Stok Durumu */}

@@ -128,7 +128,7 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
           
           {/* Sol / Ana Alan: Mutfaklar, Podyum ve Popüler Yemekler */}
           <div className="flex-1 min-w-0 space-y-4">
-            {/* 🌟 Ev Mutfakları ve Aşçıları Başlığı Üzerindeki Özel Afiş Bannerı (Sadece Masaüstünde Görünür - Mobilde ve Tablette Gizli) */}
+            {/* 🌟 Yöresel Mutfaklar ve Aşçıları Başlığı Üzerindeki Özel Afiş Bannerı (Sadece Masaüstünde Görünür - Mobilde ve Tablette Gizli) */}
             <div className="hidden lg:block">
               <AnaAfisBannerVitrini />
             </div>
@@ -140,10 +140,10 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
               tumSubeleriAcTiklandi={tumSubeleriAcTiklandi}
             />
 
-            {/* 2. Sıra: Afyon Ev Mutfakları & Aşçıları (10+ Mutfakta Görünür) */}
+            {/* 2. Sıra: Afyon Yöresel Mutfaklar & Aşçıları (10+ Mutfakta Görünür) */}
             <MobilTumMutfaklarListesi mutfakSecildi={mutfakDegistir} />
 
-            {/* 3. Sıra: Öne Çıkan Yıldız Ev Mutfakları (10+ Mutfakta Görünür) */}
+            {/* 3. Sıra: Öne Çıkan Yıldız Yöresel Mutfaklar (10+ Mutfakta Görünür) */}
             <MobilMutfaklarVitirini mutfakSecildi={mutfakDegistir} />
 
             {/* 4. Sıra: Menüler Vitrini */}

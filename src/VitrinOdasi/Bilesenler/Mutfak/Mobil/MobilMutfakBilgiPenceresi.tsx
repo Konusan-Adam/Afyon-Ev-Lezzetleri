@@ -2,7 +2,10 @@ import React from 'react';
 import { X, ShieldCheck, Clock, Award, MapPin, Bike } from 'lucide-react';
 import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { useKuryeAyarlari } from '@/src/MalzemeCekmeceleri/useKuryeAyarlari';
-import { mutfakYasalOnayliMi } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
+import {
+  mutfakVergiBelgeEtiketiGetir,
+  mutfakYasalOnayliMi,
+} from '@/src/MalzemeCekmeceleri/Mutfak/mutfakBelgeOnayKontrolu';
 
 interface MobilMutfakBilgiPenceresiOzellikleri {
   mutfak: Mutfak;
@@ -15,6 +18,7 @@ export const MobilMutfakBilgiPenceresi: React.FC<MobilMutfakBilgiPenceresiOzelli
 }) => {
   const { ayarlar } = useKuryeAyarlari();
   const yasalOnayli = mutfakYasalOnayliMi(mutfak);
+  const vergiBelgeEtiketi = mutfakVergiBelgeEtiketiGetir(mutfak) || 'Vergi / Muafiyet';
   const calismaSaatleri = mutfak.calisma_saatleri?.trim() || '09:00 - 21:00';
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim() || '25-35 dk';
   const mahalleBilgisi = mutfak.mahalle?.trim() || mutfak.adres?.trim() || 'Afyon Merkez';
@@ -36,14 +40,14 @@ export const MobilMutfakBilgiPenceresi: React.FC<MobilMutfakBilgiPenceresiOzelli
         </div>
 
         <p className="text-xs text-purple-200/80 leading-relaxed">
-          {mutfak.aciklama || 'Afyonkarahisar yerel lezzetlerini ev mutfağında özenle ve taptaze hazırlayan ev mutfağı.'}
+          {mutfak.aciklama || 'Afyonkarahisar yerel lezzetlerini yöresel mutfakta özenle ve taptaze hazırlayan onaylı mutfak.'}
         </p>
 
         <div className="space-y-2 text-xs">
           {yasalOnayli ? (
             <div className="flex items-center gap-2 text-emerald-400 bg-emerald-950/40 p-2.5 rounded-xl border border-emerald-800/40">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Yasal Onaylı (Hijyen, Muafiyet ve Gıda Kayıt)</span>
+              <span>Yasal Onaylı (Hijyen, {vergiBelgeEtiketi} ve Gıda Kayıt)</span>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-amber-300 bg-amber-950/40 p-2.5 rounded-xl border border-amber-700/40">

@@ -27,7 +27,7 @@ export function sepetiMutfaklaraGöreGrupla(
     const subeMi = mutfakId.startsWith('sube') || item.mutfak?.tip === 'sube';
     const mutfakBilgisi: Mutfak = item.mutfak || {
       id: mutfakId,
-      ad: subeMi ? 'Afyon Ev Lezzetleri (Şube Tezgahı)' : 'Afyon Yöresel Ev Mutfakları',
+      ad: subeMi ? 'Afyon Ev Lezzetleri (Şube Tezgahı)' : 'Afyon Yöresel Mutfaklar',
       min_siparis_tutari: subeMi ? 0 : 100,
       teslimat_ucreti: bazUcret,
       puan: 5.0,
