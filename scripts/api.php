@@ -45,8 +45,8 @@ $TABLO_SUTUNLARI = [
     'mutfaklar' => ['ad', 'mutfak_adi', 'aciklama', 'adres', 'ilce', 'mahalle', 'min_siparis_tutari', 'teslimat_ucreti', 'puan', 'degerlendirme_sayisi', 'gorsel_url', 'onayli_mi', 'onay_durumu', 'acik_mi', 'askida_mi', 'tip'],
     'yemekler' => ['mutfak_id', 'baslik', 'aciklama', 'fiyat', 'birim', 'gunluk_stok', 'kalan_stok', 'sinirsiz_stok', 'kategori', 'alt_kategori', 'gorsel_url', 'populer', 'puan', 'stokta_var_mi', 'tukendi_mi', 'onayli_mi'],
     'coklu_menuler' => ['mutfak_id', 'mutfak_adi', 'baslik', 'aciklama', 'fiyat_tipi', 'fiyat', 'stokta_var_mi', 'tukendi_mi', 'onayli_mi'],
-    'siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'olusturma_tarihi'],
-    'sube_siparisleri' => ['siparis_kodu', 'sube_id', 'sube_adi', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'pin_kodu', 'olusturma_tarihi'],
+    'siparisler' => ['siparis_kodu', 'musteri_id', 'musteri_eposta', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'olusturma_tarihi'],
+    'sube_siparisleri' => ['siparis_kodu', 'sube_id', 'sube_adi', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'musteri_eposta', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'pin_kodu', 'olusturma_tarihi'],
     'kacirilan_siparisler' => ['musteri_id', 'mutfak_id', 'sebep', 'olusturma_tarihi'],
     'gel_al_subeleri' => ['ad', 'adres', 'ilce', 'mahalle', 'telefon', 'acik_mi'],
     'sube_stoklari' => ['sube_id', 'yemek_id', 'ad', 'fiyat', 'stok_adedi', 'satilan_adet', 'kategori', 'hazir_mi', 'tedarikci_id'],
@@ -76,7 +76,7 @@ $TABLO_SUTUNLARI = [
     'mutfak_afisleri' => ['mutfak_id', 'mutfak_adi', 'baslik', 'aktif_mi', 'onayli_mi'],
     'kampanyalar' => ['baslik', 'aktif_mi'],
     'patron_bildirimleri' => ['tur'],
-    'tamamlanan_siparisler' => ['siparis_kodu', 'musteri_id', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'teslim_tarihi', 'olusturma_tarihi'],
+    'tamamlanan_siparisler' => ['siparis_kodu', 'musteri_id', 'musteri_eposta', 'mutfak_id', 'sube_id', 'kurye_id', 'durum', 'toplam_tutar', 'urun_tutari', 'teslimat_ucreti', 'kurye_payi', 'komisyon_orani', 'komisyon_tutari', 'net_hakedis', 'odeme_yontemi', 'odeme_durumu', 'teslimat_tipi', 'teslim_tarihi', 'olusturma_tarihi'],
     'kurye_konumlari' => ['siparis_id', 'kurye_id', 'enlem', 'boylam'],
     'sistem_uyari_bandi' => ['aktif_mi', 'metin'],
     'toplu_siparis_talepleri' => ['talep_kodu', 'musteri_id', 'musteri_adi', 'musteri_telefon', 'urun_id', 'urun_adi', 'kategori', 'olcu_birimi', 'standart_aciklama', 'min_gramaj', 'toplam_miktar', 'kalan_miktar', 'ustlenilen_miktar', 'alinan_miktar', 'birim_fiyat', 'toplam_tutar', 'teslim_tarihi', 'teslim_saati', 'teslimat_mahalle', 'durum', 'odeme_durumu', 'olusturma_tarihi'],
@@ -1507,8 +1507,8 @@ try {
             }
         }
 
-        if ($eposta !== '' && (strlen($eposta) > 160 || !filter_var($eposta, FILTER_VALIDATE_EMAIL))) {
-            yanitVer(["durum" => "hata", "sebep" => "gecersiz_bilgi", "mesaj" => "Geçerli bir e-posta adresi giriniz."], 400);
+        if ($eposta === '' || strlen($eposta) > 160 || !filter_var($eposta, FILTER_VALIDATE_EMAIL)) {
+            yanitVer(["durum" => "hata", "sebep" => "gecersiz_bilgi", "mesaj" => "Lütfen geçerli bir e-posta adresi giriniz."], 400);
         }
 
         $hamSifre = isset($govde['sifre']) ? trim((string)$govde['sifre']) : '';

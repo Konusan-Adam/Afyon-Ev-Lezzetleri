@@ -1,6 +1,8 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
+import { phpPostIstegi } from '@/src/veritabani/PhpApiIstekYardimcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
+import { epostaGecerliMi, epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 import { kullaniciHassasAlanlariTemizle } from './sifreGuvenlikIstemcisi';
 
 export const PERSONEL_HESABI_UYARISI =
@@ -14,6 +16,11 @@ export type GuvenlikSorusuYaniti =
   | { durum: 'bulundu'; kimlik: string; soru: string }
   | { durum: 'personel_hesabi'; mesaj: string }
   | { durum: 'bulunamadi'; mesaj: string };
+
+export interface SifreSifirlamaEpostaYaniti {
+  basarili: boolean;
+  mesaj: string;
+}
 
 export async function musteriGirisKontrolEt(
   telefon: string,
@@ -146,3 +153,74 @@ export async function sifreSifirlaGuvenlikSorusuIle(
 
   return false;
 }
+
+export async function sifreSifirlamaEpostasiGonder(
+  eposta: string
+): Promise<SifreSifirlamaEpostaYaniti> {
+  const temizEposta = epostaNormalizeEt(eposta);
+  const kontrol = epostaGecerliMi(temizEposta);
+  if (!kontrol.gecerli) {
+    return {
+      basarili: false,
+      mesaj: kontrol.hata || 'Lütfen geçerli bir e-posta adresi giriniz.',
+    };
+  }
+
+  const genelBasariMesaji =
+    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa şifre sıfırlama bilgileri gönderilmiştir.';
+
+  let nodeMevcut = true;
+  try {
+    const yanit = await fetch('/api/kullanici/sifre-sifirlama-eposta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eposta: temizEposta }),
+    });
+    const icerikTipi = yanit.headers.get('content-type') || '';
+    if (yanit.status === 404 || !icerikTipi.includes('application/json')) {
+      nodeMevcut = false;
+    } else {
+      const veri = await yanit.json();
+      if (yanit.ok && veri?.basarili) {
+        return {
+          basarili: true,
+          mesaj: veri.mesaj || genelBasariMesaji,
+        };
+      }
+      return {
+        basarili: false,
+        mesaj: veri?.mesaj || veri?.hata || 'Şifre sıfırlama e-postası gönderilemedi.',
+      };
+    }
+  } catch {
+    nodeMevcut = false;
+  }
+
+  if (!nodeMevcut) {
+    try {
+      const phpYanit = await phpPostIstegi('eposta_gonder', {
+        sablon: 'sifre_sifirlama',
+        eposta: temizEposta,
+        kime: temizEposta,
+      });
+      if (phpYanit.durum === 'basarili') {
+        return {
+          basarili: true,
+          mesaj: phpYanit.mesaj || genelBasariMesaji,
+        };
+      }
+      return {
+        basarili: false,
+        mesaj: phpYanit.mesaj || 'Şifre sıfırlama e-postası gönderilemedi.',
+      };
+    } catch (hata) {
+      console.warn('PHP API eposta_gonder hatası:', hata);
+    }
+  }
+
+  return {
+    basarili: false,
+    mesaj: 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+  };
+}
+

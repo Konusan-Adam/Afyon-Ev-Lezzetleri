@@ -15,11 +15,13 @@ import { mutfakAdiniCoz, siparisPatronBildirimiGonder } from './siparisBildirimY
 import { sunucuZamanDamgasiAl } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/zamanDamgasiIstemcisi';
 import { isimMaskele, telefonMaskele, mahalleAyikla } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/MetinMaskeleyici';
 import { tumOnbellegiTemizle } from '@/src/MalzemeCekmeceleri/sistemOnbellekServisi';
+import { epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 
 export interface YeniSiparisGirdisi {
   musteriId: string;
   musteriAdi?: string;
   musteriTelefon?: string;
+  musteriEposta?: string;
   misafirMi?: boolean;
   teslimatTipi?: 'gel_al' | 'teslimat';
   teslimatAdresiMetni?: string;
@@ -96,6 +98,7 @@ export async function veritabaninaSiparisOlustur(
   );
   const musteriAdiMaskeli = isimMaskele(girdi.musteriAdi || 'Müşteri');
   const musteriTelefonMaskeli = telefonMaskele(girdi.musteriTelefon || '');
+  const musteriEposta = epostaNormalizeEt(girdi.musteriEposta || '');
 
   const yeniSiparisKaydi: TestSiparis = {
     id: siparisId,
@@ -107,6 +110,7 @@ export async function veritabaninaSiparisOlustur(
     musteri_id: girdi.musteriId,
     musteri_adi: girdi.musteriAdi || 'Müşteri',
     musteri_telefon: girdi.musteriTelefon || '',
+    musteri_eposta: musteriEposta,
     musteri_adi_maskeli: musteriAdiMaskeli,
     musteri_telefon_maskeli: musteriTelefonMaskeli,
     misafir_mi: girdi.misafirMi || false,
@@ -174,6 +178,7 @@ export async function veritabaninaSiparisOlustur(
         musteriId: girdi.musteriId,
         musteriAdi: girdi.musteriAdi || 'Müşteri',
         musteriTelefon: girdi.musteriTelefon || '',
+        musteriEposta,
         teslimatTipi: girdi.teslimatTipi || 'teslimat',
         teslimatAdresiMetni: girdi.teslimatAdresiMetni || '',
         teslimatMahalle,

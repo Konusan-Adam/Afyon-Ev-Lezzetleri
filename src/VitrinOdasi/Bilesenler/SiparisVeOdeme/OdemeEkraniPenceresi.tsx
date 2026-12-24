@@ -486,6 +486,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           musteriId: aktifKullanici?.kimlik || `misafir-${Date.now()}`,
           musteriAdi: musteriIsmi,
           musteriTelefon: telefonuStandartlastir(musteriTel),
+          musteriEposta: aktifKullanici?.eposta?.trim().toLowerCase() || '',
           misafirMi: !aktifKullanici,
           teslimatTipi: gelAlMi ? 'gel_al' : 'teslimat',
           teslimatAdresiMetni: grupAdresMetni,

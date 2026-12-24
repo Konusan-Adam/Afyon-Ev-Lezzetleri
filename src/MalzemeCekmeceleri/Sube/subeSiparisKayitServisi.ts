@@ -6,6 +6,7 @@ import { SubeSiparisi, SubeUrunu } from '@/src/veritabani/SubeTipleri';
 import { TestSiparisElemani } from '@/src/veritabani/CanliVeriYardimcisi';
 import { subeSiparisiOlustur } from './subeSiparisServisi';
 import { isimMaskele, telefonMaskele, mahalleAyikla } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/MetinMaskeleyici';
+import { epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 
 export interface SubeSiparisKayitVerisi {
   siparisId: string;
@@ -15,6 +16,7 @@ export interface SubeSiparisKayitVerisi {
   musteriId: string;
   musteriAdi: string;
   musteriTelefon: string;
+  musteriEposta?: string;
   teslimatTipi: 'gel_al' | 'teslimat';
   teslimatAdresiMetni?: string;
   teslimatMahalle?: string;
@@ -122,6 +124,7 @@ export async function subeSiparisiVeStokIsle(
     musteri_id: veri.musteriId,
     musteri_adi: veri.musteriAdi || 'Müşteri',
     musteri_telefon: veri.musteriTelefon || '',
+    musteri_eposta: epostaNormalizeEt(veri.musteriEposta || ''),
     musteri_adi_maskeli: isimMaskele(veri.musteriAdi || 'Müşteri'),
     musteri_telefon_maskeli: telefonMaskele(veri.musteriTelefon || ''),
     teslimat_tipi: veri.teslimatTipi,

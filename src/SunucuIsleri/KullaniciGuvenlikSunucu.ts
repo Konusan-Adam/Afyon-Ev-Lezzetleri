@@ -7,6 +7,8 @@ import {
   telefonVaryantlariniUret,
 } from './PhpVeritabaniKopruServisi';
 import { phpBelgeKaydet } from '../veritabani/PhpApiYazmaServisi';
+import { phpKoleksiyonSorgulaGetir } from '../veritabani/PhpApiOkumaServisi';
+import { phpPostIstegi } from '../veritabani/PhpApiIstekYardimcisi';
 import { firebaseGoogleTokenDogrula } from './GoogleTokenDogrulayici';
 
 const router = Router();
@@ -234,6 +236,57 @@ router.post('/kullanici/sifre-sifirla', async (req, res) => {
   }
 });
 
+router.post('/kullanici/sifre-sifirlama-eposta', async (req, res) => {
+  const { eposta } = req.body || {};
+  const temizEposta = typeof eposta === 'string' ? eposta.trim().toLowerCase() : '';
+  if (!temizEposta || temizEposta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(temizEposta)) {
+    return res.status(400).json({
+      basarili: false,
+      mesaj: 'Lütfen geçerli bir e-posta adresi giriniz.',
+    });
+  }
+
+  const genelBasariMesaji =
+    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa şifre sıfırlama bilgileri gönderilmiştir.';
+
+  try {
+    const kayitlar = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
+      'kullanicilar',
+      'eposta',
+      temizEposta,
+      10
+    );
+    const musteri = kayitlar.find((k) => k.rol === 'musteri');
+    if (!musteri) {
+      return res.json({ basarili: true, mesaj: genelBasariMesaji });
+    }
+
+    const yanit = await phpPostIstegi('eposta_gonder', {
+      sablon: 'sifre_sifirlama',
+      eposta: temizEposta,
+      kime: temizEposta,
+      ad_soyad: typeof musteri.ad_soyad === 'string' ? musteri.ad_soyad : 'Değerli Müşterimiz',
+      kullanici_id: String(musteri.id || musteri.kimlik || ''),
+    });
+
+    if (yanit.durum !== 'basarili') {
+      console.warn('[Sunucu Şifre Sıfırlama E-posta Uyarısı]:', yanit.mesaj);
+      return res.status(502).json({
+        basarili: false,
+        mesaj: yanit.mesaj || 'Şifre sıfırlama e-postası şu an gönderilemiyor. Lütfen daha sonra tekrar deneyiniz.',
+      });
+    }
+
+    return res.json({ basarili: true, mesaj: genelBasariMesaji });
+  } catch (hata) {
+    console.warn('[Sunucu Şifre Sıfırlama E-posta Hatası]:', hata);
+    return res.status(502).json({
+      basarili: false,
+      mesaj: 'E-posta sunucusuna bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+    });
+  }
+});
+
 router.post('/kullanici/kayit', async (req, res) => {
   const {
     ad_soyad,
@@ -286,11 +339,11 @@ router.post('/kullanici/kayit', async (req, res) => {
     });
   }
 
-  if (temizEposta && (temizEposta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(temizEposta))) {
+  if (!temizEposta || temizEposta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(temizEposta)) {
     return res.status(400).json({
       basarili: false,
       sebep: 'gecersiz_bilgi',
-      mesaj: 'Geçerli bir e-posta adresi giriniz.',
+      mesaj: 'Lütfen geçerli bir e-posta adresi giriniz.',
     });
   }
 

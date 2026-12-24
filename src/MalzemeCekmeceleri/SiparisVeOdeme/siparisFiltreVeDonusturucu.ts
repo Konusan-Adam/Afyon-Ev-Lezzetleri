@@ -26,6 +26,7 @@ export function firestoreSiparisiniDonustur(d: any): TestSiparis {
     musteri_id: d.musteri_id,
     musteri_adi: d.musteri_adi || 'Müşteri',
     musteri_telefon: d.musteri_telefon,
+    musteri_eposta: d.musteri_eposta || '',
     misafir_mi: d.misafir_mi,
     iptal_kaynagi: d.iptal_kaynagi,
     teslimat_tipi: d.teslimat_tipi || 'teslimat',

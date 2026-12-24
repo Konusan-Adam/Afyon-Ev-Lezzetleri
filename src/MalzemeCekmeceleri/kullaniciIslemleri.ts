@@ -4,9 +4,11 @@ export {
   musteriGirisKontrolEt,
   kullaniciGuvenlikSorusuGetir,
   sifreSifirlaGuvenlikSorusuIle,
+  sifreSifirlamaEpostasiGonder,
   PERSONEL_HESABI_UYARISI,
   type MusteriGirisYaniti,
   type GuvenlikSorusuYaniti,
+  type SifreSifirlamaEpostaYaniti,
 } from './Kullanici/kullaniciGirisServisi';
 export {
   googleIleOturumAc,

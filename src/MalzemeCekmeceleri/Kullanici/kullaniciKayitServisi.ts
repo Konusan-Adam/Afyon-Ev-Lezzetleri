@@ -3,6 +3,7 @@ import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
 import { belgeGetir, belgeKaydet, koleksiyonSorgulaGetir } from '@/src/veritabani/FirebaseKoleksiyonServisi';
 import { phpPostIstegi } from '@/src/veritabani/PhpApiIstekYardimcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
+import { epostaGecerliMi, epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 import { patronBildirimiEkle } from '@/src/MalzemeCekmeceleri/PatronBildirimServisi';
 import {
   telefonStandartCekirdek,
@@ -21,7 +22,7 @@ export type MusteriKayitYaniti =
 export async function veritabaninaMusteriKaydetDetayli(bilgiler: {
   ad_soyad: string;
   telefon: string;
-  eposta?: string;
+  eposta: string;
   sifre?: string;
   guvenlik_sorusu?: string;
   guvenlik_cevabi?: string;
@@ -36,10 +37,21 @@ export async function veritabaninaMusteriKaydetDetayli(bilgiler: {
     };
   }
 
+  const temizEposta = epostaNormalizeEt(bilgiler.eposta);
+  if (!bilgiler.google_id_token?.trim()) {
+    const epostaDogrulama = epostaGecerliMi(temizEposta);
+    if (!epostaDogrulama.gecerli) {
+      return {
+        basarili: false,
+        hataMesaji: epostaDogrulama.hata || 'Lütfen geçerli bir e-posta adresi giriniz.',
+      };
+    }
+  }
+
   const istekGovdesi = {
     ad_soyad: bilgiler.ad_soyad.trim(),
     telefon: telefonOnluFormat(bilgiler.telefon),
-    eposta: bilgiler.eposta?.trim() || '',
+    eposta: temizEposta,
     sifre: bilgiler.sifre?.trim() || undefined,
     guvenlik_sorusu: bilgiler.guvenlik_sorusu || '',
     guvenlik_cevabi: bilgiler.guvenlik_cevabi || '',

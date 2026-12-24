@@ -103,6 +103,7 @@ export async function siparisTeslimVeHakedisIsle(
   if (canliFirebaseAktifMi()) {
     await belgeKaydet('tamamlanan_siparisler', siparisId, {
       ...tamamlananKayit,
+      ...(kaynak.musteri_eposta ? { musteri_eposta: kaynak.musteri_eposta } : {}),
       ...(kaynak.odeme_yontemi ? { odeme_yontemi: kaynak.odeme_yontemi } : {}),
       ...(kaynak.odemeDurumu || kaynak.odeme_durumu
         ? { odeme_durumu: kaynak.odemeDurumu || kaynak.odeme_durumu }

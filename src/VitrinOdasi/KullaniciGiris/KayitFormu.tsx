@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Check, Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck, Check, Eye, EyeOff, Mail } from 'lucide-react';
 import { telefonMaskele, telefonCanliDurumunuGetir } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
+import { epostaGecerliMi, EPOSTA_MAKS_UZUNLUK } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 import { type HukukiSozlesme } from '@/src/MalzemeCekmeceleri';
 import { DinamikSozlesmeListesi } from '@/src/VitrinOdasi/Bilesenler/HukukVeSozlesmeler/DinamikSozlesmeListesi';
 import { GoogleGirisButonu } from './GoogleGirisButonu';
@@ -15,6 +16,7 @@ export const GUVENLIK_SORULARI = [
 
 interface KayitFormuOzellikleri {
   adSoyad: string;
+  eposta: string;
   telefon: string;
   sifre: string;
   secilenSoru: string;
@@ -27,6 +29,7 @@ interface KayitFormuOzellikleri {
   tumZorunluOnayli: boolean;
   yukleniyor: boolean;
   onAdSoyadDegis: (deger: string) => void;
+  onEpostaDegis: (deger: string) => void;
   onTelefonDegis: (deger: string) => void;
   onSifreDegis: (deger: string) => void;
   onSecilenSoruDegis: (deger: string) => void;
@@ -40,6 +43,7 @@ interface KayitFormuOzellikleri {
 
 export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
   adSoyad,
+  eposta,
   telefon,
   sifre,
   secilenSoru,
@@ -52,6 +56,7 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
   tumZorunluOnayli,
   yukleniyor,
   onAdSoyadDegis,
+  onEpostaDegis,
   onTelefonDegis,
   onSifreDegis,
   onSecilenSoruDegis,
@@ -64,6 +69,7 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
 }) => {
   const [sifreGoster, setSifreGoster] = useState(false);
   const telDurum = telefonCanliDurumunuGetir(telefon);
+  const epostaDurum = epostaGecerliMi(eposta);
 
   return (
     <form onSubmit={onGonder} className="space-y-3.5">
@@ -75,7 +81,9 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
         />
       )}
       <div>
-        <label className="block text-gray-300 font-medium mb-1 text-xs">Ad Soyad</label>
+        <label className="block text-gray-300 font-medium mb-1 text-xs">
+          Ad Soyad <span className="text-amber-400">*</span>
+        </label>
         <input
           type="text"
           value={adSoyad}
@@ -86,9 +94,44 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
         />
       </div>
 
+      <div>
+        <label className="block text-gray-300 font-medium mb-1 text-xs">
+          E-posta Adresi <span className="text-amber-400">*</span>
+        </label>
+        <div className="relative">
+          <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+          <input
+            type="email"
+            value={eposta}
+            onChange={(e) => onEpostaDegis(e.target.value)}
+            placeholder="ornek@eposta.com"
+            maxLength={EPOSTA_MAKS_UZUNLUK}
+            autoComplete="email"
+            className={`w-full bg-[#2A102E] border rounded-xl pl-9 pr-3 py-2 text-white placeholder-gray-500 focus:outline-none text-xs transition-colors ${
+              eposta.trim() && !epostaDurum.gecerli
+                ? 'border-rose-500 bg-rose-950/20'
+                : epostaDurum.gecerli
+                ? 'border-emerald-500/60'
+                : 'border-[#521E5C] focus:border-[#DDAF53]'
+            }`}
+            required
+          />
+        </div>
+        {eposta.trim() && !epostaDurum.gecerli && (
+          <p className="text-[10px] text-rose-400 mt-1">{epostaDurum.hata}</p>
+        )}
+        {epostaDurum.gecerli && (
+          <p className="text-[10px] text-emerald-400 mt-1 font-medium">
+            ✓ Sipariş ve şifre sıfırlama bildirimleri bu adrese gönderilir.
+          </p>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <label className="block text-gray-300 font-medium mb-1 text-xs">Telefon Numarası</label>
+          <label className="block text-gray-300 font-medium mb-1 text-xs">
+            Telefon Numarası <span className="text-amber-400">*</span>
+          </label>
           <input
             type="tel"
             value={telefon}
@@ -113,7 +156,9 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
         </div>
 
         <div>
-          <label className="block text-gray-300 font-medium mb-1 text-xs">Şifre Oluştur</label>
+          <label className="block text-gray-300 font-medium mb-1 text-xs">
+            Şifre Oluştur <span className="text-amber-400">*</span>
+          </label>
           <div className="relative">
             <input
               type={sifreGoster ? 'text' : 'password'}
@@ -141,7 +186,7 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
           <span>Güvenlik Sorusu (Şifre Kurtarma)</span>
         </div>
         <p className="text-[10px] text-gray-300 leading-tight">
-          Şifrenizi unutmanız durumunda e-posta veya SMS beklemeden, seçtiğiniz soruyla hesabınızı geri alabilirsiniz.
+          Şifrenizi unutmanız durumunda e-posta bağlantısıyla veya seçtiğiniz güvenlik sorusuyla hesabınızı geri alabilirsiniz.
         </p>
         <div className="space-y-2 pt-1">
           <select
@@ -182,6 +227,7 @@ export const KayitFormu: React.FC<KayitFormuOzellikleri> = ({
           yukleniyor ||
           !tumZorunluOnayli ||
           !kayitCevap.trim() ||
+          !epostaDurum.gecerli ||
           Boolean(telDurum.hata) ||
           telDurum.tamamlandiMi === false
         }

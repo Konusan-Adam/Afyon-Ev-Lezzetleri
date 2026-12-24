@@ -60,6 +60,7 @@ export interface SubeSiparisi {
   musteri_id?: string;
   musteri_adi: string;
   musteri_telefon: string;
+  musteri_eposta?: string;
   musteri_adi_maskeli?: string;
   musteri_telefon_maskeli?: string;
   teslimat_tipi?: 'gel_al' | 'teslimat';

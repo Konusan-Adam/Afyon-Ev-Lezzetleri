@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, User, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { kullaniciHafizasiKullan, type GoogleKullaniciTaslagi } from '@/src/OrtakHavuz/KullaniciHafizasi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
+import { epostaGecerliMi, epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 import { SozlesmePenceresi } from '@/src/VitrinOdasi/Bilesenler';
 import {
   onaylananSozlesmeleriGetir,
@@ -44,6 +45,7 @@ export const KullaniciGirisPenceresi: React.FC = () => {
   const [googleTaslak, setGoogleTaslak] = useState<GoogleKullaniciTaslagi | null>(null);
 
   const [telefon, setTelefon] = useState('');
+  const [eposta, setEposta] = useState('');
   const [sifre, setSifre] = useState('');
   const [adSoyad, setAdSoyad] = useState('');
   const [secilenSoru, setSecilenSoru] = useState(GUVENLIK_SORULARI[0]);
@@ -165,8 +167,13 @@ export const KullaniciGirisPenceresi: React.FC = () => {
       setHataMesaji(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
       return;
     }
-    if (!adSoyad.trim() || !telefon.trim() || !sifre.trim() || !kayitCevap.trim()) {
+    if (!adSoyad.trim() || !eposta.trim() || !telefon.trim() || !sifre.trim() || !kayitCevap.trim()) {
       setHataMesaji('Lütfen tüm zorunlu alanları ve güvenlik sorusu cevabını eksiksiz doldurunuz.');
+      return;
+    }
+    const epostaSonuc = epostaGecerliMi(eposta);
+    if (!epostaSonuc.gecerli) {
+      setHataMesaji(epostaSonuc.hata || 'Lütfen geçerli bir e-posta adresi giriniz.');
       return;
     }
     const telSonuc = telefonGecerliMi(telefon);
@@ -184,6 +191,7 @@ export const KullaniciGirisPenceresi: React.FC = () => {
     }
     const basarili = await kayitOl({
       ad_soyad: adSoyad.trim(),
+      eposta: epostaNormalizeEt(eposta),
       telefon: telefon.trim(),
       rol: 'musteri',
       sifre: sifre.trim(),
@@ -320,6 +328,7 @@ export const KullaniciGirisPenceresi: React.FC = () => {
               ) : (
                 <KayitFormu
                   adSoyad={adSoyad}
+                  eposta={eposta}
                   telefon={telefon}
                   sifre={sifre}
                   secilenSoru={secilenSoru}
@@ -332,6 +341,10 @@ export const KullaniciGirisPenceresi: React.FC = () => {
                   tumZorunluOnayli={tumZorunluOnayli}
                   yukleniyor={yukleniyor}
                   onAdSoyadDegis={setAdSoyad}
+                  onEpostaDegis={(val) => {
+                    setHataMesaji('');
+                    setEposta(val);
+                  }}
                   onTelefonDegis={(val) => {
                     setHataMesaji('');
                     setTelefon(val);

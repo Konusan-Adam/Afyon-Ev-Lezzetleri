@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Phone, HelpCircle, Lock, KeyRound, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Phone, Mail, HelpCircle, Lock, KeyRound, ArrowLeft, Eye, EyeOff, Send } from 'lucide-react';
 import { telefonMaskele, telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
-import { kullaniciGuvenlikSorusuGetir, sifreSifirlaGuvenlikSorusuIle } from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
+import { epostaGecerliMi, EPOSTA_MAKS_UZUNLUK } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
+import {
+  kullaniciGuvenlikSorusuGetir,
+  sifreSifirlaGuvenlikSorusuIle,
+  sifreSifirlamaEpostasiGonder,
+} from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
 import { botKorumaKontrolEt, botDenemeTemizle } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/BotKorumaDenetleyici';
 import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
 
@@ -18,7 +23,9 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
   onBasari,
   onOtomatikGiris,
 }) => {
+  const [yontem, setYontem] = useState<'eposta' | 'soru'>('eposta');
   const [adim, setAdim] = useState<1 | 2>(1);
+  const [eposta, setEposta] = useState('');
   const [telefon, setTelefon] = useState('');
   const [bulunanSoru, setBulunanSoru] = useState('');
   const [guvenlikCevabi, setGuvenlikCevabi] = useState('');
@@ -37,9 +44,45 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
     };
   }, []);
 
+  const epostaSifirlamaGonder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onHata('');
+    onBasari('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'sifre_kurtarma_eposta',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: acilisZamaniRef.current,
+      minSureMs: 1000,
+      maksDeneme: 5,
+      pencereMs: 120000,
+      kilitMs: 60000,
+    });
+    if (!botKontrol.izinVerildi) {
+      onHata(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
+    const epostaSonuc = epostaGecerliMi(eposta);
+    if (!epostaSonuc.gecerli) {
+      onHata(epostaSonuc.hata || 'Lütfen geçerli bir e-posta adresi giriniz.');
+      return;
+    }
+
+    setIslemde(true);
+    const sonuc = await sifreSifirlamaEpostasiGonder(eposta);
+    setIslemde(false);
+
+    if (sonuc.basarili) {
+      botDenemeTemizle('sifre_kurtarma_eposta');
+      onBasari(sonuc.mesaj);
+    } else {
+      onHata(sonuc.mesaj);
+    }
+  };
+
   const soruSorgulaGonder = async (e: React.FormEvent) => {
     e.preventDefault();
     onHata('');
+    onBasari('');
     const botKontrol = botKorumaKontrolEt({
       islemAnahtari: 'sifre_kurtarma',
       tuzakDegeri: botTuzak,
@@ -126,7 +169,67 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
         <span className="text-purple-300 font-medium">Güvenli Şifre Yenileme</span>
       </div>
 
-      {adim === 1 ? (
+      <div className="grid grid-cols-2 gap-2 p-1 bg-[#2A102E] border border-[#521E5C] rounded-xl text-xs font-bold">
+        {([
+          { id: 'eposta', etiket: 'E-posta ile Sıfırla' },
+          { id: 'soru', etiket: 'Güvenlik Sorusu' },
+        ] as const).map((secenek) => (
+          <button
+            key={secenek.id}
+            type="button"
+            onClick={() => {
+              setYontem(secenek.id);
+              setAdim(1);
+              setBotTuzak('');
+              acilisZamaniRef.current = Date.now();
+              onHata('');
+              onBasari('');
+            }}
+            className={`py-2 rounded-lg transition-all cursor-pointer ${
+              yontem === secenek.id
+                ? 'bg-[#6D237A] text-white shadow-md'
+                : 'text-[#A872B5] hover:text-white'
+            }`}
+          >
+            {secenek.etiket}
+          </button>
+        ))}
+      </div>
+
+      {yontem === 'eposta' ? (
+        <form onSubmit={epostaSifirlamaGonder} className="space-y-3.5">
+          <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_eposta_url" />
+          <div className="bg-[#240C28] p-3.5 rounded-xl border border-purple-900/50 text-gray-300 leading-relaxed">
+            Kayıtlı e-posta adresinizi girin; şifre sıfırlama bağlantısını veya talimatlarını adresinize gönderelim.
+          </div>
+          <div>
+            <label className="block text-[#CFA353] font-semibold mb-1 text-xs">
+              Kayıtlı E-posta Adresi
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+              <input
+                type="email"
+                value={eposta}
+                onChange={(e) => setEposta(e.target.value)}
+                placeholder="ornek@eposta.com"
+                maxLength={EPOSTA_MAKS_UZUNLUK}
+                autoComplete="email"
+                className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#DDAF53] text-sm"
+                required
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={islemde}
+            className="w-full bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 border border-[#9633A7] shadow-lg transition-all cursor-pointer"
+          >
+            <Send className="w-4 h-4 text-[#DDAF53]" />
+            <span>{islemde ? 'Gönderiliyor...' : 'Sıfırlama E-postası Gönder'}</span>
+          </button>
+        </form>
+      ) : adim === 1 ? (
         <form onSubmit={soruSorgulaGonder} className="space-y-3.5">
           <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_yedek_url" />
           <div className="bg-[#240C28] p-3.5 rounded-xl border border-purple-900/50 text-gray-300 leading-relaxed">
