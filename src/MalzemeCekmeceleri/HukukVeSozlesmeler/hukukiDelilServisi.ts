@@ -1,4 +1,3 @@
-import { phpBelgeKaydet } from '@/src/veritabani/PhpApiYazmaServisi';
 import { HukukiOnayLogu, HukukiIslemTuru } from './tipler';
 import { sunucuZamanDamgasiAl, tarayiciSha256Hesapla } from './zamanDamgasiIstemcisi';
 
@@ -17,16 +16,6 @@ export interface KritikDamgaSonucu {
   ozetHash: string;
   damgaDurumu: 'rfc3161_onayli' | 'sunucu_muhurlu' | 'yerel_ozet';
   tsaSaglayici: string;
-}
-
-function tanimsizlariTemizle<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  const temiz: Record<string, unknown> = {};
-  for (const anahtar of Object.keys(obj)) {
-    if (obj[anahtar] !== undefined) {
-      temiz[anahtar] = obj[anahtar];
-    }
-  }
-  return temiz;
 }
 
 function yerelLogListesiniGuncelle(yeniLog: HukukiOnayLogu) {
@@ -58,18 +47,22 @@ export async function hukukiDelilMuhurle(
     ? await tarayiciSha256Hesapla(sozlesmeIcerik)
     : logAlanlari.sozlesmeMetinHash;
 
-  const damga = await sunucuZamanDamgasiAl(logAlanlari.islemTuru, {
-    kimlik,
-    sozlesmeTuru: logAlanlari.sozlesmeTuru,
-    sozlesmeVersiyonu: logAlanlari.sozlesmeVersiyonu,
-    sozlesmeMetinHash,
-    kullaniciKimlik: logAlanlari.kullaniciKimlik,
-    kullaniciTelefon: logAlanlari.kullaniciTelefon,
-    kullaniciAdSoyad: logAlanlari.kullaniciAdSoyad,
-    ilgiliKayitId: logAlanlari.ilgiliKayitId,
-    onaylandiMi: logAlanlari.onaylandiMi,
-    ekDetay: logAlanlari.ekDetay,
-  });
+  const damga = await sunucuZamanDamgasiAl(
+    logAlanlari.islemTuru,
+    {
+      kimlik,
+      sozlesmeTuru: logAlanlari.sozlesmeTuru,
+      sozlesmeVersiyonu: logAlanlari.sozlesmeVersiyonu,
+      sozlesmeMetinHash,
+      kullaniciKimlik: logAlanlari.kullaniciKimlik,
+      kullaniciTelefon: logAlanlari.kullaniciTelefon,
+      kullaniciAdSoyad: logAlanlari.kullaniciAdSoyad,
+      ilgiliKayitId: logAlanlari.ilgiliKayitId,
+      onaylandiMi: logAlanlari.onaylandiMi,
+      ekDetay: logAlanlari.ekDetay,
+    },
+    { kaydet: true }
+  );
 
   const muhurluLog: HukukiOnayLogu = {
     ...logAlanlari,
@@ -87,16 +80,6 @@ export async function hukukiDelilMuhurle(
   };
 
   yerelLogListesiniGuncelle(muhurluLog);
-
-  try {
-    const belgeVerisi = tanimsizlariTemizle({
-      ...muhurluLog,
-      sunucuKayitZamani: muhurluLog.sunucuUtc || new Date().toISOString(),
-    });
-    await phpBelgeKaydet('hukuki_onay_loglari', kimlik, belgeVerisi);
-  } catch (hata) {
-    console.warn('PHP API hukuki delil kaydı uyarısı:', hata);
-  }
 
   return muhurluLog;
 }

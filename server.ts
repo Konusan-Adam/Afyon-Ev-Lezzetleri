@@ -7,6 +7,7 @@ import yapayZekaSunucu from './src/SunucuIsleri/YapayZekaSunucu';
 import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
+import kullaniciProfilSunucu from './src/SunucuIsleri/KullaniciProfilSunucu';
 import seoSiteHaritasiSunucu from './src/SunucuIsleri/SeoSiteHaritasiSunucu';
 import urunBotKarsilamaSunucu from './src/SunucuIsleri/UrunBotKarsilamaSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
@@ -97,6 +98,7 @@ app.use('/api/kullanici', kullaniciHizSiniri);
 app.use('/api/paytr/token', odemeHizSiniri);
 app.use('/api/gorsel-yukle', genelApiHizSiniri);
 app.use('/api/yapay-zeka', genelApiHizSiniri);
+app.use('/api/zaman-damgasi', genelApiHizSiniri);
 
 // Modüler Rotalar
 app.use('/api', gorselSunucu);
@@ -104,6 +106,7 @@ app.use('/api', yapayZekaSunucu);
 app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
 app.use('/api', kullaniciGuvenlikSunucu);
+app.use('/api', kullaniciProfilSunucu);
 
 // Herkese Açık Yasal Sayfalar (Google OAuth Doğrulaması ve Doğrudan Erişim)
 const yasalKokDizin = process.env.NODE_ENV === 'production' ? path.resolve('dist') : path.resolve('public');
@@ -124,6 +127,10 @@ app.get(['/kullanim-kosullari', '/kullanim-kosullari/'], (_req, res, next) => {
 
 app.use('/', urunBotKarsilamaSunucu);
 app.use('/', seoSiteHaritasiSunucu);
+
+app.use('/assets/aistudio', (_req, res) => {
+  res.status(404).end();
+});
 
 // Vite middleware entegrasyonu (dev ortamı) ve statik dosya sunumu (prodüksiyon ortamı)
 if (process.env.NODE_ENV !== 'production') {

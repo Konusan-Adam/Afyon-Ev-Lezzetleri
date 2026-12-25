@@ -83,6 +83,10 @@ export async function veritabanindaVarsayilanAdresYap(
   musteriKimligi: string,
   adresKimligi: string
 ): Promise<boolean> {
+  const oncekiVarsayilanlar = geciciAdresDeposu.filter(
+    (a) => (a.kimlik || a.id) !== adresKimligi && a.varsayilan_mi
+  );
+
   geciciAdresDeposu.forEach((a) => {
     a.varsayilan_mi = a.kimlik === adresKimligi || a.id === adresKimligi;
   });
@@ -90,9 +94,15 @@ export async function veritabanindaVarsayilanAdresYap(
 
   if (canliFirebaseAktifMi()) {
     try {
-      await belgeKaydet('musteri_adresleri', adresKimligi, { varsayilan_mi: true });
+      await Promise.all([
+        ...oncekiVarsayilanlar
+          .map((a) => a.kimlik || a.id)
+          .filter((id): id is string => Boolean(id))
+          .map((id) => belgeKaydet('musteri_adresleri', id, { varsayilan_mi: false })),
+        belgeKaydet('musteri_adresleri', adresKimligi, { varsayilan_mi: true }),
+      ]);
     } catch (hata) {
-      console.warn('Firebase varsayılan adres güncelleme hatası:', hata);
+      console.warn('Varsayılan adres güncelleme hatası:', hata);
     }
   }
 
@@ -100,8 +110,6 @@ export async function veritabanindaVarsayilanAdresYap(
 }
 
 export async function veritabanindanAdresSil(adresKimligi: string): Promise<boolean> {
-  console.log('veritabanindanAdresSil çağrıldı, adresKimligi:', adresKimligi);
-
   // Yerel depodan temizle
   geciciAdresDeposu = geciciAdresDeposu.filter((a) => {
     const id = a.kimlik || a.id;
@@ -120,13 +128,12 @@ export async function veritabanindanAdresSil(adresKimligi: string): Promise<bool
     }
   } catch {}
 
-  // Firebase koleksiyonundan sil
+  // Veritabanı koleksiyonundan sil
   if (canliFirebaseAktifMi()) {
     try {
       await belgeSil('musteri_adresleri', adresKimligi);
-      console.log('Firebase adres silme başarılı');
     } catch (hata) {
-      console.error('Firebase adres silme hatası:', hata);
+      console.error('Adres silme hatası:', hata);
     }
   }
 

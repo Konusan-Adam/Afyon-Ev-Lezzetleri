@@ -7,6 +7,7 @@ export interface IstemciZamanDamgasiYaniti {
   tsaSaglayici: string;
   tsaTokenBase64: string;
   sunucuImzasi: string;
+  veritabaninaKaydedildi?: boolean;
 }
 
 export async function tarayiciSha256Hesapla(metin: string): Promise<string> {
@@ -31,19 +32,25 @@ export async function tarayiciSha256Hesapla(metin: string): Promise<string> {
 
 export async function sunucuZamanDamgasiAl(
   olayTuru: string,
-  veri: unknown
+  veri: unknown,
+  secenekler?: { kaydet?: boolean }
 ): Promise<IstemciZamanDamgasiYaniti> {
   const cihazBilgisi =
     typeof navigator !== 'undefined' ? navigator.userAgent.substring(0, 180) : '';
 
   const denetleyici = new AbortController();
-  const zamanAsimi = setTimeout(() => denetleyici.abort(), 4500);
+  const zamanAsimi = setTimeout(() => denetleyici.abort(), 8000);
 
   try {
     const yanit = await fetch('/api/zaman-damgasi/damgala', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ olayTuru, cihazBilgisi, veri }),
+      body: JSON.stringify({
+        olayTuru,
+        cihazBilgisi,
+        veri,
+        kaydet: Boolean(secenekler?.kaydet),
+      }),
       signal: denetleyici.signal,
     });
     clearTimeout(zamanAsimi);
@@ -60,6 +67,7 @@ export async function sunucuZamanDamgasiAl(
           tsaSaglayici: sonuc.tsaSaglayici || 'Sunucu SHA-256',
           tsaTokenBase64: sonuc.tsaTokenBase64 || '',
           sunucuImzasi: sonuc.sunucuImzasi || '',
+          veritabaninaKaydedildi: Boolean(sonuc.veritabaninaKaydedildi),
         };
       }
     }

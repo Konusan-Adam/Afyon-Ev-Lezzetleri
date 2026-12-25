@@ -23,7 +23,7 @@ interface SiparisOzetKartiOzellikleri {
   kuponBilgisi?: KuponHesaplamaSonucu | null;
   girilenKod?: string;
   onKodDegis?: (kod: string) => void;
-  onKuponUygula?: () => void;
+  onKuponUygula?: (kod?: string) => void;
   onKuponKaldir?: () => void;
   kuponHataMesaji?: string | null;
 }

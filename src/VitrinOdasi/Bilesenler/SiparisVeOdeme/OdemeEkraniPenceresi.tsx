@@ -191,6 +191,17 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     kuponKaldir,
   } = useKuponHesaplayici(toplamSepetTutari, aktifKullanici?.telefon || telefon);
 
+  useEffect(() => {
+    try {
+      const hazirKod = localStorage.getItem('afyon_hazir_kupon_kodu');
+      if (hazirKod) {
+        localStorage.removeItem('afyon_hazir_kupon_kodu');
+        setGirilenKod(hazirKod);
+        void kuponUygula(hazirKod);
+      }
+    } catch {}
+  }, []);
+
   // Telefon değiştiğinde misafir profilini sorgula ve otomatik doldur
   useEffect(() => {
     if (aktifKullanici) return;
@@ -260,15 +271,16 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     onKapat();
   };
 
-  const misafirTelGecerli = telefonGecerliMi(telefon).gecerli;
+  const gecerliMusteriTel = (aktifKullanici?.telefon || telefon).trim();
+  const musteriTelGecerli = telefonGecerliMi(gecerliMusteriTel).gecerli;
 
   const formGecerli = aktifKullanici
-    ? true
+    ? Boolean(musteriTelGecerli && (gelAlMi || seciliAdres))
     : gelAlMi
-    ? Boolean(adSoyad.trim().length > 0 && misafirTelGecerli)
+    ? Boolean(adSoyad.trim().length > 0 && musteriTelGecerli)
     : Boolean(
         adSoyad.trim().length > 0 &&
-        misafirTelGecerli &&
+        musteriTelGecerli &&
         acikAdres.trim().length > 0
       );
 
@@ -380,10 +392,16 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     }
 
     const musteriIsmi = aktifKullanici ? aktifKullanici.ad_soyad : adSoyad.trim();
-    const musteriTel = aktifKullanici ? (aktifKullanici.telefon || '0542 333 44 55') : telefon.trim();
+    const musteriTel = (aktifKullanici?.telefon || telefon).trim();
 
     if (!musteriIsmi) {
       setHataMesaji('Lütfen Ad ve Soyadınızı giriniz.');
+      return;
+    }
+
+    const telSonuc = telefonGecerliMi(musteriTel);
+    if (!telSonuc.gecerli) {
+      setHataMesaji(telSonuc.hata || 'Lütfen geçerli bir telefon numarası giriniz.');
       return;
     }
 
@@ -393,12 +411,6 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
         return;
       }
     } else {
-      const telSonuc = telefonGecerliMi(musteriTel);
-      if (!telSonuc.gecerli) {
-        setHataMesaji(telSonuc.hata || 'Lütfen geçerli bir telefon numarası giriniz.');
-        return;
-      }
-
       if (!gelAlMi && !acikAdres.trim()) {
         setHataMesaji('Lütfen teslimat yapılacak açık adresi yazınız.');
         return;
@@ -443,7 +455,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
     paytrOid?: string
   ) => {
     const musteriIsmi = aktifKullanici ? aktifKullanici.ad_soyad : adSoyad.trim();
-    const musteriTel = aktifKullanici ? (aktifKullanici.telefon || '0542 333 44 55') : telefon.trim();
+    const musteriTel = (aktifKullanici?.telefon || telefon).trim();
     setYukleniyor(true);
 
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -652,12 +664,28 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
                   onHaritaAdresSecimAc={adresSecimPenceresiAc}
                 />
               ) : (
-                <AdresSecimKarti
-                  seciliAdres={seciliAdres}
-                  gelAlMi={gelAlMi}
-                  seciliGelAlSubesi={gosterilecekGelAlSubesi}
-                  onAdresDegistir={gelAlMi ? (tekSubeGrubuSubesi ? undefined : gelAlPenceresiAc) : adresSecimPenceresiAc}
-                />
+                <>
+                  <AdresSecimKarti
+                    seciliAdres={seciliAdres}
+                    gelAlMi={gelAlMi}
+                    seciliGelAlSubesi={gosterilecekGelAlSubesi}
+                    onAdresDegistir={gelAlMi ? (tekSubeGrubuSubesi ? undefined : gelAlPenceresiAc) : adresSecimPenceresiAc}
+                  />
+                  {!telefonGecerliMi(aktifKullanici.telefon || '').gecerli && (
+                    <div className="bg-[#240C28] border border-amber-500/40 rounded-2xl p-3.5 space-y-1.5">
+                      <label className="block text-xs font-bold text-[#F5D28A]">
+                        Teslimat İletişim Telefonunuz
+                      </label>
+                      <input
+                        type="tel"
+                        value={telefon}
+                        onChange={(e) => setTelefon(e.target.value)}
+                        placeholder="05XX XXX XX XX"
+                        className="w-full bg-[#1A081D] border border-purple-900/60 rounded-xl px-3 py-2 text-xs text-white placeholder:text-purple-400/50 focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Teslimat Zamanı Seçimi */}
@@ -727,7 +755,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
                 kuponBilgisi={kuponBilgisi}
                 girilenKod={girilenKod}
                 onKodDegis={setGirilenKod}
-                onKuponUygula={() => kuponUygula(girilenKod)}
+                onKuponUygula={(ozelKod) => kuponUygula(ozelKod ?? girilenKod)}
                 onKuponKaldir={kuponKaldir}
                 kuponHataMesaji={kuponHata}
               />
@@ -767,7 +795,7 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
           kuponIndirimTutari={kuponBilgisi?.gecerli ? kuponBilgisi.indirimTutari : 0}
           musteri={{
             adSoyad: aktifKullanici ? aktifKullanici.ad_soyad : adSoyad.trim(),
-            telefon: aktifKullanici ? aktifKullanici.telefon || '05000000000' : telefon.trim(),
+            telefon: (aktifKullanici?.telefon || telefon).trim(),
             adres: hazirAdresMetni || 'Afyonkarahisar',
           }}
           onOdemeBasarili={async (paytrOid) => {

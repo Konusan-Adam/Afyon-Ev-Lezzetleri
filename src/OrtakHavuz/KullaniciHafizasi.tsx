@@ -56,6 +56,7 @@ interface KullaniciHafizaTipi {
     gida_kayit_onayli_mi?: boolean;
     belgeler?: any;
   }) => Promise<boolean>;
+  kullaniciProfiliniGuncelle: (guncel: Kullanici) => void;
   cikisYap: () => void;
 }
 
@@ -188,6 +189,11 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
     return false;
   };
 
+  const kullaniciProfiliniGuncelle = (guncel: Kullanici) => {
+    const temiz = kullaniciHassasAlanlariTemizle(guncel);
+    setAktifKullanici(temiz);
+  };
+
   const cikisYap = () => {
     setAktifKullanici(null);
     setGoruntulenenPanel('vitrin');
@@ -219,6 +225,7 @@ export const KullaniciSaglayici: React.FC<{ children: React.ReactNode }> = ({ ch
         googleIleGirisYap,
         googleKayitTamamla,
         kayitOl,
+        kullaniciProfiliniGuncelle,
         cikisYap,
       }}
     >

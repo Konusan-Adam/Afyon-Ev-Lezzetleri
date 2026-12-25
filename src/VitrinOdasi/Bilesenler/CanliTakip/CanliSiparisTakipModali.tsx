@@ -32,10 +32,21 @@ export const CanliSiparisTakipModali: React.FC<CanliSiparisTakipModaliProps> = (
     siparisAsamasi,
   });
   const [qrModaliAcik, setQrModaliAcik] = useState(false);
+  const [haritaTamEkran, setHaritaTamEkran] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#140616] border border-[#521E5C] w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-white">
+    <div
+      className={`fixed inset-0 z-50 flex bg-black/80 backdrop-blur-sm animate-fadeIn ${
+        haritaTamEkran ? 'items-stretch justify-stretch p-0' : 'items-end sm:items-center justify-center p-0 sm:p-4'
+      }`}
+    >
+      <div
+        className={`bg-[#140616] border-[#521E5C] w-full flex flex-col shadow-2xl overflow-hidden text-white ${
+          haritaTamEkran
+            ? 'h-[100dvh] max-w-none rounded-none border-0'
+            : 'border max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh]'
+        }`}
+      >
         
         {/* Üst Başlık */}
         <div className="px-5 py-4 border-b border-[#3E1646] flex items-center justify-between bg-[#1C0821]">
@@ -78,14 +89,24 @@ export const CanliSiparisTakipModali: React.FC<CanliSiparisTakipModaliProps> = (
         </div>
 
         {/* Gövde */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          <SiparisDurumCizgisi
-            adimIndeksi={adim}
-            tamamlandiMi={bilgi.tamamlandi_mi}
-            kapidaMi={bilgi.kapida_mi}
+        <div
+          className={`flex-1 flex flex-col ${
+            haritaTamEkran ? 'overflow-hidden p-0 gap-0' : 'overflow-y-auto p-4 space-y-4'
+          }`}
+        >
+          {!haritaTamEkran && (
+            <SiparisDurumCizgisi
+              adimIndeksi={adim}
+              tamamlandiMi={bilgi.tamamlandi_mi}
+              kapidaMi={bilgi.kapida_mi}
+            />
+          )}
+          <CanliKuryeHaritasi
+            bilgi={bilgi}
+            tamEkran={haritaTamEkran}
+            onTamEkranDegistir={setHaritaTamEkran}
           />
-          <CanliKuryeHaritasi bilgi={bilgi} />
-          <KuryeKarti bilgi={bilgi} />
+          {!haritaTamEkran && <KuryeKarti bilgi={bilgi} />}
         </div>
       </div>
 

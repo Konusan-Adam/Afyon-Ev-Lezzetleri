@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, X, UtensilsCrossed, ArrowRight, ShieldCheck, Zap, ArrowLeft } from 'lucide-react';
+import { ShoppingBag, X, UtensilsCrossed, ArrowRight, Zap, ArrowLeft, Sparkles, Check } from 'lucide-react';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { MutfakSepetGrubu } from '@/src/MalzemeCekmeceleri/Sepet/sepetGruplayici';
 import { MutfakSepetKarti } from '@/src/VitrinOdasi/Bilesenler';
@@ -9,6 +9,7 @@ import { teslimatHafizasiKullan } from '@/src/OrtakHavuz';
 import { KuryeUcretBilgiKarti } from '@/src/VitrinOdasi/Bilesenler';
 import { mutfakMolaDurumuGetir } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
 import { calismaSaatiDurumuHesapla } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/calismaSaatiKontrolu';
+import { useAdminKuponu } from '@/src/MalzemeCekmeceleri/useAdminKuponu';
 
 export const CokluSepetVitrini: React.FC = () => {
   const {
@@ -23,7 +24,15 @@ export const CokluSepetVitrini: React.FC = () => {
   } = sepetHafizasiKullan();
 
   const { teslimatTipi, seciliAdres } = teslimatHafizasiKullan();
+  const { kupon: adminKupon } = useAdminKuponu();
   const [topluOdemeAcik, setTopluOdemeAcik] = useState<boolean>(false);
+  const [kuponHazirlandi, setKuponHazirlandi] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('afyon_hazir_kupon_kodu'));
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (!sepetPaneliAcik) return;
@@ -142,6 +151,37 @@ export const CokluSepetVitrini: React.FC = () => {
                     sepetToplamTutari={toplamSepetTutari}
                     teslimatMahallesi={seciliAdres?.mahalle}
                   />
+                )}
+
+                {adminKupon.aktif && adminKupon.kod && (
+                  <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-bold text-[#F5D28A]">
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="truncate">{adminKupon.kod}</span>
+                      </div>
+                      <p className="text-[11px] text-purple-200/80 truncate mt-0.5">
+                        {adminKupon.baslik} (Min. {adminKupon.minSepetTutari} ₺)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          localStorage.setItem('afyon_hazir_kupon_kodu', adminKupon.kod);
+                          setKuponHazirlandi(true);
+                        } catch {}
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-colors ${
+                        kuponHazirlandi
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-amber-500 hover:bg-amber-400 text-[#180A1F]'
+                      }`}
+                    >
+                      {kuponHazirlandi && <Check className="w-3.5 h-3.5" />}
+                      <span>{kuponHazirlandi ? 'Ödemede Uygulanacak' : 'Kuponu Kullan'}</span>
+                    </button>
+                  </div>
                 )}
               </>
             )}

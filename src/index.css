@@ -99,3 +99,27 @@ html.acik-tema h4:not([class*="text-amber"]) {
 ::-webkit-scrollbar-thumb:hover {
   background: #8B1E10;
 }
+
+/* Leaflet Harita Görünüm Koruması */
+.leaflet-container {
+  position: relative !important;
+  overflow: hidden !important;
+  background: #e5e7eb !important;
+  isolation: isolate;
+}
+
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  mix-blend-mode: normal !important;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #334155 !important;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: #0369a1 !important;
+}
+

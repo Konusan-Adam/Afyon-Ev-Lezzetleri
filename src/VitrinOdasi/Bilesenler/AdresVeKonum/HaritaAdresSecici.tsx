@@ -5,6 +5,12 @@ import 'leaflet/dist/leaflet.css';
 import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { koordinattanAdresBul } from '@/src/MalzemeCekmeceleri/AdresVeKonum/koordinattanAdresBul';
 
+import {
+  haritaSokakKatmaniOlustur,
+  haritaUyduKatmaniOlustur,
+} from '@/src/MalzemeCekmeceleri/CanliTakip/HaritaKatmanYardimcisi';
+import { Globe, Map as MapIcon } from 'lucide-react';
+
 export interface AfyonIlcesi {
   ad: string;
   aktif: boolean;
@@ -37,7 +43,12 @@ export const HaritaAdresSecici: React.FC = () => {
 
   const haritaKutusuRef = useRef<HTMLDivElement>(null);
   const haritaRef = useRef<L.Map | null>(null);
+  const katmanRef = useRef<L.TileLayer | null>(null);
+  const aktifKatmanImzasiRef = useRef<string>('');
   const isaretciRef = useRef<L.Marker | null>(null);
+
+  const [uyduModuMu, setUyduModuMu] = useState<boolean>(false);
+  const [yedekHaritaKullan, setYedekHaritaKullan] = useState<boolean>(false);
 
   // Form durumları (Afyonkarahisar Varsayılan Koordinatları: 38.7569, 30.5387)
   const [enlem, setEnlem] = useState<number>(38.7569);
@@ -72,15 +83,20 @@ export const HaritaAdresSecici: React.FC = () => {
   useEffect(() => {
     if (!haritaPenceresiAcik || !haritaKutusuRef.current) return;
 
+    const kutu = haritaKutusuRef.current;
+    let boyutYenileZamanlayici: ReturnType<typeof setTimeout> | null = null;
+    let boyutGozlemci: ResizeObserver | null = null;
+
     if (!haritaRef.current) {
-      // Afyonkarahisar merkezli Leaflet haritası oluştur
-      const harita = L.map(haritaKutusuRef.current).setView([38.7569, 30.5387], 14);
+      const harita = L.map(kutu, {
+        fadeAnimation: false,
+      }).setView([38.7569, 30.5387], 14);
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap katmanları',
-      }).addTo(harita);
+      katmanRef.current = haritaSokakKatmaniOlustur(harita, false, () => {
+        setYedekHaritaKullan(true);
+      });
+      aktifKatmanImzasiRef.current = 'sokak_esri';
 
-      // Özel Kırmızı Konum İğnesi
       const ozelOge = L.divIcon({
         className: 'custom-map-pin',
         html: `<div style="background-color: #6D237A; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #DDAF53; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>`,
@@ -123,7 +139,6 @@ export const HaritaAdresSecici: React.FC = () => {
         } catch {}
       };
 
-      // İlk açılışta harita merkezinin adresini otomatik doldur
       konumuGuncelle(38.7569, 30.5387);
 
       isaretci.on('dragend', () => {
@@ -136,17 +151,59 @@ export const HaritaAdresSecici: React.FC = () => {
         konumuGuncelle(e.latlng.lat, e.latlng.lng);
       });
 
+      boyutGozlemci =
+        typeof ResizeObserver !== 'undefined'
+          ? new ResizeObserver(() => {
+              harita.invalidateSize({ animate: false, pan: false });
+            })
+          : null;
+      boyutGozlemci?.observe(kutu);
+
+      boyutYenileZamanlayici = setTimeout(() => {
+        harita.invalidateSize({ animate: false, pan: false });
+        katmanRef.current?.redraw();
+      }, 120);
+
       haritaRef.current = harita;
       isaretciRef.current = isaretci;
     }
 
     return () => {
+      if (boyutYenileZamanlayici) clearTimeout(boyutYenileZamanlayici);
+      boyutGozlemci?.disconnect();
       if (haritaRef.current) {
         haritaRef.current.remove();
         haritaRef.current = null;
+        katmanRef.current = null;
+        aktifKatmanImzasiRef.current = '';
       }
     };
   }, [haritaPenceresiAcik]);
+
+  useEffect(() => {
+    const harita = haritaRef.current;
+    if (!harita) return;
+
+    const hedefImza = uyduModuMu
+      ? 'uydu'
+      : yedekHaritaKullan
+        ? 'sokak_osm'
+        : 'sokak_esri';
+    if (aktifKatmanImzasiRef.current === hedefImza) return;
+
+    if (katmanRef.current) {
+      harita.removeLayer(katmanRef.current);
+    }
+
+    katmanRef.current = uyduModuMu
+      ? haritaUyduKatmaniOlustur(harita)
+      : haritaSokakKatmaniOlustur(harita, yedekHaritaKullan, () => {
+          setYedekHaritaKullan(true);
+        });
+
+    aktifKatmanImzasiRef.current = hedefImza;
+    harita.invalidateSize({ animate: false, pan: false });
+  }, [uyduModuMu, yedekHaritaKullan]);
 
   if (!haritaPenceresiAcik) return null;
 
@@ -187,11 +244,36 @@ export const HaritaAdresSecici: React.FC = () => {
       <div className="bg-[#180A1F] border border-[#521E5C] text-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]">
         
         {/* Sol Taraf: İnteraktif Harita */}
-        <div className="w-full md:w-1/2 h-64 md:h-auto min-h-[300px] relative bg-[#130713]">
-          <div ref={haritaKutusuRef} className="w-full h-full z-0" />
-          <div className="absolute top-3 left-3 z-10 bg-[#1A0A1D]/90 border border-[#521E5C] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#DDAF53] flex items-center gap-1.5 shadow-md">
-            <Compass className="w-4 h-4 text-[#DDAF53]" />
-            <span>Pini Afyon Üzerinde Sürükleyin</span>
+        <div className="w-full md:w-1/2 h-64 md:h-auto min-h-[300px] relative overflow-hidden isolate bg-[#E5E7EB]">
+          <div ref={haritaKutusuRef} className="w-full h-full z-0 overflow-hidden bg-[#E5E7EB]" />
+          <div className="absolute top-3 left-12 right-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
+            <div className="bg-[#1A0A1D]/90 border border-[#521E5C] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-[#DDAF53] flex items-center gap-1.5 shadow-md pointer-events-auto">
+              <Compass className="w-3.5 h-3.5 text-[#DDAF53] shrink-0" />
+              <span className="truncate">Pini Sürükleyin</span>
+            </div>
+            <div className="flex items-center gap-1.5 pointer-events-auto">
+              <button
+                type="button"
+                onClick={afyonMerkezeDon}
+                className="bg-[#1A0A1D]/90 hover:bg-[#2E1136] border border-[#521E5C] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-white flex items-center gap-1 shadow-md cursor-pointer"
+                title="Afyon Merkez'e Odaklan"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-[#DDAF53]" />
+                <span>Merkez</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setUyduModuMu((onceki) => !onceki)}
+                className={`border px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 shadow-md cursor-pointer ${
+                  uyduModuMu
+                    ? 'bg-[#DDAF53] text-[#180A1F] border-[#DDAF53]'
+                    : 'bg-[#1A0A1D]/90 hover:bg-[#2E1136] text-white border-[#521E5C]'
+                }`}
+              >
+                {uyduModuMu ? <MapIcon className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5 text-[#DDAF53]" />}
+                <span>{uyduModuMu ? 'Sokak' : 'Uydu'}</span>
+              </button>
+            </div>
           </div>
         </div>
 

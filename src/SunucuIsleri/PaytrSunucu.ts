@@ -63,16 +63,21 @@ router.post('/paytr/token', async (req, res) => {
     return res.json({ basarili: true, demoMod: true, merchantOid, tutarKurus });
   }
 
+  const temizTelefon = String(musteri.telefon || '').trim();
+  if (!temizTelefon) {
+    return res.status(400).json({ basarili: false, hata: 'Ödeme işlemi için geçerli bir müşteri telefon numarası gereklidir.' });
+  }
+
   try {
     const appUrl = uygulamaUrlAl(req);
     const sonuc = await paytrGetTokenCagir({
       merchantOid,
       userIp: istemciIpAl(req),
-      email: String(musteri.eposta || 'musteri@afyonevlezzetleri.com'),
+      email: String(musteri.eposta || 'bilgi@afyonevlezzetleri.com.tr'),
       tutarKurus,
       adSoyad: String(musteri.adSoyad || 'Misafir Müşteri'),
       adres: String(musteri.adres || 'Afyonkarahisar'),
-      telefon: String(musteri.telefon || '05000000000'),
+      telefon: temizTelefon,
       sepet,
       testModu: Boolean(ayarlar?.testModu ?? true),
       taksitAktif: Boolean(ayarlar?.taksitAktif ?? false),

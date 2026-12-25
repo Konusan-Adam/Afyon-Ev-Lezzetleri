@@ -53,24 +53,49 @@ function istekBasliklariOlustur(metot: 'GET' | 'POST'): Record<string, string> |
 async function dogrudanPhpIstekGonder(
   metot: 'GET' | 'POST',
   sorguMetni: string,
-  govde?: string
+  govde?: string,
+  zamanAsimiMs?: number
 ): Promise<Response> {
   const hamAdres = phpApiAdresiAl();
   const apiAdresi = hamAdres && hamAdres.startsWith('http')
     ? hamAdres
     : VARSAYILAN_PHP_API_ADRESI;
 
-  return fetch(`${apiAdresi}?${sorguMetni}`, {
-    method: metot,
-    headers: istekBasliklariOlustur(metot),
-    body: govde,
-    cache: 'no-store',
-  });
+  const aktifZamanAsimi =
+    typeof zamanAsimiMs === 'number' && zamanAsimiMs > 0
+      ? zamanAsimiMs
+      : typeof window === 'undefined'
+        ? 10000
+        : 0;
+
+  if (aktifZamanAsimi <= 0) {
+    return fetch(`${apiAdresi}?${sorguMetni}`, {
+      method: metot,
+      headers: istekBasliklariOlustur(metot),
+      body: govde,
+      cache: 'no-store',
+    });
+  }
+
+  const denetleyici = new AbortController();
+  const zamanlayici = setTimeout(() => denetleyici.abort(), aktifZamanAsimi);
+  try {
+    return await fetch(`${apiAdresi}?${sorguMetni}`, {
+      method: metot,
+      headers: istekBasliklariOlustur(metot),
+      body: govde,
+      cache: 'no-store',
+      signal: denetleyici.signal,
+    });
+  } finally {
+    clearTimeout(zamanlayici);
+  }
 }
 
 export async function phpGetIstegi<T = unknown>(
   islem: string,
-  parametreler: Record<string, string | number> = {}
+  parametreler: Record<string, string | number> = {},
+  secenekler?: { zamanAsimiMs?: number }
 ): Promise<PhpApiYaniti<T>> {
   const arama = new URLSearchParams({ islem });
   for (const [k, v] of Object.entries(parametreler)) {
@@ -78,13 +103,19 @@ export async function phpGetIstegi<T = unknown>(
   }
   arama.set('_t', String(Date.now()));
 
-  const yanit = await dogrudanPhpIstekGonder('GET', arama.toString());
+  const yanit = await dogrudanPhpIstekGonder(
+    'GET',
+    arama.toString(),
+    undefined,
+    secenekler?.zamanAsimiMs
+  );
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 
 export async function phpPostIstegi<T = unknown>(
   islem: string,
-  govde: Record<string, unknown>
+  govde: Record<string, unknown>,
+  secenekler?: { zamanAsimiMs?: number }
 ): Promise<PhpApiYaniti<T>> {
   const temizGovde = tanimsizAlanlariTemizle(govde);
   const arama = new URLSearchParams({ islem });
@@ -94,7 +125,12 @@ export async function phpPostIstegi<T = unknown>(
   if (typeof temizGovde.belge_id === 'string' && temizGovde.belge_id) {
     arama.set('belge_id', temizGovde.belge_id);
   }
-  const yanit = await dogrudanPhpIstekGonder('POST', arama.toString(), JSON.stringify(temizGovde));
+  const yanit = await dogrudanPhpIstekGonder(
+    'POST',
+    arama.toString(),
+    JSON.stringify(temizGovde),
+    secenekler?.zamanAsimiMs
+  );
   return (await yanit.json()) as PhpApiYaniti<T>;
 }
 

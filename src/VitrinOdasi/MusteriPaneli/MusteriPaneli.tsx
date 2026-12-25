@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, MapPin, Heart, Clock, CheckCircle, UtensilsCrossed } from 'lucide-react';
+import { ShoppingBag, MapPin, Heart, Clock, CheckCircle, UtensilsCrossed, User } from 'lucide-react';
 import { kullaniciHafizasiKullan } from '@/src/OrtakHavuz/KullaniciHafizasi';
+import { teslimatHafizasiKullan } from '@/src/OrtakHavuz/TeslimatHafizasi';
 import { sepetHafizasiKullan } from '@/src/OrtakHavuz/SepetHafizasi';
 import { favoriHafizasiKullan } from '@/src/OrtakHavuz/FavoriHafizasi';
 import { useMutfaklar } from '@/src/MalzemeCekmeceleri/MutfakCekmecesi';
 import { useMusteriSiparisleri } from '@/src/MalzemeCekmeceleri/useMusteriSiparisleri';
 import { useMusteriTopluTalepleri } from '@/src/MalzemeCekmeceleri/TopluSiparis';
-import { siparisAktifMi, siparisIptalMi } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
+import { siparisAktifMi, siparisIptalMi, siparisTamamlandiMi } from '@/src/MalzemeCekmeceleri/SiparisVeOdeme/siparisDurumYardimcisi';
 import { veritabanindanAdresleriGetir } from '@/src/MalzemeCekmeceleri/AdresVeKonum/adresIslemleri';
 import { MusteriAdresi } from '@/src/veritabani/VeriTipleri';
 import { DegerlendirmePenceresi } from '../Bilesenler/Degerlendirme/DegerlendirmePenceresi';
@@ -20,17 +21,23 @@ import { FavorilerimSekmesi } from './FavorilerimSekmesi';
 import { MutfakIptalBildirimModal } from './MutfakIptalBildirimModal';
 import { TopluSiparisModali, TopluTaleplerimListesi } from '../Bilesenler/TopluSiparis';
 import { canliDegerlendirmeleriCek } from '@/src/MalzemeCekmeceleri/Degerlendirme/degerlendirmeDeposu';
+import { ProfilimSekmesi } from './ProfilimSekmesi';
+import {
+  GecmisSiparisFiltreCubugu,
+  type GecmisSiparisFiltresi,
+} from './GecmisSiparisFiltreCubugu';
 
 export const MusteriPaneli: React.FC = () => {
-  const { aktifKullanici, panelDegistir, cikisYap } = kullaniciHafizasiKullan();
+  const { aktifKullanici, panelDegistir, kullaniciProfiliniGuncelle, cikisYap } = kullaniciHafizasiKullan();
+  const { adresListesi } = teslimatHafizasiKullan();
   const { mutfaklar } = useMutfaklar();
   const { sepeteEkle, sepetPaneliAc, subelerListesi } = sepetHafizasiKullan();
   const { toplamFavoriSayisi } = favoriHafizasiKullan();
 
-  const [aktifSekme, setAktifSekme] = useState<'aktif_siparisler' | 'toplu_taleplerim' | 'gecmis_siparisler' | 'adresler' | 'favoriler'>(() => {
+  const [aktifSekme, setAktifSekme] = useState<'aktif_siparisler' | 'toplu_taleplerim' | 'gecmis_siparisler' | 'adresler' | 'favoriler' | 'profil'>(() => {
     if (typeof window !== 'undefined') {
       const kayitli = localStorage.getItem('afyon_musteri_paneli_sekme');
-      if (kayitli === 'favoriler' || kayitli === 'adresler' || kayitli === 'gecmis_siparisler' || kayitli === 'toplu_taleplerim') {
+      if (kayitli === 'favoriler' || kayitli === 'adresler' || kayitli === 'gecmis_siparisler' || kayitli === 'toplu_taleplerim' || kayitli === 'profil') {
         localStorage.removeItem('afyon_musteri_paneli_sekme');
         return kayitli;
       }
@@ -39,6 +46,8 @@ export const MusteriPaneli: React.FC = () => {
   });
 
   const [topluTalepModaliAcik, setTopluTalepModaliAcik] = useState<boolean>(false);
+  const [gecmisArama, setGecmisArama] = useState<string>('');
+  const [gecmisFiltre, setGecmisFiltre] = useState<GecmisSiparisFiltresi>('tumu');
 
   const [iptalEdilecekSiparis, setIptalEdilecekSiparis] = useState<IptalTetiklemeBilgisi | null>(null);
   const [takipEdilecekSiparisKodu, setTakipEdilecekSiparisKodu] = useState<string | null>(null);
@@ -48,6 +57,9 @@ export const MusteriPaneli: React.FC = () => {
     siparisKodu: string;
     mutfakId: string;
     mutfakAdi: string;
+    subeId?: string;
+    subeAdi?: string;
+    gelAlSubeMi?: boolean;
     yemekler: string[];
   } | null>(null);
 
@@ -97,9 +109,24 @@ export const MusteriPaneli: React.FC = () => {
     }
   }, [siparisler]);
 
+  const guncelAdresler = adresListesi.length > 0 ? adresListesi : kayitliAdresler;
   const aktifSiparisler = siparisler.filter((s) => siparisAktifMi(s.durum));
   const gecmisSiparisler = siparisler.filter((s) => !siparisAktifMi(s.durum));
-  const gosterilenSiparisler = aktifSekme === 'gecmis_siparisler' ? gecmisSiparisler : aktifSiparisler;
+  const filtrelenmisGecmisSiparisler = gecmisSiparisler.filter((s) => {
+    if (gecmisFiltre === 'teslim' && !siparisTamamlandiMi(s.durum)) return false;
+    if (gecmisFiltre === 'iptal' && !siparisIptalMi(s.durum)) return false;
+    const sorgu = gecmisArama.trim().toLowerCase();
+    if (!sorgu) return true;
+    const kod = (s.siparis_kodu || s.id || '').toLowerCase();
+    const mutfakAd = (s.sube_adi || s.mutfak_adi || '').toLowerCase();
+    const urunMetni = (s.elemanlar || [])
+      .map((e: { yemek_baslik?: string; baslik?: string }) => e.yemek_baslik || e.baslik || '')
+      .join(' ')
+      .toLowerCase();
+    return kod.includes(sorgu) || mutfakAd.includes(sorgu) || urunMetni.includes(sorgu);
+  });
+  const gosterilenSiparisler =
+    aktifSekme === 'gecmis_siparisler' ? filtrelenmisGecmisSiparisler : aktifSiparisler;
 
   const qrSeciliSiparis = qrGosterilecekSiparisKodu
     ? siparisler.find((s) => (s.siparis_kodu || s.id || s.siparisKodu) === qrGosterilecekSiparisKodu)
@@ -196,17 +223,44 @@ export const MusteriPaneli: React.FC = () => {
               </span>
             )}
           </button>
+
+          {/* 5. Bilgilerim (Giriş yapmış müşteri) */}
+          {aktifKullanici && (
+            <button
+              type="button"
+              onClick={() => setAktifSekme('profil')}
+              className={sekmeButonSinifi(aktifSekme === 'profil')}
+            >
+              <User className="w-4 h-4 text-amber-400" />
+              <span>Bilgilerim</span>
+            </button>
+          )}
         </div>
 
         {/* Sipariş Listesi (Aktif veya Geçmiş) */}
         {(aktifSekme === 'aktif_siparisler' || aktifSekme === 'gecmis_siparisler') && (
           <div className="space-y-4">
+            {aktifSekme === 'gecmis_siparisler' && gecmisSiparisler.length > 0 && (
+              <GecmisSiparisFiltreCubugu
+                aramaMetni={gecmisArama}
+                onAramaDegis={setGecmisArama}
+                durumFiltresi={gecmisFiltre}
+                onFiltreDegis={setGecmisFiltre}
+                sayilar={{
+                  tumu: gecmisSiparisler.length,
+                  teslim: gecmisSiparisler.filter((s) => siparisTamamlandiMi(s.durum)).length,
+                  iptal: gecmisSiparisler.filter((s) => siparisIptalMi(s.durum)).length,
+                }}
+              />
+            )}
             {gosterilenSiparisler.length === 0 ? (
               <div className="py-12 text-center text-gray-400 text-xs bg-[#180A1F] rounded-2xl border border-purple-900/40">
                 <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-amber-400 opacity-50" />
                 <p>
                   {aktifSekme === 'aktif_siparisler'
                     ? 'Şu an devam eden aktif siparişiniz bulunmuyor.'
+                    : gecmisSiparisler.length > 0
+                    ? 'Arama veya filtreye uygun sipariş bulunamadı.'
                     : 'Geçmişte tamamlanmış veya iptal edilmiş siparişiniz bulunmuyor.'}
                 </p>
               </div>
@@ -265,8 +319,14 @@ export const MusteriPaneli: React.FC = () => {
           </div>
         )}
 
-        {aktifSekme === 'adresler' && <AdreslerimSekmesi kayitliAdresler={kayitliAdresler} />}
+        {aktifSekme === 'adresler' && <AdreslerimSekmesi kayitliAdresler={guncelAdresler} />}
         {aktifSekme === 'favoriler' && <FavorilerimSekmesi />}
+        {aktifSekme === 'profil' && aktifKullanici && (
+          <ProfilimSekmesi
+            aktifKullanici={aktifKullanici}
+            onKullaniciGuncelle={kullaniciProfiliniGuncelle}
+          />
+        )}
       </main>
 
       <TopluSiparisModali
@@ -286,7 +346,7 @@ export const MusteriPaneli: React.FC = () => {
             siparisDurumu={takipSeciliSiparis?.durum}
             siparisAsamasi={takipSeciliSiparis?.asama}
             musteriKoordinat={(() => {
-              const adr = kayitliAdresler.find((a) => a.varsayilan_mi) || kayitliAdresler[0];
+              const adr = guncelAdresler.find((a) => a.varsayilan_mi) || guncelAdresler[0];
               return adr && adr.enlem && adr.boylam
                 ? { enlem: Number(adr.enlem), boylam: Number(adr.boylam) }
                 : undefined;
@@ -319,6 +379,9 @@ export const MusteriPaneli: React.FC = () => {
           siparisKodu={degerlendirilecekSiparis.siparisKodu}
           mutfakId={degerlendirilecekSiparis.mutfakId}
           mutfakAdi={degerlendirilecekSiparis.mutfakAdi}
+          subeId={degerlendirilecekSiparis.subeId}
+          subeAdi={degerlendirilecekSiparis.subeAdi}
+          gelAlSubeMi={degerlendirilecekSiparis.gelAlSubeMi}
           musteriAdi={aktifKullanici?.ad_soyad || sonMisafirAd || 'Misafir Müşteri'}
           yemekler={degerlendirilecekSiparis.yemekler}
           onKapat={() => setDegerlendirilecekSiparis(null)}

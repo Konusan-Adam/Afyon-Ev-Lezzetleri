@@ -213,7 +213,6 @@ export const TeslimatSaglayici: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const adresSil = async (adresKimligi: string): Promise<boolean> => {
-    console.log('adresSil çağrıldı, adresKimligi:', adresKimligi);
     // UI'dan hemen düşür
     setAdresListesi((onceki) => onceki.filter((a) => (a.kimlik || a.id) !== adresKimligi));
     if (seciliAdres?.kimlik === adresKimligi || seciliAdres?.id === adresKimligi) {

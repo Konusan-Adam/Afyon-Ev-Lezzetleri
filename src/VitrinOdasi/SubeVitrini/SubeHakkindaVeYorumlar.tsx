@@ -49,7 +49,7 @@ export const SubeHakkindaVeYorumlar: React.FC<SubeHakkindaVeYorumlarProps> = ({ 
         </div>
 
         {/* Gerçek Yorum Listesi */}
-        <MutfakYorumListesi mutfakId={subeId} />
+        <MutfakYorumListesi mutfakId="" subeId={subeId} />
       </section>
     </div>
   );

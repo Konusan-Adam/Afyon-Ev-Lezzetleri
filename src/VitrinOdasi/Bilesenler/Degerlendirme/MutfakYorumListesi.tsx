@@ -11,15 +11,21 @@ import { tarihSaatFormatla } from '@/src/MalzemeCekmeceleri/Ortak/tarihFormatlay
 
 interface MutfakYorumListesiOzellikleri {
   mutfakId: string;
+  subeId?: string;
 }
 
-export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mutfakId }) => {
+export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({
+  mutfakId,
+  subeId,
+}) => {
   const [yorumlar, setYorumlar] = useState<SiparisDegerlendirmesi[]>(() =>
-    mutfakDegerlendirmeleriniGetir(mutfakId).filter((y) => y.onayli_mi !== false)
+    mutfakDegerlendirmeleriniGetir(mutfakId, subeId).filter((y) => y.onayli_mi !== false)
   );
 
   useEffect(() => {
-    const yerelListe = mutfakDegerlendirmeleriniGetir(mutfakId).filter((y) => y.onayli_mi !== false);
+    const yerelListe = mutfakDegerlendirmeleriniGetir(mutfakId, subeId).filter(
+      (y) => y.onayli_mi !== false
+    );
     setYorumlar(yerelListe);
 
     if (!canliFirebaseAktifMi()) return;
@@ -27,23 +33,36 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
     const listeyiIsle = (veriler: any[]) => {
       const canliListe = (veriler || [])
         .map(firestoreDegerlendirmeDonustur)
-        .filter((d) => (!d.mutfak_id || d.mutfak_id === mutfakId || mutfakId === 'tumu') && d.onayli_mi !== false)
+        .filter((d) => {
+          if (d.onayli_mi === false) return false;
+          if (subeId) {
+            return d.sube_id === subeId || (d.tur === 'sube' && d.mutfak_id === subeId);
+          }
+          if (mutfakId === 'tumu') return true;
+          return d.tur !== 'sube' && (d.mutfak_id === mutfakId || (!d.mutfak_id && !d.sube_id));
+        })
         .sort((a, b) => (b.tarih || '').localeCompare(a.tarih || ''));
 
       setYorumlar(canliListe);
     };
+
+    if (subeId) {
+      return koleksiyonuFiltreliDinle<any>('degerlendirmeler', 'sube_id', subeId, listeyiIsle, 20);
+    }
 
     if (mutfakId && mutfakId !== 'tumu') {
       return koleksiyonuFiltreliDinle<any>('degerlendirmeler', 'mutfak_id', mutfakId, listeyiIsle, 20);
     }
 
     return ortakKoleksiyonDinle<any>('degerlendirmeler', listeyiIsle, 20);
-  }, [mutfakId]);
+  }, [mutfakId, subeId]);
 
   if (yorumlar.length === 0) {
     return (
       <div className="bg-[#1A0A1D] rounded-xl p-4 text-center text-xs text-purple-300/70 border border-purple-950">
-        Bu mutfak için henüz değerlendirme yapılmamış. İlk siparişi verip lezzeti puanlayın!
+        {subeId
+          ? 'Bu şube için henüz onaylı değerlendirme bulunmuyor. İlk gel-al siparişinizi verip lezzeti ve hijyeni puanlayın!'
+          : 'Bu mutfak için henüz değerlendirme yapılmamış. İlk siparişi verip lezzeti puanlayın!'}
       </div>
     );
   }
@@ -53,6 +72,8 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
       {yorumlar.map((yorum, index) => {
         const gosterilecekPuan = Number(yorum.puan ?? yorum.lezzet_puani) || 5;
         const gosterilecekYorum = yorum.yorum || yorum.yorum_metni;
+        const hijyenPuani = Number(yorum.hijyen_puani) || 0;
+        const kuryePuani = Number(yorum.kurye_puani) || 0;
 
         return (
           <div key={`${yorum.kimlik}-${index}`} className="bg-[#1A0A1D] rounded-xl p-3.5 border border-purple-950/80 space-y-2">
@@ -66,9 +87,9 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
               <span className="text-[10px] text-purple-400 shrink-0">{tarihSaatFormatla(yorum.tarih)}</span>
             </div>
 
-            <div className="flex items-center gap-4 text-[11px]">
+            <div className="flex items-center gap-4 text-[11px] flex-wrap">
               <div className="flex items-center gap-1 text-amber-400">
-                <span className="text-gray-400 text-[10px]">Puan:</span>
+                <span className="text-gray-400 text-[10px]">Lezzet:</span>
                 <div className="flex">
                   {[...Array(5)].map((_, i) => (
                     <Star
@@ -81,10 +102,17 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
                 </div>
               </div>
 
-              {yorum.kurye_puani > 0 && (
+              {hijyenPuani > 0 && (
+                <div className="flex items-center gap-1 text-emerald-300">
+                  <span className="text-gray-400 text-[10px]">Hijyen:</span>
+                  <span className="font-bold text-emerald-400">{hijyenPuani}/5</span>
+                </div>
+              )}
+
+              {kuryePuani > 0 && (
                 <div className="flex items-center gap-1 text-purple-300">
                   <span className="text-gray-400 text-[10px]">Kurye/Hız:</span>
-                  <span className="font-bold text-[#DDAF53]">{yorum.kurye_puani}/5</span>
+                  <span className="font-bold text-[#DDAF53]">{kuryePuani}/5</span>
                 </div>
               )}
             </div>
@@ -100,7 +128,7 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({ mu
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300">
                     <Store className="w-3 h-3" />
-                    Mutfak Cevabı
+                    {yorum.tur === 'sube' ? 'Şube Cevabı' : 'Mutfak Cevabı'}
                   </span>
                   {yorum.cevap_tarihi && (
                     <span className="text-[10px] text-purple-300/70">

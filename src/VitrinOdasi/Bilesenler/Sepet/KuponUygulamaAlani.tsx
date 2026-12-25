@@ -1,11 +1,12 @@
 import React from 'react';
-import { Tag, Check, X, AlertCircle } from 'lucide-react';
+import { Tag, Check, X, AlertCircle, Sparkles } from 'lucide-react';
 import { KuponHesaplamaSonucu } from '@/src/MalzemeCekmeceleri/useKuponHesaplayici';
+import { useAdminKuponu } from '@/src/MalzemeCekmeceleri/useAdminKuponu';
 
 interface Props {
   girilenKod: string;
   onKodDegis: (kod: string) => void;
-  onUygula: () => void;
+  onUygula: (kod?: string) => void;
   onKaldir: () => void;
   kuponBilgisi: KuponHesaplamaSonucu | null;
   hataMesaji: string | null;
@@ -19,6 +20,8 @@ export const KuponUygulamaAlani: React.FC<Props> = ({
   kuponBilgisi,
   hataMesaji,
 }) => {
+  const { kupon: adminKupon } = useAdminKuponu();
+
   if (kuponBilgisi?.gecerli) {
     return (
       <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-2.5 flex items-center justify-between text-xs">
@@ -46,7 +49,28 @@ export const KuponUygulamaAlani: React.FC<Props> = ({
   }
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
+      {adminKupon.aktif && adminKupon.kod && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0 text-amber-200">
+            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="truncate">
+              <strong>{adminKupon.kod}</strong> • {adminKupon.baslik}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onKodDegis(adminKupon.kod);
+              onUygula(adminKupon.kod);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#180A1F] font-bold text-[10px] shrink-0 cursor-pointer transition-colors"
+          >
+            Tek Tıkla Uygula
+          </button>
+        </div>
+      )}
+
       <div className="flex items-center gap-1.5">
         <div className="relative flex-1">
           <Tag className="w-3.5 h-3.5 text-purple-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -60,7 +84,7 @@ export const KuponUygulamaAlani: React.FC<Props> = ({
         </div>
         <button
           type="button"
-          onClick={onUygula}
+          onClick={() => onUygula()}
           className="bg-amber-500 hover:bg-amber-400 text-purple-950 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer transition-colors shadow-sm shrink-0"
         >
           Uygula

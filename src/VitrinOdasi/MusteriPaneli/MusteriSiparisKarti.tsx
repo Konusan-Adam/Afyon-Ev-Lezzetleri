@@ -1,5 +1,5 @@
 import React from 'react';
-import { Store, MessageCircle, Bike, QrCode, Ban, CheckCircle2, Star, ShieldCheck } from 'lucide-react';
+import { Store, MessageCircle, Bike, QrCode, Ban, CheckCircle2, Star, ShieldCheck, Navigation } from 'lucide-react';
 import { TestSiparis } from '@/src/veritabani/CanliVeriYardimcisi';
 import { MutfakTipi } from '@/src/veritabani/VeriTipleri';
 import { siparisDegerlendirildiMi } from '@/src/MalzemeCekmeceleri/Degerlendirme/degerlendirmeDeposu';
@@ -30,7 +30,16 @@ interface MusteriSiparisKartiOzellikleri {
   onTakipEt: (kod: string) => void;
   onQrAc: (kod: string) => void;
   onIptalEt: (bilgi: IptalTetiklemeBilgisi) => void;
-  onDegerlendir: (bilgi: { siparisKimligi: string; siparisKodu: string; mutfakId: string; mutfakAdi: string; yemekler: string[] }) => void;
+  onDegerlendir: (bilgi: {
+    siparisKimligi: string;
+    siparisKodu: string;
+    mutfakId: string;
+    mutfakAdi: string;
+    subeId?: string;
+    subeAdi?: string;
+    gelAlSubeMi?: boolean;
+    yemekler: string[];
+  }) => void;
 }
 
 export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
@@ -46,14 +55,20 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
   const iptalEdilebilir = siparisMusteriTarafindanIptalEdilebilirMi(sip);
   const yolda = siparisYoldaMi(sip.durum, sip.asama, sip.kurye_teslim_aldi_mi);
   const gelAlMi = sip.teslimat_tipi === 'gel_al';
+  const subeMi = sip.siparis_kaynagi === 'sube' || Boolean(sip.sube_id) || mutfak?.tip === 'sube';
+  const gelAlSubeMi = gelAlMi && subeMi;
   const tamamlandi = siparisTamamlandiMi(sip.durum);
   const iptal = siparisIptalMi(sip.durum);
   const aktifSiparisMi = !tamamlandi && !iptal;
-  const puanlandi = siparisDegerlendirildiMi(sip.id);
+  const puanlandi = siparisDegerlendirildiMi(sip.id, sip.siparis_kodu || sip.siparisKodu);
   const birimAdi = mutfak?.ad || sip.sube_adi || sip.mutfak_adi || 'Afyon Yöresel Mutfak';
 
   const whatsappLink = `https://wa.me/905423334455?text=${encodeURIComponent(
     `Merhaba, #${sip.siparis_kodu} kodlu siparişim ile ilgili bilgi ve destek almak istiyorum.`
+  )}`;
+
+  const subeYolTarifiUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${birimAdi} Afyonkarahisar`
   )}`;
 
   const noktaRengi = yolda
@@ -163,6 +178,17 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
               <span>{gelAlMi ? 'Gel-Al QR / PIN Kodum 📱' : 'Teslimat QR Kodum 📱'}</span>
             </button>
           )}
+          {gelAlMi && aktifSiparisMi && (
+            <a
+              href={subeYolTarifiUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold text-emerald-300 hover:text-white bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-700/60 px-3 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Şubeye Yol Tarifi</span>
+            </a>
+          )}
         </div>
 
         {iptalEdilebilir && (
@@ -206,14 +232,17 @@ export const MusteriSiparisKarti: React.FC<MusteriSiparisKartiOzellikleri> = ({
               onClick={() => onDegerlendir({
                 siparisKimligi: sip.id,
                 siparisKodu: sip.siparis_kodu || sip.siparisKodu || sip.id,
-                mutfakId: sip.mutfak_id || sip.sube_id || '',
+                mutfakId: subeMi ? '' : (sip.mutfak_id || ''),
                 mutfakAdi: birimAdi,
+                subeId: subeMi ? (sip.sube_id || mutfak?.id || sip.mutfak_id || '') : undefined,
+                subeAdi: subeMi ? (sip.sube_adi || birimAdi) : undefined,
+                gelAlSubeMi,
                 yemekler: (sip.elemanlar || []).map((e: { yemek_baslik?: string; baslik?: string }) => e.yemek_baslik || e.baslik || ''),
               })}
               className="bg-amber-500 hover:bg-amber-400 text-[#130713] text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-md cursor-pointer transition-transform active:scale-95"
             >
               <Star className="w-3.5 h-3.5 fill-[#130713]" />
-              <span>Lezzeti & Kuryeyi Puanla</span>
+              <span>{gelAlSubeMi ? 'Lezzeti & Hijyeni Puanla' : 'Lezzeti & Kuryeyi Puanla'}</span>
             </button>
           )
         )}
