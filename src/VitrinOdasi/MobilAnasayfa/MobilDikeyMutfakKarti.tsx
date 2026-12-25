@@ -4,6 +4,7 @@ import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { useKuryeAyarlari } from '@/src/MalzemeCekmeceleri/useKuryeAyarlari';
 import { mutfakMolaDurumuGetir } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
+import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 
 interface DikeyMutfakKartiOzellikleri {
   mutfak: Mutfak;
@@ -25,6 +26,9 @@ export const MobilDikeyMutfakKarti: React.FC<DikeyMutfakKartiOzellikleri> = ({
 
   const mahalleMetni = mutfak.mahalle?.trim() || mutfak.adres?.trim() || 'Afyon Merkez';
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim() || '25-35 dk';
+  const vitrinGorseli =
+    gorselUrlGuvenliYap(mutfak.gorsel_url?.trim()) ||
+    'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80';
 
   return (
     <article
@@ -35,12 +39,20 @@ export const MobilDikeyMutfakKarti: React.FC<DikeyMutfakKartiOzellikleri> = ({
     >
       <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[#290F30] shrink-0 flex items-center justify-center">
         <img
-          src="/marka_logosu.jpg"
+          src={vitrinGorseli}
           alt={mutfak.ad}
-          className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
+          onError={(e) => {
+            const hedef = e.currentTarget;
+            if (!hedef.src.includes('photo-1556910103-1c02745aae4d')) {
+              hedef.src = 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80';
+            } else {
+              hedef.src = '/marka_logosu.jpg';
+            }
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#240E2A] via-transparent to-black/20 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#240E2A] via-transparent to-black/30 pointer-events-none" />
 
         <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full flex items-center gap-1 border border-amber-400/50 text-amber-300 text-xs font-bold shadow-md">
           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />

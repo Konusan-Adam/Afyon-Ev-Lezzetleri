@@ -73,7 +73,7 @@ export const SubeDetayVitrini: React.FC<SubeDetayVitriniProps> = ({
 
       {/* Şube Detay İçerik Alanı: Sol Kolon Ürünler (%70) + Sağ Kolon Kayan Sabit Sepet (%30) */}
       <div className="anasayfa-genislik px-4 pb-6">
-        <div className="grid grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-12 gap-6 relative">
           
           {/* Sol Kolon: Canlı Arama + Kategoriler & Ürünler + En Altta Yorumlar */}
           <div className="col-span-12 lg:col-span-8 space-y-6">
@@ -120,8 +120,10 @@ export const SubeDetayVitrini: React.FC<SubeDetayVitriniProps> = ({
           </div>
 
           {/* Sağ Kolon: Masaüstünde Sayfayla Birlikte Kayan Sabit Sepet (%30) */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-4">
-            <SubeSabitSepet sube={sube} />
+          <aside className="hidden lg:block lg:col-span-4 relative self-stretch">
+            <div className="sticky top-6 z-20 max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar">
+              <SubeSabitSepet sube={sube} />
+            </div>
           </aside>
 
         </div>

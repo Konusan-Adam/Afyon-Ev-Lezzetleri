@@ -28,7 +28,7 @@ function puanSinirla(deger: unknown, varsayilan = 5): number {
 }
 
 function onayDurumunuCoz(deger: unknown): boolean {
-  return deger !== false && deger !== 0 && deger !== '0';
+  return deger === true || deger === 1 || deger === '1';
 }
 
 export function firestoreDegerlendirmeDonustur(d: any): SiparisDegerlendirmesi {
@@ -36,6 +36,13 @@ export function firestoreDegerlendirmeDonustur(d: any): SiparisDegerlendirmesi {
   const yorumMetni = String(d.yorum ?? d.yorum_metni ?? '');
   const hamTarih = d.tarih || d.olusturma_tarihi;
   const subeMi = d.tur === 'sube' || Boolean(d.sube_id);
+  const onayliMi = onayDurumunuCoz(d.onayli_mi);
+  const onayDurumu: 'beklemede' | 'onaylandi' | 'reddedildi' =
+    d.onay_durumu === 'onaylandi' || d.onay_durumu === 'beklemede' || d.onay_durumu === 'reddedildi'
+      ? d.onay_durumu
+      : onayliMi
+        ? 'onaylandi'
+        : 'beklemede';
 
   return {
     kimlik: d.id || d.kimlik || `deg-${Math.random()}`,
@@ -62,7 +69,8 @@ export function firestoreDegerlendirmeDonustur(d: any): SiparisDegerlendirmesi {
     yorum_metni: yorumMetni,
     tarih: typeof hamTarih === 'string' && hamTarih ? hamTarih : new Date().toISOString(),
     yemek_basliklari: Array.isArray(d.yemek_basliklari) ? d.yemek_basliklari : undefined,
-    onayli_mi: onayDurumunuCoz(d.onayli_mi),
+    onayli_mi: onayliMi,
+    onay_durumu: onayDurumu,
     mutfak_cevabi: typeof d.mutfak_cevabi === 'string' && d.mutfak_cevabi.trim() ? d.mutfak_cevabi.trim() : undefined,
     cevap_tarihi: typeof d.cevap_tarihi === 'string' && d.cevap_tarihi.trim() ? d.cevap_tarihi.trim() : undefined,
   };
@@ -114,7 +122,7 @@ export function mutfakDegerlendirmeleriniGetir(
   mutfakId: string,
   subeId?: string
 ): SiparisDegerlendirmesi[] {
-  const tumu = degerlendirmeleriGetir();
+  const tumu = degerlendirmeleriGetir().filter((d) => d.onayli_mi === true);
   if (subeId) {
     return tumu.filter(
       (d) => d.sube_id === subeId || (d.tur === 'sube' && d.mutfak_id === subeId)
@@ -150,7 +158,9 @@ export function degerlendirmeKaydet(
   const yorumVal = String(yeniDegerlendirme.yorum ?? yeniDegerlendirme.yorum_metni ?? 'Ellerinize sağlık!');
   const sipKoduVal = String(yeniDegerlendirme.siparis_kodu ?? yeniDegerlendirme.siparis_kimligi ?? '');
   const isoSimdi = new Date().toISOString();
-  const onayliMi = yeniDegerlendirme.onayli_mi ?? !subeMi;
+  // Yeni müşteri değerlendirmeleri varsayılan olarak onaysız ve beklemede kaydedilir
+  const onayliMi = false;
+  const onayDurumu = 'beklemede';
 
   const olusturulan: SiparisDegerlendirmesi = {
     ...yeniDegerlendirme,
@@ -167,6 +177,7 @@ export function degerlendirmeKaydet(
     yorum_metni: yorumVal,
     tarih: isoSimdi,
     onayli_mi: onayliMi,
+    onay_durumu: onayDurumu,
   };
 
   const guncel = [olusturulan, ...tumu];
@@ -191,7 +202,8 @@ export function degerlendirmeKaydet(
           siparis_kodu: olusturulan.siparis_kodu,
           musteri_adi: olusturulan.musteri_adi,
           yemek_basliklari: olusturulan.yemek_basliklari || [],
-          onayli_mi: olusturulan.onayli_mi === true,
+          onayli_mi: false,
+          onay_durumu: 'beklemede',
           tarih: isoSimdi,
           olusturma_tarihi: isoSimdi,
         }
@@ -207,7 +219,8 @@ export function degerlendirmeKaydet(
           kurye_puani: olusturulan.kurye_puani,
           yorum_metni: olusturulan.yorum_metni,
           yemek_basliklari: olusturulan.yemek_basliklari || [],
-          onayli_mi: olusturulan.onayli_mi !== false,
+          onayli_mi: false,
+          onay_durumu: 'beklemede',
           olusturma_tarihi: isoSimdi,
         };
 

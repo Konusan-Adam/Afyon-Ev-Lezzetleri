@@ -2,6 +2,7 @@ import React from 'react';
 import { Store, Star, ArrowRight, Heart } from 'lucide-react';
 import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { mutfakVitriniAc } from '@/src/MalzemeCekmeceleri/Mutfak/mutfakVitrinYonlendirici';
+import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 
 interface FavoriMutfakKartiProps {
   mutfak: Mutfak;
@@ -12,6 +13,10 @@ export const FavoriMutfakKarti: React.FC<FavoriMutfakKartiProps> = ({
   mutfak,
   onFavoridenCikar,
 }) => {
+  const vitrinGorseli =
+    gorselUrlGuvenliYap(mutfak.gorsel_url?.trim()) ||
+    'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=300&q=80';
+
   return (
     <div className="p-3.5 sm:p-4 rounded-2xl bg-[#1C0922] border border-purple-900/50 hover:border-amber-500/50 transition-all shadow-lg flex items-center justify-between gap-3">
       <div 
@@ -20,10 +25,18 @@ export const FavoriMutfakKarti: React.FC<FavoriMutfakKartiProps> = ({
       >
         <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#290F30] shrink-0 border border-purple-800/40">
           <img
-            src="/marka_logosu.jpg"
+            src={vitrinGorseli}
             alt={mutfak.ad}
             loading="lazy"
             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+            onError={(e) => {
+              const hedef = e.currentTarget;
+              if (!hedef.src.includes('photo-1556910103-1c02745aae4d')) {
+                hedef.src = 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=300&q=80';
+              } else {
+                hedef.src = '/marka_logosu.jpg';
+              }
+            }}
           />
         </div>
         <div className="min-w-0">

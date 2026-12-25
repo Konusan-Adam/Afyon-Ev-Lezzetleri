@@ -16,6 +16,7 @@ export interface SiparisDegerlendirmesi {
   tarih: string;
   yemek_basliklari?: string[];
   onayli_mi?: boolean;
+  onay_durumu?: 'beklemede' | 'onaylandi' | 'reddedildi';
   mutfak_cevabi?: string;
   cevap_tarihi?: string;
 }

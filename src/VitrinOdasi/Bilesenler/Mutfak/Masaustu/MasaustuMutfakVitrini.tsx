@@ -63,7 +63,7 @@ export const MasaustuMutfakVitrini: React.FC<MasaustuMutfakVitriniOzellikleri> =
         <MasaustuKampanyaSeridi mutfak={mutfak} />
 
         {/* 3. İki Sütunlu İskelet: Sol Menü (%70), Sağ Yüzen Sepet (%30) */}
-        <div className="grid grid-cols-12 gap-6 items-start relative">
+        <div className="grid grid-cols-12 gap-6 relative">
           <section className="col-span-8 space-y-4">
             <MasaustuMenuFiltresi
               aramaMetni={aramaMetni}
@@ -83,8 +83,8 @@ export const MasaustuMutfakVitrini: React.FC<MasaustuMutfakVitriniOzellikleri> =
             </div>
           </section>
 
-          <aside className="col-span-4 relative">
-            <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto no-scrollbar">
+          <aside className="col-span-4 relative self-stretch">
+            <div className="sticky top-6 z-20 max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar">
               <MasaustuSabitSepet mutfak={mutfak} />
             </div>
           </aside>

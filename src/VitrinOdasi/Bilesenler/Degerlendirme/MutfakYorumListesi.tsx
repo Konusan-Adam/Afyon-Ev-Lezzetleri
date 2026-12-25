@@ -19,12 +19,12 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({
   subeId,
 }) => {
   const [yorumlar, setYorumlar] = useState<SiparisDegerlendirmesi[]>(() =>
-    mutfakDegerlendirmeleriniGetir(mutfakId, subeId).filter((y) => y.onayli_mi !== false)
+    mutfakDegerlendirmeleriniGetir(mutfakId, subeId).filter((y) => y.onayli_mi === true)
   );
 
   useEffect(() => {
     const yerelListe = mutfakDegerlendirmeleriniGetir(mutfakId, subeId).filter(
-      (y) => y.onayli_mi !== false
+      (y) => y.onayli_mi === true
     );
     setYorumlar(yerelListe);
 
@@ -34,7 +34,7 @@ export const MutfakYorumListesi: React.FC<MutfakYorumListesiOzellikleri> = ({
       const canliListe = (veriler || [])
         .map(firestoreDegerlendirmeDonustur)
         .filter((d) => {
-          if (d.onayli_mi === false) return false;
+          if (d.onayli_mi !== true) return false;
           if (subeId) {
             return d.sube_id === subeId || (d.tur === 'sube' && d.mutfak_id === subeId);
           }

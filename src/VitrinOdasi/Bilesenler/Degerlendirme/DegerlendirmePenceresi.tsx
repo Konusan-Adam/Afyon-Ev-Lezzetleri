@@ -59,6 +59,7 @@ export const DegerlendirmePenceresi: React.FC<DegerlendirmePenceresiOzellikleri>
           yorum_metni: yorumMetni,
           yemek_basliklari: yemekler,
           onayli_mi: false,
+          onay_durumu: 'beklemede',
         })
       : degerlendirmeKaydet({
           tur: 'mutfak',
@@ -72,6 +73,8 @@ export const DegerlendirmePenceresi: React.FC<DegerlendirmePenceresiOzellikleri>
           kurye_puani: kuryePuani,
           yorum_metni: yorumMetni,
           yemek_basliklari: yemekler,
+          onayli_mi: false,
+          onay_durumu: 'beklemede',
         });
 
     setTamamlandi(true);

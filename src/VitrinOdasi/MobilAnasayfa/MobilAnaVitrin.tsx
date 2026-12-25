@@ -82,6 +82,9 @@ export const MobilAnaVitrin: React.FC<MobilAnaVitrinProps> = ({
         acikMi ? 'bg-[#FAF4EB] text-gray-900' : 'bg-[#130713] text-white'
       }`}
     >
+      <h1 className="sr-only">
+        Afyon Ev Lezzetleri — Afyonkarahisar Yöresel Ev Yemekleri, Bükme, Katmer ve Tatlı Siparişi
+      </h1>
       {/* Mobil ve Tablet İçin Üst Adres Barı */}
       <div className="lg:hidden">
         <MobilAdresBari 

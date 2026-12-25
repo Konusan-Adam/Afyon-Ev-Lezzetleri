@@ -4,6 +4,7 @@ import { Mutfak } from '@/src/veritabani/VeriTipleri';
 import { useKuryeAyarlari } from '@/src/MalzemeCekmeceleri/useKuryeAyarlari';
 import { mutfakMolaDurumuGetir } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/yemekStokDurumu';
 import { useCanliDakika } from '@/src/MalzemeCekmeceleri/OnSiparisVePorsiyon/useCanliDakika';
+import { gorselUrlGuvenliYap } from '@/src/MalzemeCekmeceleri/sunucuGorselYukleyici';
 
 interface MutfakKartiOzellikleri {
   mutfak: Mutfak;
@@ -25,6 +26,9 @@ export const MobilMutfakKarti: React.FC<MutfakKartiOzellikleri> = ({
 
   const hazirlanmaSuresi = mutfak.hazirlanma_suresi?.trim() || '25-35 dk';
   const altBilgi = mutfak.mahalle?.trim() || mutfak.aciklama || mutfak.adres || 'Afyon Merkez';
+  const vitrinGorseli =
+    gorselUrlGuvenliYap(mutfak.gorsel_url?.trim()) ||
+    'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=600&q=80';
 
   return (
     <article
@@ -35,12 +39,20 @@ export const MobilMutfakKarti: React.FC<MutfakKartiOzellikleri> = ({
     >
       <div className="relative h-28 w-full overflow-hidden bg-[#290F30] flex items-center justify-center">
         <img
-          src="/marka_logosu.jpg"
+          src={vitrinGorseli}
           alt={mutfak.ad}
-          className="w-full h-full object-contain p-1.5 group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
+          onError={(e) => {
+            const hedef = e.currentTarget;
+            if (!hedef.src.includes('photo-1556910103-1c02745aae4d')) {
+              hedef.src = 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=600&q=80';
+            } else {
+              hedef.src = '/marka_logosu.jpg';
+            }
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#240E2A] via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#240E2A] via-transparent to-black/20 pointer-events-none" />
 
         {molaBilgisi.siparisEngelliMi && (
           <div className="absolute top-2.5 left-2.5 bg-amber-950/90 border border-amber-500/60 px-2 py-0.5 rounded-full flex items-center gap-1 text-amber-200 text-[10px] font-bold">
