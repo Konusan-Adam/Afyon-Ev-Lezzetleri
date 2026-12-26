@@ -17,8 +17,26 @@ export interface SunucuKullaniciKaydi {
 
 export function kullaniciHassasAlanlariAyikla<T extends Record<string, unknown>>(
   kayit: T
-): Omit<T, 'sifre' | 'sifre_ozeti' | 'guvenlik_cevabi'> {
-  const { sifre: _s, sifre_ozeti: _so, guvenlik_cevabi: _gc, ...temiz } = kayit;
+): Omit<
+  T,
+  | 'sifre'
+  | 'sifre_ozeti'
+  | 'guvenlik_cevabi'
+  | 'sifre_sifirlama_kodu_ozet'
+  | 'sifre_sifirlama_son_kullanma'
+  | 'sifre_sifirlama_deneme'
+  | 'sifre_sifirlama_son_gonderim'
+> {
+  const {
+    sifre: _s,
+    sifre_ozeti: _so,
+    guvenlik_cevabi: _gc,
+    sifre_sifirlama_kodu_ozet: _ssko,
+    sifre_sifirlama_son_kullanma: _sssk,
+    sifre_sifirlama_deneme: _ssd,
+    sifre_sifirlama_son_gonderim: _sssg,
+    ...temiz
+  } = kayit;
   return temiz;
 }
 

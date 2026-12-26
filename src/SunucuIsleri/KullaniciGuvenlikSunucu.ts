@@ -236,6 +236,10 @@ router.post('/kullanici/sifre-sifirla', async (req, res) => {
   }
 });
 
+const SIFIRLAMA_KOD_DAKIKA = 15;
+const SIFIRLAMA_TEKRAR_BEKLEME_MS = 60 * 1000;
+const SIFIRLAMA_MAKS_DENEME = 5;
+
 router.post('/kullanici/sifre-sifirlama-eposta', async (req, res) => {
   const { eposta } = req.body || {};
   const temizEposta = typeof eposta === 'string' ? eposta.trim().toLowerCase() : '';
@@ -247,7 +251,7 @@ router.post('/kullanici/sifre-sifirlama-eposta', async (req, res) => {
   }
 
   const genelBasariMesaji =
-    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa şifre sıfırlama bilgileri gönderilmiştir.';
+    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa 6 haneli şifre sıfırlama kodu gönderilmiştir.';
 
   try {
     const kayitlar = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
@@ -261,15 +265,55 @@ router.post('/kullanici/sifre-sifirlama-eposta', async (req, res) => {
       return res.json({ basarili: true, mesaj: genelBasariMesaji });
     }
 
+    const sonGonderimMs = Date.parse(String(musteri.sifre_sifirlama_son_gonderim || ''));
+    if (Number.isFinite(sonGonderimMs) && Date.now() - sonGonderimMs < SIFIRLAMA_TEKRAR_BEKLEME_MS) {
+      return res.json({ basarili: true, mesaj: genelBasariMesaji });
+    }
+
+    const adSoyad = typeof musteri.ad_soyad === 'string' ? musteri.ad_soyad : 'Değerli Müşterimiz';
+    const kullaniciId = String(musteri.id || musteri.kimlik || '');
+    const telefon = typeof musteri.telefon === 'string' ? musteri.telefon : '';
+    if (!kullaniciId) {
+      return res.json({ basarili: true, mesaj: genelBasariMesaji });
+    }
+
+    const kod = String(crypto.randomInt(100000, 1000000));
+    const simdiMs = Date.now();
+    const kodKaydedildi = await sunucuKullaniciAlanlariniGuncelle(kullaniciId, {
+      sifre_sifirlama_kodu_ozet: parolaOzetle(kod),
+      sifre_sifirlama_son_kullanma: new Date(simdiMs + SIFIRLAMA_KOD_DAKIKA * 60 * 1000).toISOString(),
+      sifre_sifirlama_deneme: 0,
+      sifre_sifirlama_son_gonderim: new Date(simdiMs).toISOString(),
+    });
+
+    if (!kodKaydedildi) {
+      return res.status(502).json({
+        basarili: false,
+        mesaj: 'Doğrulama kodu şu an oluşturulamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+      });
+    }
+
     const yanit = await phpPostIstegi('eposta_gonder', {
       sablon: 'sifre_sifirlama',
-      eposta: temizEposta,
-      kime: temizEposta,
-      ad_soyad: typeof musteri.ad_soyad === 'string' ? musteri.ad_soyad : 'Değerli Müşterimiz',
-      kullanici_id: String(musteri.id || musteri.kimlik || ''),
+      alici_eposta: temizEposta,
+      hedef_id: kullaniciId,
+      telefon,
+      alici_adi: adSoyad,
+      veri: {
+        ad_soyad: adSoyad,
+        kod,
+        gecerlilik_dakika: SIFIRLAMA_KOD_DAKIKA,
+        eposta: temizEposta,
+        kullanici_id: kullaniciId,
+      },
     });
 
     if (yanit.durum !== 'basarili') {
+      await sunucuKullaniciAlanlariniGuncelle(kullaniciId, {
+        sifre_sifirlama_kodu_ozet: '',
+        sifre_sifirlama_son_kullanma: '',
+        sifre_sifirlama_deneme: 0,
+      }).catch(() => {});
       console.warn('[Sunucu Şifre Sıfırlama E-posta Uyarısı]:', yanit.mesaj);
       return res.status(502).json({
         basarili: false,
@@ -283,6 +327,101 @@ router.post('/kullanici/sifre-sifirlama-eposta', async (req, res) => {
     return res.status(502).json({
       basarili: false,
       mesaj: 'E-posta sunucusuna bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+    });
+  }
+});
+
+router.post('/kullanici/sifre-sifirlama-kod-dogrula', async (req, res) => {
+  const { eposta, kod, yeniSifre } = req.body || {};
+  const temizEposta = typeof eposta === 'string' ? eposta.trim().toLowerCase() : '';
+  const temizKod = typeof kod === 'string' ? kod.replace(/\D/g, '').trim() : '';
+  const temizSifre = typeof yeniSifre === 'string' ? yeniSifre.trim() : '';
+
+  if (!temizEposta || temizEposta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(temizEposta)) {
+    return res.status(400).json({ basarili: false, mesaj: 'Lütfen geçerli bir e-posta adresi giriniz.' });
+  }
+  if (!/^\d{6}$/.test(temizKod)) {
+    return res.status(400).json({ basarili: false, mesaj: 'Lütfen e-postanıza gelen 6 haneli kodu giriniz.' });
+  }
+  if (temizSifre.length < 4 || temizSifre.length > 128) {
+    return res.status(400).json({ basarili: false, mesaj: 'Yeni şifreniz en az 4 en fazla 128 karakter olmalıdır.' });
+  }
+
+  try {
+    const kayitlar = await phpKoleksiyonSorgulaGetir<Record<string, unknown>>(
+      'kullanicilar',
+      'eposta',
+      temizEposta,
+      10
+    );
+    const musteri = kayitlar.find((k) => k.rol === 'musteri');
+    const kullaniciId = musteri ? String(musteri.id || musteri.kimlik || '') : '';
+    const kayitliOzet = musteri ? String(musteri.sifre_sifirlama_kodu_ozet || '').trim() : '';
+    const sonKullanmaMs = musteri ? Date.parse(String(musteri.sifre_sifirlama_son_kullanma || '')) : NaN;
+    const denemeSayisi = musteri ? Math.max(0, Number(musteri.sifre_sifirlama_deneme || 0)) : 0;
+
+    if (!musteri || !kullaniciId || !kayitliOzet || !Number.isFinite(sonKullanmaMs)) {
+      return res.status(400).json({ basarili: false, mesaj: 'Doğrulama kodu geçersiz veya süresi dolmuş.' });
+    }
+
+    if (Date.now() > sonKullanmaMs || denemeSayisi >= SIFIRLAMA_MAKS_DENEME) {
+      await sunucuKullaniciAlanlariniGuncelle(kullaniciId, {
+        sifre_sifirlama_kodu_ozet: '',
+        sifre_sifirlama_son_kullanma: '',
+        sifre_sifirlama_deneme: 0,
+      }).catch(() => {});
+      return res.status(400).json({
+        basarili: false,
+        mesaj: 'Doğrulama kodunun süresi dolmuş veya deneme limiti aşılmış. Lütfen yeni kod isteyiniz.',
+      });
+    }
+
+    const kontrol = parolaDogrula(temizKod, kayitliOzet);
+    if (!kontrol.gecerli) {
+      const yeniDeneme = denemeSayisi + 1;
+      await sunucuKullaniciAlanlariniGuncelle(
+        kullaniciId,
+        yeniDeneme >= SIFIRLAMA_MAKS_DENEME
+          ? {
+              sifre_sifirlama_kodu_ozet: '',
+              sifre_sifirlama_son_kullanma: '',
+              sifre_sifirlama_deneme: 0,
+            }
+          : { sifre_sifirlama_deneme: yeniDeneme }
+      ).catch(() => {});
+      return res.status(401).json({
+        basarili: false,
+        mesaj:
+          yeniDeneme >= SIFIRLAMA_MAKS_DENEME
+            ? 'Çok fazla hatalı deneme yapıldı. Lütfen yeni bir doğrulama kodu isteyiniz.'
+            : 'Doğrulama kodu hatalı. Lütfen kontrol edip tekrar deneyiniz.',
+      });
+    }
+
+    const guncellendi = await sunucuKullaniciAlanlariniGuncelle(kullaniciId, {
+      sifre: parolaOzetle(temizSifre),
+      sifre_sifirlama_kodu_ozet: '',
+      sifre_sifirlama_son_kullanma: '',
+      sifre_sifirlama_deneme: 0,
+      sifre_sifirlama_son_gonderim: '',
+    });
+
+    if (!guncellendi) {
+      return res.status(502).json({
+        basarili: false,
+        mesaj: 'Yeni şifre kaydedilemedi. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+      });
+    }
+
+    return res.json({
+      basarili: true,
+      telefon: typeof musteri.telefon === 'string' ? musteri.telefon : '',
+    });
+  } catch (hata) {
+    console.warn('[Sunucu Şifre Sıfırlama Kod Doğrulama Hatası]:', hata);
+    return res.status(500).json({
+      basarili: false,
+      mesaj: 'Şifre yenileme sırasında bir hata oluştu. Lütfen tekrar deneyiniz.',
     });
   }
 });

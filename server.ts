@@ -8,6 +8,7 @@ import paytrSunucu from './src/SunucuIsleri/PaytrSunucu';
 import zamanDamgasiSunucu from './src/SunucuIsleri/ZamanDamgasiSunucu';
 import kullaniciGuvenlikSunucu from './src/SunucuIsleri/KullaniciGuvenlikSunucu';
 import kullaniciProfilSunucu from './src/SunucuIsleri/KullaniciProfilSunucu';
+import epostaSozlesmeSunucu from './src/SunucuIsleri/EpostaSozlesmeSunucu';
 import seoSiteHaritasiSunucu from './src/SunucuIsleri/SeoSiteHaritasiSunucu';
 import urunBotKarsilamaSunucu from './src/SunucuIsleri/UrunBotKarsilamaSunucu';
 import { guvenlikBasliklariAraKatmani, hizSiniriOlustur } from './src/SunucuIsleri/GuvenlikAraKatmani';
@@ -99,6 +100,7 @@ app.use('/api/paytr/token', odemeHizSiniri);
 app.use('/api/gorsel-yukle', genelApiHizSiniri);
 app.use('/api/yapay-zeka', genelApiHizSiniri);
 app.use('/api/zaman-damgasi', genelApiHizSiniri);
+app.use('/api/eposta', genelApiHizSiniri);
 
 // Modüler Rotalar
 app.use('/api', gorselSunucu);
@@ -107,6 +109,7 @@ app.use('/api', paytrSunucu);
 app.use('/api', zamanDamgasiSunucu);
 app.use('/api', kullaniciGuvenlikSunucu);
 app.use('/api', kullaniciProfilSunucu);
+app.use('/api', epostaSozlesmeSunucu);
 
 // Herkese Açık Yasal Sayfalar (Google OAuth Doğrulaması ve Doğrudan Erişim)
 const yasalKokDizin = process.env.NODE_ENV === 'production' ? path.resolve('dist') : path.resolve('public');

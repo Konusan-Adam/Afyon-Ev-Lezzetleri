@@ -19,6 +19,7 @@ import {
   useCanliSistemUyarisi,
   useCanliSozlesmeler,
 } from '@/src/MalzemeCekmeceleri';
+import { siparisSozlesmeEpostasiGonder } from '@/src/MalzemeCekmeceleri/HukukVeSozlesmeler/sozlesmeEpostaIstemcisi';
 import {
   onaylananSozlesmeleriGetir,
   tumZorunluSozlesmelerOnayliMi,
@@ -570,6 +571,17 @@ export const OdemeEkraniPenceresi: React.FC<OdemeEkraniPenceresiOzellikleri> = (
               ekDetay: siparisDelilDetayi,
               onaylandiMi: true,
             });
+          });
+          // Sipariş fişi ve onaylanan sözleşmeleri sunucu üzerinden müşteriye e-postayla ilet
+          siparisSozlesmeEpostasiGonder({
+            siparisId: sonuc.id,
+            tablo:
+              (sonuc as { siparis_kaynagi?: string }).siparis_kaynagi === 'sube'
+                ? 'sube_siparisleri'
+                : 'siparisler',
+            musteriId: aktifKullanici?.kimlik || (sonuc as { musteri_id?: string }).musteri_id,
+            musteriTelefon: telefonuStandartlastir(musteriTel),
+            sozlesmeTurleri: onaylananSiparisSozlesmeleri.map((soz) => soz.tur),
           });
         }
       }

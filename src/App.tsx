@@ -12,30 +12,36 @@ import { AnaSayfaVitrini } from './VitrinOdasi/AnaSayfaVitrini';
 import { CanliSistemUyariBandi } from './VitrinOdasi/ReklamVeDuyuru/CanliSistemUyariBandi';
 import { BildirimCekmecesiModali } from './VitrinOdasi/Bilesenler/Bildirim/BildirimCekmecesiModali';
 import { useCanliTrafikBildirici } from './MalzemeCekmeceleri/canliTrafikBildirici';
+import { HataSiniri } from './VitrinOdasi/Bilesenler/Sistem/HataSiniri';
+import { SistemDurumKorumasi } from './VitrinOdasi/Bilesenler/Sistem/SistemDurumKorumasi';
 
 export default function App() {
   useCanliTrafikBildirici();
 
   return (
-    <TemaSaglayici>
-      <AramaVeFiltreSaglayici>
-        <KullaniciSaglayici>
-          <FavoriSaglayici>
-            <SepetSaglayici>
-              <TeslimatSaglayici>
-                <OrtakSepetSaglayici>
-                  <OnSiparisSaglayici>
-                    <OturumZamanlayicisiServisi />
-                    <CanliSistemUyariBandi />
-                    <AnaSayfaVitrini />
-                    <BildirimCekmecesiModali />
-                  </OnSiparisSaglayici>
-                </OrtakSepetSaglayici>
-              </TeslimatSaglayici>
-            </SepetSaglayici>
-          </FavoriSaglayici>
-        </KullaniciSaglayici>
-      </AramaVeFiltreSaglayici>
-    </TemaSaglayici>
+    <HataSiniri>
+      <SistemDurumKorumasi>
+        <TemaSaglayici>
+          <AramaVeFiltreSaglayici>
+            <KullaniciSaglayici>
+              <FavoriSaglayici>
+                <SepetSaglayici>
+                  <TeslimatSaglayici>
+                    <OrtakSepetSaglayici>
+                      <OnSiparisSaglayici>
+                        <OturumZamanlayicisiServisi />
+                        <CanliSistemUyariBandi />
+                        <AnaSayfaVitrini />
+                        <BildirimCekmecesiModali />
+                      </OnSiparisSaglayici>
+                    </OrtakSepetSaglayici>
+                  </TeslimatSaglayici>
+                </SepetSaglayici>
+              </FavoriSaglayici>
+            </KullaniciSaglayici>
+          </AramaVeFiltreSaglayici>
+        </TemaSaglayici>
+      </SistemDurumKorumasi>
+    </HataSiniri>
   );
 }

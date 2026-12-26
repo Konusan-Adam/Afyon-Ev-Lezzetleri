@@ -1,6 +1,5 @@
 import { Kullanici } from '@/src/veritabani/VeriTipleri';
 import { canliFirebaseAktifMi } from '@/src/veritabani/FirebaseIstemcisi';
-import { phpPostIstegi } from '@/src/veritabani/PhpApiIstekYardimcisi';
 import { telefonGecerliMi } from '@/src/MalzemeCekmeceleri/Dogrulama/telefonDogrulayici';
 import { epostaGecerliMi, epostaNormalizeEt } from '@/src/MalzemeCekmeceleri/Dogrulama/epostaDogrulayici';
 import { kullaniciHassasAlanlariTemizle } from './sifreGuvenlikIstemcisi';
@@ -167,55 +166,76 @@ export async function sifreSifirlamaEpostasiGonder(
   }
 
   const genelBasariMesaji =
-    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa şifre sıfırlama bilgileri gönderilmiştir.';
+    'Eğer bu e-posta adresine kayıtlı bir müşteri hesabı varsa 6 haneli şifre sıfırlama kodu gönderilmiştir.';
 
-  let nodeMevcut = true;
   try {
     const yanit = await fetch('/api/kullanici/sifre-sifirlama-eposta', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ eposta: temizEposta }),
     });
-    const icerikTipi = yanit.headers.get('content-type') || '';
-    if (yanit.status === 404 || !icerikTipi.includes('application/json')) {
-      nodeMevcut = false;
-    } else {
-      const veri = await yanit.json();
-      if (yanit.ok && veri?.basarili) {
-        return {
-          basarili: true,
-          mesaj: veri.mesaj || genelBasariMesaji,
-        };
-      }
+    const veri = await yanit.json().catch(() => null);
+    if (yanit.ok && veri?.basarili) {
       return {
-        basarili: false,
-        mesaj: veri?.mesaj || veri?.hata || 'Şifre sıfırlama e-postası gönderilemedi.',
+        basarili: true,
+        mesaj: veri.mesaj || genelBasariMesaji,
       };
     }
-  } catch {
-    nodeMevcut = false;
+    return {
+      basarili: false,
+      mesaj: veri?.mesaj || veri?.hata || 'Şifre sıfırlama e-postası gönderilemedi.',
+    };
+  } catch (hata) {
+    console.warn('Şifre sıfırlama e-posta isteği hatası:', hata);
   }
 
-  if (!nodeMevcut) {
-    try {
-      const phpYanit = await phpPostIstegi('eposta_gonder', {
-        sablon: 'sifre_sifirlama',
+  return {
+    basarili: false,
+    mesaj: 'Sunucuya bağlanılamadı. Lütfen birkaç saniye sonra tekrar deneyiniz.',
+  };
+}
+
+export async function sifreSifirlaEpostaKoduIle(
+  eposta: string,
+  kod: string,
+  yeniSifre: string
+): Promise<{ basarili: boolean; telefon?: string; mesaj?: string }> {
+  const temizEposta = epostaNormalizeEt(eposta);
+  const kontrol = epostaGecerliMi(temizEposta);
+  if (!kontrol.gecerli) {
+    return { basarili: false, mesaj: kontrol.hata || 'Lütfen geçerli bir e-posta adresi giriniz.' };
+  }
+  const temizKod = kod.replace(/\D/g, '').trim();
+  if (!/^\d{6}$/.test(temizKod)) {
+    return { basarili: false, mesaj: 'Lütfen e-postanıza gelen 6 haneli kodu giriniz.' };
+  }
+  if (yeniSifre.trim().length < 4) {
+    return { basarili: false, mesaj: 'Yeni şifreniz en az 4 karakter olmalıdır.' };
+  }
+
+  try {
+    const yanit = await fetch('/api/kullanici/sifre-sifirlama-kod-dogrula', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
         eposta: temizEposta,
-        kime: temizEposta,
-      });
-      if (phpYanit.durum === 'basarili') {
-        return {
-          basarili: true,
-          mesaj: phpYanit.mesaj || genelBasariMesaji,
-        };
-      }
+        kod: temizKod,
+        yeniSifre: yeniSifre.trim(),
+      }),
+    });
+    const veri = await yanit.json().catch(() => null);
+    if (yanit.ok && veri?.basarili) {
       return {
-        basarili: false,
-        mesaj: phpYanit.mesaj || 'Şifre sıfırlama e-postası gönderilemedi.',
+        basarili: true,
+        telefon: typeof veri.telefon === 'string' ? veri.telefon : '',
       };
-    } catch (hata) {
-      console.warn('PHP API eposta_gonder hatası:', hata);
     }
+    return {
+      basarili: false,
+      mesaj: veri?.mesaj || veri?.hata || 'Kod doğrulanamadı veya süresi dolmuş.',
+    };
+  } catch (hata) {
+    console.warn('Şifre sıfırlama kod doğrulama hatası:', hata);
   }
 
   return {

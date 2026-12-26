@@ -6,6 +6,7 @@ import {
   kullaniciGuvenlikSorusuGetir,
   sifreSifirlaGuvenlikSorusuIle,
   sifreSifirlamaEpostasiGonder,
+  sifreSifirlaEpostaKoduIle,
 } from '@/src/MalzemeCekmeceleri/kullaniciIslemleri';
 import { botKorumaKontrolEt, botDenemeTemizle } from '@/src/MalzemeCekmeceleri/GuvenlikZirhi/BotKorumaDenetleyici';
 import { GorunmezBotTuzagi } from '@/src/VitrinOdasi/Bilesenler/Guvenlik/GorunmezBotTuzagi';
@@ -24,8 +25,10 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
   onOtomatikGiris,
 }) => {
   const [yontem, setYontem] = useState<'eposta' | 'soru'>('eposta');
+  const [epostaAdim, setEpostaAdim] = useState<1 | 2>(1);
   const [adim, setAdim] = useState<1 | 2>(1);
   const [eposta, setEposta] = useState('');
+  const [sifirlamaKodu, setSifirlamaKodu] = useState('');
   const [telefon, setTelefon] = useState('');
   const [bulunanSoru, setBulunanSoru] = useState('');
   const [guvenlikCevabi, setGuvenlikCevabi] = useState('');
@@ -73,9 +76,59 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
 
     if (sonuc.basarili) {
       botDenemeTemizle('sifre_kurtarma_eposta');
+      setSifirlamaKodu('');
+      setYeniSifre('');
+      acilisZamaniRef.current = Date.now();
+      setEpostaAdim(2);
       onBasari(sonuc.mesaj);
     } else {
       onHata(sonuc.mesaj);
+    }
+  };
+
+  const epostaKoduDogrulaGonder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    onHata('');
+    onBasari('');
+    const botKontrol = botKorumaKontrolEt({
+      islemAnahtari: 'sifre_kurtarma_eposta_kod',
+      tuzakDegeri: botTuzak,
+      acilisZamaniMs: acilisZamaniRef.current,
+      minSureMs: 1000,
+      maksDeneme: 5,
+      pencereMs: 120000,
+      kilitMs: 60000,
+    });
+    if (!botKontrol.izinVerildi) {
+      onHata(botKontrol.hataMesaji || 'Güvenlik kontrolünden geçilemedi.');
+      return;
+    }
+    const temizKod = sifirlamaKodu.replace(/\D/g, '').trim();
+    if (!/^\d{6}$/.test(temizKod)) {
+      onHata('Lütfen e-postanıza gelen 6 haneli doğrulama kodunu giriniz.');
+      return;
+    }
+    if (yeniSifre.trim().length < 4) {
+      onHata('Yeni şifreniz en az 4 karakter olmalıdır.');
+      return;
+    }
+
+    setIslemde(true);
+    const sonuc = await sifreSifirlaEpostaKoduIle(eposta, temizKod, yeniSifre);
+    setIslemde(false);
+
+    if (sonuc.basarili) {
+      botDenemeTemizle('sifre_kurtarma_eposta_kod');
+      if (sonuc.telefon) {
+        onBasari('Şifreniz başarıyla yenilendi! Giriş yapılıyor...');
+        zamanlayiciRef.current = window.setTimeout(async () => {
+          await onOtomatikGiris(sonuc.telefon!, yeniSifre.trim());
+        }, 1000);
+      } else {
+        onBasari('Şifreniz başarıyla yenilendi! Giriş ekranından yeni şifrenizle giriş yapabilirsiniz.');
+      }
+    } else {
+      onHata(sonuc.mesaj || 'Doğrulama kodu hatalı veya süresi dolmuş.');
     }
   };
 
@@ -179,6 +232,7 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
             type="button"
             onClick={() => {
               setYontem(secenek.id);
+              setEpostaAdim(1);
               setAdim(1);
               setBotTuzak('');
               acilisZamaniRef.current = Date.now();
@@ -197,38 +251,103 @@ export const SifremiUnuttumFormu: React.FC<SifremiUnuttumFormuOzellikleri> = ({
       </div>
 
       {yontem === 'eposta' ? (
-        <form onSubmit={epostaSifirlamaGonder} className="space-y-3.5">
-          <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_eposta_url" />
-          <div className="bg-[#240C28] p-3.5 rounded-xl border border-purple-900/50 text-gray-300 leading-relaxed">
-            Kayıtlı e-posta adresinizi girin; şifre sıfırlama bağlantısını veya talimatlarını adresinize gönderelim.
-          </div>
-          <div>
-            <label className="block text-[#CFA353] font-semibold mb-1 text-xs">
-              Kayıtlı E-posta Adresi
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+        epostaAdim === 1 ? (
+          <form onSubmit={epostaSifirlamaGonder} className="space-y-3.5">
+            <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_eposta_url" />
+            <div className="bg-[#240C28] p-3.5 rounded-xl border border-purple-900/50 text-gray-300 leading-relaxed">
+              Kayıtlı e-posta adresinizi girin; size 6 haneli tek kullanımlık doğrulama kodu gönderelim.
+            </div>
+            <div>
+              <label className="block text-[#CFA353] font-semibold mb-1 text-xs">
+                Kayıtlı E-posta Adresi
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                <input
+                  type="email"
+                  value={eposta}
+                  onChange={(e) => setEposta(e.target.value)}
+                  placeholder="ornek@eposta.com"
+                  maxLength={EPOSTA_MAKS_UZUNLUK}
+                  autoComplete="email"
+                  className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#DDAF53] text-sm"
+                  required
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={islemde}
+              className="w-full bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 border border-[#9633A7] shadow-lg transition-all cursor-pointer"
+            >
+              <Send className="w-4 h-4 text-[#DDAF53]" />
+              <span>{islemde ? 'Gönderiliyor...' : 'Doğrulama Kodu Gönder'}</span>
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={epostaKoduDogrulaGonder} className="space-y-3.5">
+            <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_eposta_url_2" />
+            <div className="bg-[#240C28] p-3.5 rounded-xl border border-amber-500/40 text-gray-300 leading-relaxed text-xs">
+              <strong className="text-amber-300">{eposta}</strong> adresine gönderilen 6 haneli kodu ve yeni şifrenizi giriniz. Kod 15 dakika geçerlidir.
+            </div>
+            <div>
+              <label className="block text-[#CFA353] font-semibold mb-1 text-xs">6 Haneli Doğrulama Kodu</label>
               <input
-                type="email"
-                value={eposta}
-                onChange={(e) => setEposta(e.target.value)}
-                placeholder="ornek@eposta.com"
-                maxLength={EPOSTA_MAKS_UZUNLUK}
-                autoComplete="email"
-                className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl pl-9 pr-3 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#DDAF53] text-sm"
+                type="text"
+                inputMode="numeric"
+                value={sifirlamaKodu}
+                onChange={(e) => setSifirlamaKodu(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                maxLength={6}
+                autoComplete="one-time-code"
+                className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl px-3 py-2.5 text-center font-mono tracking-[0.4em] text-lg font-bold text-[#fcd34d] placeholder-gray-500 focus:outline-none focus:border-[#DDAF53]"
                 required
               />
             </div>
-          </div>
-          <button
-            type="submit"
-            disabled={islemde}
-            className="w-full bg-[#6D237A] hover:bg-[#852C94] disabled:opacity-50 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 border border-[#9633A7] shadow-lg transition-all cursor-pointer"
-          >
-            <Send className="w-4 h-4 text-[#DDAF53]" />
-            <span>{islemde ? 'Gönderiliyor...' : 'Sıfırlama E-postası Gönder'}</span>
-          </button>
-        </form>
+            <div>
+              <label className="block text-[#CFA353] font-semibold mb-1 text-xs">Yeni Şifre Oluştur</label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                <input
+                  type={sifreGoster ? 'text' : 'password'}
+                  value={yeniSifre}
+                  onChange={(e) => setYeniSifre(e.target.value)}
+                  placeholder="En az 4 karakter..."
+                  className="w-full bg-[#2A102E] border border-[#521E5C] rounded-xl pl-9 pr-10 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-[#DDAF53]"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setSifreGoster((g) => !g)}
+                  className="absolute right-3 top-2.5 text-gray-400 hover:text-white cursor-pointer"
+                  aria-label="Şifreyi göster veya gizle"
+                >
+                  {sifreGoster ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={islemde}
+              className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black py-3 rounded-xl font-extrabold flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 text-black" />
+              <span>{islemde ? 'Yenileniyor...' : 'Şifremi Yenile ve Giriş Yap'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEpostaAdim(1);
+                setSifirlamaKodu('');
+                onHata('');
+                onBasari('');
+              }}
+              className="w-full text-center text-xs text-purple-300 hover:text-amber-300 font-semibold cursor-pointer py-1"
+            >
+              Farklı e-posta gir veya yeni kod iste
+            </button>
+          </form>
+        )
       ) : adim === 1 ? (
         <form onSubmit={soruSorgulaGonder} className="space-y-3.5">
           <GorunmezBotTuzagi deger={botTuzak} onDegis={setBotTuzak} alanAdi="kurtarma_yedek_url" />

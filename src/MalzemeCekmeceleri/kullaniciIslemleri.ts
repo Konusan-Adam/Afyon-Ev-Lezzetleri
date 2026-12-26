@@ -5,6 +5,7 @@ export {
   kullaniciGuvenlikSorusuGetir,
   sifreSifirlaGuvenlikSorusuIle,
   sifreSifirlamaEpostasiGonder,
+  sifreSifirlaEpostaKoduIle,
   PERSONEL_HESABI_UYARISI,
   type MusteriGirisYaniti,
   type GuvenlikSorusuYaniti,

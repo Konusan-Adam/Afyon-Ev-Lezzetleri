@@ -1,5 +1,13 @@
 export function kullaniciHassasAlanlariTemizle<T extends Record<string, any>>(kullanici: T): T {
-  const { sifre: _sifre, guvenlik_cevabi: _cevap, ...temizKullanici } = kullanici;
+  const {
+    sifre: _sifre,
+    guvenlik_cevabi: _cevap,
+    sifre_sifirlama_kodu_ozet: _ssko,
+    sifre_sifirlama_son_kullanma: _sssk,
+    sifre_sifirlama_deneme: _ssd,
+    sifre_sifirlama_son_gonderim: _sssg,
+    ...temizKullanici
+  } = kullanici;
   return temizKullanici as T;
 }
 

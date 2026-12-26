@@ -378,3 +378,12 @@ export interface SistemUyariBandiAyar {
   guncellenme_tarihi?: string;
 }
 
+export interface SistemDurumuAyari {
+  id?: string;
+  bakim_modu_aktif: boolean;
+  baslik?: string;
+  mesaj?: string;
+  tahmini_sure?: string;
+  guncellenme_tarihi?: string;
+}
+
